@@ -25,6 +25,14 @@ const userSchema = new mongoose.Schema(
     status: {
       type: Number,
       default :  CONST_KEY.STATUS.ACTIVE
+    },
+    created_by : {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+    },
+    updated_by : {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
     }
   },
   {
