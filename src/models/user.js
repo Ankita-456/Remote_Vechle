@@ -25,7 +25,21 @@ const userSchema = new mongoose.Schema(
     status: {
       type: Number,
       default :  CONST_KEY.STATUS.ACTIVE
-    }
+    },
+       acceptenceTerma: {
+      type: Boolean,
+      default: false
+    },
+    permissions: {
+      location: {
+        type: Boolean,
+        default: false
+      },
+      camera: {
+        type: Boolean,
+        default: false
+      }
+    },
   },
   {
     timestamps: true, // Automatically manage createdAt and updatedAt fields
