@@ -12,7 +12,6 @@ const config = require("../src/config/config");
 const connectDB = require("../src/config/dbConfig");
 const runInitialDBScript = require("./utils/initials");
 const { errorHandler, errorConverter } = require("./utils/errorHandler");
-const assessmentRouter = require("./routes/v1/user/assessmentRoutes");
 
 connectDB();
 runInitialDBScript();
@@ -32,7 +31,6 @@ app.options('*', cors());
 app.use("/v1/superAdmin", superAdminRoute);
 app.use("/v1/insuranceAdmin", insuranceAdminRoute);
 app.use("/v1/user", userRoute);
-app.use("/v1/user/assessment", assessmentRouter);
 
 app.use(errorConverter);
 app.use(errorHandler);

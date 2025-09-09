@@ -1,13 +1,15 @@
 const { successResponse, errorResponse } = require("../../../utils/apiResponse");
 const { v4: uuidv4 } = require("uuid");
 const assessmentDao = require("../../../dao/v1/user/assesmentDao");
+const httpStatus = require("http-status");
+const success_messages = require("../../../helpers/success_messages");
 
 // 1. Create Assessment
 exports.createAssessment = async (req, res) => {
   try {
     const { userId } = req.body;
-    if (!userId) return errorResponse(res, "userId is required", 400);
-
+    if (!userId)
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, "userId is required");
     console.log("Creating assessment for userId:", userId);
 
     const token = uuidv4();
@@ -17,7 +19,7 @@ exports.createAssessment = async (req, res) => {
     });
 
     console.log("Assessment created:", assessment);
-    return successResponse(res, "Assessment created successfully", {
+    return successResponse(req, res, assessment, 200, success_messages.ASSESSMENT_CREATED, {
       assessmentId: assessment._id,
       session_token: assessment.session_token,
       status: assessment.status,
@@ -25,7 +27,7 @@ exports.createAssessment = async (req, res) => {
     });
   } catch (err) {
     console.error("Controller Error - createAssessment:", err);
-    return errorResponse(res, "Failed to create assessment", 500, err.message);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create assessment", err.message);
   }
 };
 
@@ -33,30 +35,27 @@ exports.createAssessment = async (req, res) => {
 exports.uploadVIN = async (req, res) => {
   try {
     const { assessmentId } = req.params;
-    console.log("=====================>>>>>>>>>>>", assessmentId);
-
     if (!req.file) {
-      return errorResponse(res, "VIN photo is required", 400);
+      return errorResponse(res, httpStatus.BAD_GATEWAY, "VIN is required");
     }
 
     const assessment = await assessmentDao.getById(assessmentId);
     if (!assessment) {
-      return errorResponse(res, "Assessment not found", 404);
+      return errorResponse(res, httpStatus.NOT_FOUND, "Assessment not found", 404);
     }
 
     const fileName = req.file.filename;
-    const vinPhotoUrl = `${req.protocol}://${req.get('host')}/uploads/${fileName}`;
+    const vinPhotoUrl = `${req.protocol}://${req.get('host')}/uploads/vinImage/${fileName}`;
 
     assessment.vin_photo_url = vinPhotoUrl;
     assessment.vin_text = req.body.vin_text || "";
     assessment.status = "in_progress";
 
     await assessmentDao.save(assessment); // optionally use DAO’s save function
-
-    return successResponse(res, "VIN uploaded successfully", assessment, 200);
+    return successResponse(req, res, assessment, 200, success_messages.VIN_UPLODED);
   } catch (err) {
     console.error(err);
-    return errorResponse(res, "Failed to upload VIN", 500, err.message);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create assessment", err.message);
   }
 };
 
@@ -65,14 +64,14 @@ exports.uploadVehiclePhotos = async (req, res) => {
   try {
     const { assessmentId } = req.params;
     if (!req.files || req.files.length === 0) {
-      return errorResponse(res, "No files uploaded", 400);
+      return errorResponse(res, httpStatus.BAD_GATEWAY, "No files uploaded", 400);
     }
 
     const assessment = await assessmentDao.getById(assessmentId);
-    if (!assessment) return errorResponse(res, "Assessment not found", 404);
+    if (!assessment) return errorResponse(res, httpStatus.NOT_FOUND, "Assessment not found", 404);
 
     req.files.forEach(file => {
-      const imageUrl = `${req.protocol}://${req.get('host')}/uploads/${file.filename}`;
+      const imageUrl = `${req.protocol}://${req.get('host')}/uploads/vehiicleImage/${file.filename}`;
       const alreadyExists = assessment.photos.some(photo => photo.image_url === imageUrl);
 
       if (!alreadyExists) {
@@ -84,10 +83,10 @@ exports.uploadVehiclePhotos = async (req, res) => {
     });
 
     await assessmentDao.save(assessment);
-    return successResponse(res, "Photos uploaded", assessment);
+    return successResponse(req, res, assessment, 200, success_messages.UPLOAD_VEHICLE_PHOTO);
   } catch (err) {
     console.error("Controller Error - uploadVehiclePhotos:", err);
-    return errorResponse(res, "Upload failed", 500, err.message);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create assessment", err.message);
   }
 };
 
@@ -96,18 +95,18 @@ exports.submitSignature = async (req, res) => {
   try {
     const { assessmentId } = req.params;
     const { signature } = req.body;
-    if (!signature) return errorResponse(res, "Signature is required", 400);
+    if (!signature) return errorResponse(res, httpStatus.BAD_REQUEST, "Signature is required", 400);
 
     const assessment = await assessmentDao.getById(assessmentId);
-    if (!assessment) return errorResponse(res, "Assessment not found", 404);
+    if (!assessment) return errorResponse(res, httpStatus.NOT_FOUND, "Assessment not found", 404);
 
     assessment.signature = signature;
     await assessmentDao.save(assessment);
 
-    return successResponse(res, "Signature submitted successfully", assessment);
+    return successResponse(req, res, assessment, 200, success_messages.SIGNATURE_CREATED);
   } catch (err) {
     console.error("Controller Error - submitSignature:", err);
-    return errorResponse(res, "Error submitting signature", 500, err.message);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create assessment", err.message);
   }
 };
 
@@ -118,7 +117,7 @@ exports.completeAssessment = async (req, res) => {
     const { rating } = req.body;
 
     const assessment = await assessmentDao.getById(assessmentId);
-    if (!assessment) return errorResponse(res, "Assessment not found", 404);
+    if (!assessment) return errorResponse(res, httpStatus.NOT_FOUND, "Assessment not found", 404);
 
     const allowedRatings = ["bad", "great", "regular"];
     if (rating && !allowedRatings.includes(rating)) {
@@ -129,9 +128,9 @@ exports.completeAssessment = async (req, res) => {
     if (rating) assessment.rating = rating;
 
     await assessmentDao.save(assessment);
-    return successResponse(res, "Assessment completed", assessment);
+    return successResponse(req, res, assessment, 200, success_messages.ASSESSMENT_COMPLETED);
   } catch (err) {
     console.error("Controller Error - completeAssessment:", err);
-    return errorResponse(res, "Error completing assessment", 500, err.message);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create assessment", err.message);
   }
 };

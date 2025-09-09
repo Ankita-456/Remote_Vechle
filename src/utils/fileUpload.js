@@ -36,8 +36,10 @@ const createMulterUpload = (folderName) => {
 
 const userProfileUpload = createMulterUpload("userProfile");
 const vehicleImageUpload = createMulterUpload("vehicleImage");
+const vinImageUpload = createMulterUpload("vinImage");
 
 module.exports = {
    userProfileUpload,
-   vehicleImageUpload
+   vehicleImageUpload,
+   vinImageUpload
 };
