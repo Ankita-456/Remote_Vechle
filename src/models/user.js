@@ -33,7 +33,25 @@ const userSchema = new mongoose.Schema(
     updated_by : {
       type: mongoose.Schema.Types.ObjectId,
       ref: "user",
-    }
+    },
+    acceptenceTerma: {
+      type: Boolean,
+      default: false
+    },
+    permissions: {
+      location: {
+        type: Boolean,
+        default: false
+      },
+      camera: {
+        type: Boolean,
+        default: false
+      }
+    },
+    terms_accepted: {
+      type: Boolean,
+      default: false
+    },
   },
   {
     timestamps: true, // Automatically manage createdAt and updatedAt fields
