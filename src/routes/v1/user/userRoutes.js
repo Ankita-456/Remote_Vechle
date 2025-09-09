@@ -1,4 +1,9 @@
 const express = require("express");
-const router = express.Router();
+const { registerCustomer,acceptedTerms, loginCustomer } = require("../../../controllers/v1/user/userController");
+const userRouter = express.Router();
 
-module.exports = router;
+userRouter.post("/sign-in", registerCustomer);
+userRouter.post("/login", loginCustomer);
+userRouter.post("/accept-terms", acceptedTerms);
+
+module.exports = userRouter;
