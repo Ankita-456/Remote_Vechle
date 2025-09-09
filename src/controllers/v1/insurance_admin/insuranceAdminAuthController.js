@@ -9,6 +9,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
 module.exports.insuranceAdminLogin = async (req, res) => {
+    console.log('88888888888888888')
     const { email, password } = req.body;
     try {
         const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
