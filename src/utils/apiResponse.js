@@ -1,19 +1,22 @@
-const successResponse = (res, message, data = {}, code = 200) => {
-  return res.status(code).json({
+const successResponse = (req, res, data, code = 200, message) => {
+  res.status(code).send({
+    code,
+    data,
     success: true,
     message,
-    data,
-    code,
   });
 };
 
-const errorResponse = (res, message = "Something went wrong", code = 500, error = null) => {
-  return res.status(code).json({
+const errorResponse = (
+  req,
+  res,
+  code = 500,
+  errorMessage = "Something went wrong"
+) => {
+  res.status(code).json({
+    code,
+    errorMessage,
     success: false,
-    message,
-    error,
-    code,
   });
 };
-
 module.exports = { successResponse, errorResponse };
