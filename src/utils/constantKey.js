@@ -8,7 +8,8 @@ const CONST_KEY = {
         SUPER_ADMIN : 'Super_Admin',
         INSURENCE_ADMIN : 'Insurance_Admin',
         USER : 'User'
-    }
+    },
+    
 }
 
 module.exports = CONST_KEY

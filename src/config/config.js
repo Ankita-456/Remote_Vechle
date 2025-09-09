@@ -8,5 +8,9 @@ module.exports = {
   MONGO_URI : process.env.mongoURI,
   JWT_SECRET : process.env.JWT_SECRET,
   SERVER_URL:process.env.SERVER_URL,
-  ADMIN_URL:process.env.ADMIN_URL
+  ADMIN_URL:process.env.ADMIN_URL,
+  INSURANCE_ADMIN_URL : process.env.INSURANCE_ADMIN_URL,
+  EMAIL_HOST : process.env.EMAIL_HOST,
+  EMAIL_SERVER : process.env.EMAIL_SERVER,
+  EMAIL_SERVER_PASSWORD : process.env.EMAIL_SERVER_PASSWORD,
 };
