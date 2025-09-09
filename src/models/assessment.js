@@ -5,7 +5,7 @@ const photoSchema = new mongoose.Schema({
     image_url: { type: String, required: true }
 });
 
-const sessionSchema = new mongoose.Schema({
+const assessmentSchema = new mongoose.Schema({
     user_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
@@ -38,5 +38,5 @@ const sessionSchema = new mongoose.Schema({
     timestamps: true
 });
 
-const Session = mongoose.model("Session", sessionSchema, "session");
-module.exports = Session;
+const Assessment = mongoose.model("Assessment", assessmentSchema, "assessment");
+module.exports = Assessment;

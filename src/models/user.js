@@ -26,7 +26,7 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default :  CONST_KEY.STATUS.ACTIVE
     },
-       acceptenceTerma: {
+    acceptenceTerma: {
       type: Boolean,
       default: false
     },
@@ -39,6 +39,10 @@ const userSchema = new mongoose.Schema(
         type: Boolean,
         default: false
       }
+    },
+    terms_accepted: {
+      type: Boolean,
+      default: false
     },
   },
   {

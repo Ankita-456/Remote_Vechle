@@ -5,16 +5,14 @@ const xss = require('xss-clean');
 require("dotenv").config();
 const cors = require("cors");
 const app = express();
-
 const superAdminRoute = require("./routes/v1/super_admin/superAdminRoute");
 const insuranceAdminRoute = require("./routes/v1/insurance_admin/insuranceAdminRoute");
 const userRoute = require("./routes/v1/user/userRoutes");
-const sessionRouter = require("./routes/v1/user/sessionRoutes");
-
 const config = require("../src/config/config");
 const connectDB = require("../src/config/dbConfig");
 const runInitialDBScript = require("./utils/initials");
 const { errorHandler, errorConverter } = require("./utils/errorHandler");
+const assessmentRouter = require("./routes/v1/user/assessmentRoutes");
 
 connectDB();
 runInitialDBScript();
@@ -33,7 +31,7 @@ app.options('*', cors());
 app.use("/v1/superAdmin", superAdminRoute);
 app.use("/v1/insuranceAdmin", insuranceAdminRoute);
 app.use("/v1/user", userRoute);
-app.use("/v1/user/session", sessionRouter);
+app.use("/v1/user/assessment", assessmentRouter);
 
 app.use(errorConverter);
 app.use(errorHandler);
