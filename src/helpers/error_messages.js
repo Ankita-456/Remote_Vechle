@@ -7,6 +7,8 @@ module.exports = {
   SERVER_ERROR: "Server issue. Please try again after some time.",
 
   INSURANCE_ADMIN_NOT_REGISTER : "Insurance Admin not register",
-  INSURANCE_ADMIN_NOT_AUTHORIZED : "Insurance Admin not authorized to login",
-  INVALID_PASSWORD : "Invalid Password"
+  INSURANCE_ADMIN_NOT_AUTHORIZED : "Insurance Admin not authorized",
+  INVALID_PASSWORD : "Invalid Password",
+  PASSWORD_CONFIRM_PSSSWORD : "Password and confirm password not match",
+  EMAIL_SEND : "Unable to send reset password link on email",
 }
