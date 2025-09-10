@@ -27,7 +27,7 @@ const verifyInsuranceAdminToken = async (req, res, next) => {
       }
     }
     const userToken = await AuthToken.findOne({
-      user_id: decoded._id,
+      user_id: decoded.id,
       token: token,
     });
 
@@ -36,16 +36,22 @@ const verifyInsuranceAdminToken = async (req, res, next) => {
     }
 
     // Check if admin exists
-    const admin = await User.findById({ _id: decoded._id }).populate({
+    const admin = await User.findById({ _id: decoded.id }).populate({
       path: "role_id",
-      select: "_id role",
+      select: "_id role status",
     });
 
     if (!admin) {
       return errorResponse(req,res,httpStatus.NOT_FOUND,error_messages.USER_NOT_FOUND)
     }
+    console.log('admin ',admin)
+    if (admin.role_id.role == CONST_KEY.ROLE.SUPER_ADMIN || 
+        admin.role_id.role == CONST_KEY.ROLE.USER
+    ) {
+      return errorResponse(req,res,httpStatus.UNAUTHORIZED,error_messages.UNAUTHORIZED_ROLE_LOGIN)
+    }
 
-    if (admin.role_id.role != CONST_KEY.ROLE.INSURENCE_ADMIN) {
+    if (admin.role_id.status != CONST_KEY.STATUS.ACTIVE) {
       return errorResponse(req,res,httpStatus.UNAUTHORIZED,error_messages.UNAUTHORIZED_ROLE_NOT_FOUND)
     }
 

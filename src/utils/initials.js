@@ -1,5 +1,6 @@
 const Role = require("../models/role");
 const User = require("../models/user");
+const Insurance_Admin_Module = require("../models/insurance_admin_module");
 const CONST_KEY = require("./constantKey");
 const bcrypt = require("bcrypt");
 
@@ -61,8 +62,29 @@ const runInitialDBScript = async () => {
     }
   }
 
+   // Function to create default module
+  async function createDefaultInsuranceAdminModule() {
+    try {
+      const defaultInsuranceAdminModule = [
+        { name: CONST_KEY.INSURENCE_ADMIN_MODULE.DASHBOARD },
+        { name: CONST_KEY.INSURENCE_ADMIN_MODULE.ASSESSMENTS_MANAGEMNT },
+        { name: CONST_KEY.INSURENCE_ADMIN_MODULE.CUSTOMER_MANAGEMENT },
+        { name: CONST_KEY.INSURENCE_ADMIN_MODULE.SUBADMIN_MANAGEMENT },
+        { name: CONST_KEY.INSURENCE_ADMIN_MODULE.HELP_SUPPORT },
+      ];
+
+      const count = await Insurance_Admin_Module.countDocuments();
+      if (count === 0) {
+        await Insurance_Admin_Module.insertMany(defaultInsuranceAdminModule);
+      }
+    } catch (error) {
+      console.error("Error creating default Insurance_Admin_Module:", error);
+    }
+  }
+
   //*** Initials Script ***
   await createDefaultRole()
   await createDefaultUser()
+  await createDefaultInsuranceAdminModule()
 };
 module.exports = runInitialDBScript;
