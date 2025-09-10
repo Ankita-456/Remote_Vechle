@@ -3,7 +3,7 @@ const CONST_KEY = require("../utils/constantKey");
 
 const roleSchema = new mongoose.Schema(
   {
-    role : {
+    role: {
       type: String
     },
     editable: {
@@ -11,8 +11,16 @@ const roleSchema = new mongoose.Schema(
     },
     status: {
       type: Number,
-      default :  CONST_KEY.STATUS.ACTIVE
-    }
+      default: CONST_KEY.STATUS.ACTIVE
+    },
+    created_by: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+    },
+    updated_by: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+    },
   },
   {
     timestamps: true,
@@ -20,5 +28,5 @@ const roleSchema = new mongoose.Schema(
 );
 
 // Create the model
-const Role = mongoose.model("role", roleSchema,"role");
+const Role = mongoose.model("role", roleSchema, "role");
 module.exports = Role;

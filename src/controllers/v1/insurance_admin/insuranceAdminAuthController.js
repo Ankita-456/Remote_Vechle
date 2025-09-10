@@ -14,15 +14,20 @@ const config = require("../../../config/config");
 module.exports.insuranceAdminLogin = async (req, res) => {
     const { email, password } = req.body;
     try {
-        const role = await roleDao.findRole({ role: CONST_KEY.ROLE.INSURENCE_ADMIN })
+        //const role = await roleDao.findRole({ role: CONST_KEY.ROLE.INSURENCE_ADMIN })
         const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
-            email: email, status: { $ne: CONST_KEY.STATUS.DELETED }, role_id: role._id
+            email: email, status: { $ne: CONST_KEY.STATUS.DELETED }, //role_id: role._id
         });
         if (!admin) {
             return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_REGISTER);
         }
         if (admin && admin.status == CONST_KEY.STATUS.INACTIVE) {
             return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED);
+        }
+        if (admin && (admin.role_id.role == CONST_KEY.ROLE.SUPER_ADMIN ||
+            admin.role_id.role == CONST_KEY.ROLE.USER)
+        ) {
+            return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.UNAUTHORIZED_ROLE_LOGIN);
         }
         // Step 2: Compare password
         const isMatch = await bcrypt.compare(password, admin.password);
@@ -34,7 +39,6 @@ module.exports.insuranceAdminLogin = async (req, res) => {
         const token = jwt.sign({ id: admin._id, email: admin.email }, config.JWT_SECRET, { expiresIn: '1d' });
 
         let tokenData = await insuranceAdminAuthTokenDao.findAuthToken({ user_id: admin._id });
-
         if (tokenData) {
             await insuranceAdminAuthTokenDao.updateAuthToken({ user_id: admin._id }, { token: token });
         } else {

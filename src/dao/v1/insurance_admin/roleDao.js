@@ -2,5 +2,34 @@ const Role=require("../../../models/role");
 const CONST_KEY = require('../../../utils/constantKey');
 
 module.exports.findRole = async (query) => {
+    console.log('query ',query)
   return Role.findOne(query);
+};
+
+module.exports.createSubAdminRole = async (data) => {
+    try {
+        return await Role.create(data);
+    } catch (error) {
+        console.error("Error creating role:", error);
+        throw error;
+    }
+};
+
+module.exports.getSubAdminRoleList = async (data) => {
+    try {
+        return await Role.find(data);
+    } catch (error) {
+        console.error("Error fetch role:", error);
+        throw error;
+    }
+};
+
+
+module.exports.updateSubAdminRole = async (where, updateData) => {
+    try {
+        return await Role.updateOne(where, { $set: updateData });
+    } catch (error) {
+        console.error("Error update Auth Token:", error);
+        throw error;
+    }
 };
