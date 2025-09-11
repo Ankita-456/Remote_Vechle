@@ -22,6 +22,15 @@ const userSchema = new mongoose.Schema(
     password : {
       type: String,
     },
+    company_name:{
+      type:String,
+    },
+    customer_note:{
+      type:String
+    },
+    Customer_id:{
+      type:String
+    },
     status: {
       type: Number,
       default :  CONST_KEY.STATUS.ACTIVE
@@ -33,24 +42,6 @@ const userSchema = new mongoose.Schema(
     updated_by : {
       type: mongoose.Schema.Types.ObjectId,
       ref: "user",
-    },
-    acceptenceTerma: {
-      type: Boolean,
-      default: false
-    },
-    permissions: {
-      location: {
-        type: Boolean,
-        default: false
-      },
-      camera: {
-        type: Boolean,
-        default: false
-      }
-    },
-    terms_accepted: {
-      type: Boolean,
-      default: false
     },
   },
   {

@@ -84,19 +84,3 @@ exports.loginCustomer = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create assessment", err.message);
   }
 };
-
-exports.acceptedTerms = async (req, res) => {
-  try {
-    const userId = req.body.userId
-    console.log("User ID:", userId);
-
-    if (!userId) {
-      return errorResponse(res, httpStatus.BAD_REQUEST, "User ID is required", 400);
-    }
-    const updatedUser = await userDao.acceptTerms(userId);
-    return successResponse(res, success_messages.TERMS_ADN_CONDITION, updatedUser, 200);
-  } catch (err) {
-    console.error("Error in acceptedTerms ", err.message);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create assessment", err.message);
-  }
-};
