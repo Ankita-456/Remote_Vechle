@@ -7,10 +7,16 @@ const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_asse
 exports.uploadVINDetails = async (req, res) => {
   try {
     const { assessmentId } = req.params;
+
+    if (!assessmentId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, "Assessment ID is required in params");
+    }
     if (!req.file) {
-      return errorResponse(res, httpStatus.BAD_REQUEST, "VIN image file is required");
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, "VIN image file is required");
     }
     const vinImageUrl = `${req.protocol}://${req.get('host')}/uploads/vinImage/${req.file.filename}`;
+
+    // Only assessmentId and VIN image
     const detail = await customerAssessmentDetailsDao.create({
       customer_assessment_id: assessmentId,
       vin_image: vinImageUrl,
@@ -24,12 +30,12 @@ exports.uploadVINDetails = async (req, res) => {
   }
 };
 
+
 // Upload vehicle photos
 exports.uploadAllVehicleImages = async (req, res) => {
   try {
     const { detailId } = req.params;
     const detail = await customerAssessmentDetailsDao.getById(detailId);
-    console.log("000000000000", detail)
     if (!detail) {
       return res.status(404).json({
         code: 404,
@@ -85,10 +91,9 @@ exports.submitSignatureImage = async (req, res) => {
     detail.signature_image = signatureUrl;
     await customerAssessmentDetailsDao.save(detail);
 
-    return successResponse(req, res, detail, 200, "Signature uploaded successfully");
+    return successResponse(req, res, detail, 200, success_messages.UPLOAD_VEHICLE_PHOTO);
   } catch (err) {
     console.error("Error - submitSignatureImage:", err);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to upload signature", err.message);
   }
 };
-

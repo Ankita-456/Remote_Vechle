@@ -38,10 +38,12 @@ const userProfileUpload = createMulterUpload("userProfile");
 const vehicleImageUpload = createMulterUpload("vehicleImage");
 const vinImageUpload = createMulterUpload("vinImage");
 const signatureImageUpload = createMulterUpload("signatureImage");
+const uploadLogo = createMulterUpload("logoUpload");
 
 module.exports = {
    userProfileUpload,
    vehicleImageUpload,
    vinImageUpload,
-   signatureImageUpload
+   signatureImageUpload,
+   uploadLogo
 };

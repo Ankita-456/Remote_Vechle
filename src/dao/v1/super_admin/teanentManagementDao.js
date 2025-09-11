@@ -1,0 +1,62 @@
+// Example DAO
+const Tenant = require('../../../models/teanent_management');
+
+const createTenant = async (tenantData) => {
+    try {
+        const tenant = new Tenant(tenantData);
+        return await tenant.save();
+    } catch (error) {
+        console.error("DAO Error - createTenant:", error);
+        throw error;
+    }
+};
+
+const updateTenant = async (id, tenantData) => {
+    try {
+        return await Tenant.findByIdAndUpdate(id, tenantData, { new: true });
+    } catch (error) {
+        console.log("DAO error - updateTenant", error);
+        throw error;
+    }
+};
+
+const getAllTenants = async (query, options) => {
+    try {
+        const tenants = await Tenant.find(query)
+            .sort(options.sort)
+            .skip(options.skip)
+            .limit(options.limit);
+        const total = await Tenant.countDocuments(query);
+        return { tenants, total };
+    } catch (error) {
+        console.error("DAO error - getAllTenants:", error);
+        throw error;
+    }
+};
+
+const getTenantById = async (id) => {
+    try {
+        return await Tenant.findById(id);
+    } catch (error) {
+        console.log("DAO error - getTenantById", error);
+        throw error;
+    }
+};
+
+const deleteTenantById = async (id) => {
+    try {
+        return await Tenant.findByIdAndDelete(id); 
+    } catch (error) {
+        console.error("DAO error - deleteTenantById:", error);
+        throw error;
+    }
+};
+
+
+module.exports = {
+    createTenant,
+    updateTenant,
+    getAllTenants,
+    getTenantById,
+    deleteTenantById
+};

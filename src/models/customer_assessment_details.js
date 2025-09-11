@@ -4,7 +4,6 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     user_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
-        required: true
     },
     customer_assessment_id: {
         type: mongoose.Schema.Types.ObjectId,
