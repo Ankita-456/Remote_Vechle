@@ -2,60 +2,127 @@ const httpStatus = require('http-status');
 const customerAssessmentDao = require('../../../dao/v1/user/customer_assessment');
 const { successResponse, errorResponse } = require('../../../utils/apiResponse');
 const successMessages = require('../../../helpers/success_messages');
+const crypto = require("crypto");
+const axios = require("axios");
 
-// Create Assessment
-exports.createAssessment = async (req, res) => {
+// Create assessment & send SMS link
+exports.sendAssessmentLink = async (req, res) => {
   try {
-    const {
-      userId,shared_link,insurance_admin_id,assessment_status,policy_number,preferred_language,status} = req.body;
+    const { userId, insurance_admin_id, customer_name, customer_phone,
+      customer_email, policy_number, preferred_language } = req.body;
 
-    // Validate required fields
-    if (!userId || !shared_link || !insurance_admin_id || assessment_status == null || !policy_number || !preferred_language || status == null) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, 'Missing required fields');
-    }
+    const token = crypto.randomBytes(16).toString("hex");
+    const link = `https://yourapp.com/assessment/${token}`;
 
-    // Create the assessment document
-    const assessmentData = {
-      user_id: userId,
-      shared_link,
+    const newAssessment = await customerAssessmentDao.create({
+      userId,
       insurance_admin_id,
-      assessment_status,
+      customer_name,
+      customer_phone,
+      customer_email,
       policy_number,
       preferred_language,
-      status,
-    };
-
-    const assessment = await customerAssessmentDao.create(assessmentData);
-    return successResponse(req, res, assessment, 201, successMessages.ASSESSMENT_CREATED, {
-      assessmentId: assessment._id,
-      createdAt: assessment.createdAt,
-      status: assessment.status,
+      shared_link: link,
+      status: "Pending",
     });
 
+    // Send SMS via WebSMS API
+    const smsPayload = {
+      to: customer_phone,
+      message: `Hello ${customer_name}, please complete your vehicle assessment here: ${link}`,
+    };
+
+    await axios.post("https://api.websms.com/send", smsPayload, {
+      headers: { Authorization: `Bearer ${process.env.WEBSMS_API_KEY}` },
+    });
+    return successResponse(req, res, newAssessment, 200, successMessages.ASSESSMENT_CREATED);
   } catch (err) {
-    console.error('Controller Error - createAssessment:', err);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, 'Failed to create assessment', err.message);
+    console.error("Error in sendAssessmentLink:", err);
+    return errorResponse(req, res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to submit review", err.message
+    );
   }
 };
 
-//update-langauage
+// updated-preferred language
 exports.updatePreferredLanguage = async (req, res) => {
   try {
     const { assessmentId } = req.params;
     const { preferred_language } = req.body;
 
+    const allowedLanguages = ["English", "Greek", "Russian", "Hebrew"]
+
+    // Validation: check if preferred_language is provided
     if (!preferred_language) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, "preferred_language is required");
     }
 
+    if (!allowedLanguages.includes(preferred_language.toLowerCase())) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        `Invalid preferred_language. Allowed values: ${allowedLanguages.join(", ")}`
+      );
+    }
     const updatedAssessment = await customerAssessmentDao.updateById(assessmentId, { preferred_language });
     if (!updatedAssessment) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment not found");
     }
+
     return successResponse(req, res, updatedAssessment, 200, successMessages.PREFERRED_LANGUAGE);
   } catch (err) {
     console.error("Error updating preferred language:", err);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to update preferred language", err.message);
+  }
+};
+
+// get- list assessment
+exports.getAllAssessments = async (req, res) => {
+  try {
+    const { page, limit, sortBy, sortOrder, search } = req.query;
+
+    const result = await customerAssessmentDao.getAll({
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      search,
+    });
+    return successResponse(req, res, result, 200, successMessages.ASSESSMENT_LIST);
+  } catch (err) {
+    return errorResponse(req, res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to submit review", err.message
+    );
+  }
+};
+
+// get- Assessment by ID
+exports.getAssessmentById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const assessment = await customerAssessmentDao.getById(id);
+    if (!assessment)
+      return res.status(404).json({ success: false, message: "Assessment not found" });
+
+    res.status(200).json({ success: true, data: assessment });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+// get- Assessment_status
+exports.getAssessmentsByStatus = async (req, res) => {
+  try {
+    const { status } = req.params; 
+    const assessments = await customerAssessmentDao.getByStatus(
+      status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
+    );
+    res.status(200).json({ success: true, data: assessments });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
   }
 };
 
@@ -86,7 +153,7 @@ exports.submitReview = async (req, res) => {
     // Update review and rating
     assessment.review = review;
     assessment.rating = Number(rating);
-    assessment.assessment_status = 2; // Mark as completed if needed
+    assessment.assessment_status = 2;
 
     await customerAssessmentDao.save(assessment);
     return successResponse(req, res, assessment, 200, successMessages.REVIEW_SUBMITTED);
@@ -115,8 +182,8 @@ exports.updatePermissions = async (req, res) => {
     }
 
     if (location_coordinates &&
-        typeof location_coordinates.latitude === "number" &&
-        typeof location_coordinates.longitude === "number") {
+      typeof location_coordinates.latitude === "number" &&
+      typeof location_coordinates.longitude === "number") {
       updateData.location_coordinates = location_coordinates;
     }
 

@@ -2,6 +2,10 @@ const httpStatus = require("http-status");
 const { successResponse, errorResponse } = require("../../../utils/apiResponse");
 const success_messages = require("../../../helpers/success_messages");
 const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_assessment_details");
+const axios = require("axios");
+const crypto = require("crypto");
+const { extractVinFromImage } = require("../../../helpers/orcHelper");
+
 
 // Upload VIN details
 exports.uploadVINDetails = async (req, res) => {
@@ -14,22 +18,99 @@ exports.uploadVINDetails = async (req, res) => {
     if (!req.file) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, "VIN image file is required");
     }
-    const vinImageUrl = `${req.protocol}://${req.get('host')}/uploads/vinImage/${req.file.filename}`;
 
-    // Only assessmentId and VIN image
+    const imagePath = req.file.path;
+    const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
+
+    const vinNumber = await extractVinFromImage(imagePath);
+    if (!vinNumber) {
+      return res.status(400).json({ error: "Could not detect VIN number" });
+    }
+    console.log("Detected VIN:", vinNumber);
+
     const detail = await customerAssessmentDetailsDao.create({
       customer_assessment_id: assessmentId,
+      vin_number: vinNumber,
       vin_image: vinImageUrl,
-      status: 1
+      status: 1,
     });
+    return successResponse(req, res, {
+      _id: detail._id,
+      customer_assessment_id: detail.customer_assessment_id,
+      vin_number: detail.vin_number,
+      vin_image: detail.vin_image,
+      status: detail.status,
+      createdAt: detail.createdAt,
+      updatedAt: detail.updatedAt
+    }, 200, success_messages.VIN_UPLODED);
 
-    return successResponse(req, res, detail, 200, success_messages.VIN_UPLODED);
   } catch (err) {
-    console.error("Error - uploadVINDetails:", err);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to upload VIN", err.message);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to upload VIN",
+      err.message
+    );
   }
 };
 
+//  Decode VIN and save
+exports.vinDecoder= async (req, res) => {
+  try {
+    const { vin_number, assessmentId, vin_image } = req.body;
+
+    if (!vin_number)
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, "Vin_Number is required");
+
+    if (!assessmentId)
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, "AssessmentId is required");
+
+    const vinUpper = vin_number.toUpperCase();
+
+    const apiKey = process.env.VINDECODER_API_KEY;
+    const secretKey = process.env.VINDECODER_SECRET_KEY;
+    const prefix = "https://api.vindecoder.eu/3.2";
+    const id = "decode";
+
+    const hash = crypto.createHash("sha1").update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
+      .digest("hex").substring(0, 10);
+
+    const url = `${prefix}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+
+    const resp = await axios.get(url);
+    const data = resp.data;
+
+    const vehicleInfo = {
+      vin_number: vinUpper,
+      make: data.make || data.data?.make || null,
+      model: data.model || data.data?.model || null,
+      year: data.year || data.data?.year || null,
+      engine: data.engine || data.data?.engine || null,
+      body: data.body || data.data?.body || null,
+    };
+
+    const existing = await customerAssessmentDetailsDao.findOne({ vin_number: vinUpper, customer_assessment_id: assessmentId });
+    let vinDoc;
+
+    if (existing) {
+      existing.decoded = vehicleInfo;
+      existing.vin_image = vin_image;
+      await existing.save();
+      vinDoc = existing;
+    } else {
+      vinDoc = await customerAssessmentDetailsDao.create({
+        vin_number: vinUpper,
+        decoded: vehicleInfo,
+        vin_image,
+        customer_assessment_id: assessmentId,
+      });
+    }
+    return successResponse(req, res, vehicleInfo, 200, vinDoc._id, "VIN decoded and saved");
+  } catch (err) {
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to upload VIN", err.message);
+  }
+};
 
 // Upload vehicle photos
 exports.uploadAllVehicleImages = async (req, res) => {

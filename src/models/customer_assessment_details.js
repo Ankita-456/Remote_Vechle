@@ -42,7 +42,6 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     },
     status: {
         type: Number,
-        required: true
     }
 }, {
     timestamps: true // includes createdAt and updatedAt

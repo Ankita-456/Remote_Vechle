@@ -15,5 +15,6 @@ module.exports = {
   TEANENT_UPDATED: "teanent_updated_successfully!",
   TEANENT_DETAIL: "teanent_details_fetch_successfully!",
   TEANENT_LIST: "teanent_list_fetch_successfully!",
-  TENANT_DELETED: "teanent_data_deleted_successfully!"
+  TENANT_DELETED: "teanent_data_deleted_successfully!",
+  ASSESSMENT_LIST: "assessment list fetch successfully!"
 }

@@ -1,12 +1,8 @@
 const CustomerAssessment = require("../../../models/customer_assessment");
 
 const create = async (data) => {
-  try {
-    return await CustomerAssessment.create(data);
-  } catch (error) {
-    console.error("DAO Error - create:", error);
-    throw error;
-  }
+  const assessment = new CustomerAssessment(data);
+  return await assessment.save();
 };
 
 const getById = async (id) => {
@@ -18,13 +14,27 @@ const getById = async (id) => {
   }
 };
 
-const getAll = async (filter = {}) => {
-  try {
-    return await CustomerAssessment.find(filter);
-  } catch (error) {
-    console.error("DAO Error - getAll:", error);
-    throw error;
-  }
+const getAll = async ({ page = 1, limit = 10, sortBy = "createdAt", sortOrder = "desc", search = "" }) => {
+  const query = {
+    $or: [
+      { "customer.name": { $regex: search, $options: "i" } },
+      { "customer.phone": { $regex: search, $options: "i" } },
+      { policy_number: { $regex: search, $options: "i" } }
+    ]
+  };
+
+  const assessments = await CustomerAssessment.find(query)
+    .sort({ [sortBy]: sortOrder === "desc" ? -1 : 1 })
+    .skip((page - 1) * limit)
+    .limit(parseInt(limit));
+
+  const total = await CustomerAssessment.countDocuments(query);
+
+  return { assessments, total, page: parseInt(page), pages: Math.ceil(total / limit) };
+};
+
+exports.getById = async (id) => {
+  return await CustomerAssessment.findById(id);
 };
 
 const updateById = async (id, updateData) => {
@@ -54,6 +64,11 @@ const save = async (instance) => {
   }
 };
 
+// Get assessments by status
+const getByStatus = async (status) => {
+  return await CustomerAssessment.find({ assessment_status: status });
+};
+
 module.exports = {
   create,
   getById,
@@ -61,4 +76,5 @@ module.exports = {
   updateById,
   deleteById,
   save,
+  getByStatus
 };

@@ -3,7 +3,17 @@ const mongoose = require("mongoose");
 const customerAssessmentSchema = new mongoose.Schema({
     user_id: {
         type: String, // Assuming this is a string (not an ObjectId)
+    },
+    customer_name: {
+        type: String,
         required: true
+    },
+    customer_phone: {
+        type: String,
+        required: true
+    },
+    customer_email: {
+        type: String
     },
     shared_link: {
         type: String,
@@ -12,11 +22,9 @@ const customerAssessmentSchema = new mongoose.Schema({
     insurance_admin_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
-        required: true
     },
     assessment_status: {
         type: Number,
-        required: true
     },
     policy_number: {
         type: String,
@@ -24,11 +32,18 @@ const customerAssessmentSchema = new mongoose.Schema({
     },
     preferred_language: {
         type: String,
-        required: true
+        enum: ["English", "Greek", "Russian", "Hebrew"],
+        default: "english"
     },
     status: {
-        type: Number,
-        required: true
+        type: String,
+        enum: ["Completed", "Pending"],
+        default: "Pending"
+    },
+    assessment_status: {
+        type: String,
+        enum: ["Pending_Assessment", "Completed_Assessment", "All_Assessment"],
+        default: "Pending_Assessment"
     },
     review: {
         type: String,
