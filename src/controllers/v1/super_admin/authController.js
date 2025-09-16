@@ -30,7 +30,7 @@ exports.registerSuperAdmin = async (req, res) => {
 
     const createdUser = await superAdminDao.createUser(userData);
 
-    return successResponse(res, createdUser, httpStatus.CREATED, success_messages.USER_REGISTERED);
+    return successResponse(req, res, createdUser, httpStatus.CREATED, success_messages.USER_REGISTERED);
 
   } catch (error) {
     console.error("Error in registerSuperAdmin:", error);
