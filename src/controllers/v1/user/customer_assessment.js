@@ -8,14 +8,14 @@ const axios = require("axios");
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
   try {
-    const {  insurance_admin_id, customer_name, customer_phone,
+    const { insurance_admin_id, customer_name, customer_phone,
       customer_email, policy_number, preferred_language } = req.body;
 
     const token = crypto.randomBytes(16).toString("hex");
     const link = `https://yourapp.com/assessment/${token}`;
 
     const newAssessment = await customerAssessmentDao.create({
-      
+
       insurance_admin_id,
       customer_name,
       customer_phone,
@@ -229,7 +229,6 @@ exports.updatePermissions = async (req, res) => {
   }
 };
 
-
 exports.acceptTerms = async (req, res) => {
   try {
     const { assessmentId } = req.params;
@@ -260,3 +259,82 @@ exports.acceptTerms = async (req, res) => {
   }
 };
 
+exports.getTermsAndConditions = async (req, res) => {
+  try {
+    const termsHtml = `
+      <html>
+        <head><title>Terms & Conditions</title></head>
+        <body>
+          <h1>Terms & Conditions</h1>
+          <p>Welcome to Remote Vehicle Assessment.</p>
+          <p>By using this service, you agree to the following:</p>
+          <ul>
+            <li>You will provide accurate vehicle details.</li>
+            <li>You agree to share your information with the insurance admin.</li>
+            <li>Company is not liable for incorrect VIN / assessment details provided.</li>
+          </ul>
+          <p>Last updated: September 2025</p>
+        </body>
+      </html>
+    `;
+
+    res.setHeader("Content-Type", "text/html");
+    return res.status(200).send(termsHtml);
+
+  } catch (err) {
+    console.error("Error loading terms:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load Terms & Conditions",
+    });
+  }
+};
+
+exports.getVinCaptureInstructions = async (req, res) => {
+  try {
+    const htmlContent = `
+      <div style="max-width:400px;margin:auto;border:1px solid #ddd;
+                  border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,0.1);
+                  overflow:hidden;font-family:Arial,sans-serif;">
+
+        <div style="text-align:center;padding:16px;font-size:18px;font-weight:bold;">
+          VIN Capture Instructions
+        </div>
+
+        <div style="text-align:center;padding:8px 0;">
+          <img src="https://example.com/vin-dashboard.png" alt="Dashboard" style="max-width:100%;border-radius:8px;margin:6px 0;">
+          <img src="https://example.com/vin-door.png" alt="Inside the Door" style="max-width:100%;border-radius:8px;margin:6px 0;">
+        </div>
+
+        <div style="padding:12px 16px;font-size:14px;color:#333;">
+          Please capture your VIN clearly from the <b>dashboard</b> or <b>inside the door</b>.
+        </div>
+
+        <div style="text-align:center;padding:8px 0;">
+          <img src="https://example.com/vin-sample1.png" alt="VIN Example 1" style="max-width:100%;border-radius:8px;margin:6px 0;">
+          <img src="https://example.com/vin-sample2.png" alt="VIN Example 2" style="max-width:100%;border-radius:8px;margin:6px 0;">
+          <img src="https://example.com/vin-sample3.png" alt="VIN Example 3" style="max-width:100%;border-radius:8px;margin:6px 0;">
+        </div>
+
+        <div style="padding:12px 16px;font-size:14px;color:#333;">
+          Ensure the VIN is <b>well-lit</b> and <b>fully visible</b>. Take multiple angles if required.
+        </div>
+
+        <a href="#" style="display:block;text-align:center;padding:14px;
+                           background:#00aaff;color:#fff;text-decoration:none;
+                           font-weight:bold;border-radius:0 0 12px 12px;">
+          Next
+        </a>
+      </div>
+    `;
+    res.setHeader("Content-Type", "text/html");
+    return res.status(200).send(htmlContent);
+
+  } catch (err) {
+    console.error("Error loading VIN instructions:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load VIN Capture Instructions",
+    });
+  }
+};

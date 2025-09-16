@@ -11,7 +11,7 @@ const {
   vinImageUpload,
   signatureImageUpload
 } = require("../../../utils/fileUpload");
-const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus, acceptTerms } = require("../../../controllers/v1/user/customer_assessment");
+const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus, acceptTerms, getTermsAndConditions, getVinCaptureInstructions } = require("../../../controllers/v1/user/customer_assessment");
 const router = express.Router();
 
 //  User-related routes
@@ -27,6 +27,8 @@ router.post("/review-submit/:assessmentId", submitReview);
 router.post("/update-language/:assessmentId", updatePreferredLanguage);
 router.post("/update-permission/:assessmentId", updatePermissions);
 router.post("/terms-condition/:assessmentId",acceptTerms);
+router.get("/fetch-terms",getTermsAndConditions);
+router.get("/vin-instruction",getVinCaptureInstructions)
 
 // Customer-Assessment details  
 // router.post("/upload-vin/:assessmentId", vinImageUpload.single('vin_photo_url'), uploadVINDetails);

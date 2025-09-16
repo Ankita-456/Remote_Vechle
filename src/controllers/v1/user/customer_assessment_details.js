@@ -8,6 +8,7 @@ const { extractVinFromImage } = require("../../../helpers/orcHelper");
 
 
 // Upload VIN details
+
 exports.uploadVINDetails = async (req, res) => {
   try {
     const { assessmentId } = req.params;
@@ -18,31 +19,28 @@ exports.uploadVINDetails = async (req, res) => {
     if (!req.file) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, "VIN image file is required");
     }
-
-    const imagePath = req.file.path;
     const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
-
-    const vinNumber = await extractVinFromImage(imagePath);
-    if (!vinNumber) {
-      return res.status(400).json({ error: "Could not detect VIN number" });
-    }
-    console.log("Detected VIN:", vinNumber);
 
     const detail = await customerAssessmentDetailsDao.create({
       customer_assessment_id: assessmentId,
-      vin_number: vinNumber,
       vin_image: vinImageUrl,
       status: 1,
     });
-    return successResponse(req, res, {
-      _id: detail._id,
-      customer_assessment_id: detail.customer_assessment_id,
-      vin_number: detail.vin_number,
-      vin_image: detail.vin_image,
-      status: detail.status,
-      createdAt: detail.createdAt,
-      updatedAt: detail.updatedAt
-    }, 200, success_messages.VIN_UPLODED);
+
+    return successResponse(
+      req,
+      res,
+      {
+        _id: detail._id,
+        customer_assessment_id: detail.customer_assessment_id,
+        vin_image: detail.vin_image,
+        status: detail.status,
+        createdAt: detail.createdAt,
+        updatedAt: detail.updatedAt
+      },
+      200,
+      success_messages.VIN_UPLODED
+    );
 
   } catch (err) {
     return errorResponse(
@@ -54,6 +52,53 @@ exports.uploadVINDetails = async (req, res) => {
     );
   }
 };
+
+// exports.uploadVINDetails = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+
+//     if (!assessmentId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, "Assessment ID is required in params");
+//     }
+//     if (!req.file) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, "VIN image file is required");
+//     }
+
+//     const imagePath = req.file.path;
+//     const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
+
+//     const vinNumber = await extractVinFromImage(imagePath);
+//     if (!vinNumber) {
+//       return res.status(400).json({ error: "Could not detect VIN number" });
+//     }
+//     console.log("Detected VIN:", vinNumber);
+
+//     const detail = await customerAssessmentDetailsDao.create({
+//       customer_assessment_id: assessmentId,
+//       vin_number: vinNumber,
+//       vin_image: vinImageUrl,
+//       status: 1,
+//     });
+//     return successResponse(req, res, {
+//       _id: detail._id,
+//       customer_assessment_id: detail.customer_assessment_id,
+//       vin_number: detail.vin_number,
+//       vin_image: detail.vin_image,
+//       status: detail.status,
+//       createdAt: detail.createdAt,
+//       updatedAt: detail.updatedAt
+//     }, 200, success_messages.VIN_UPLODED);
+
+//   } catch (err) {
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       "Failed to upload VIN",
+//       err.message
+//     );
+//   }
+// };
 
 //  Decode VIN and save
 exports.vinDecoder= async (req, res) => {
