@@ -21,6 +21,7 @@
     "mongoose": "^8.4.4",
     "multer": "^2.0.2",
     "node-tesseract-ocr": "^2.2.1",
+    "nodemailer": "^7.0.6",
     "nodemon": "^3.1.7",
     "uuid": "^8.3.2",
     "xss-clean": "^0.1.4"

@@ -3,6 +3,7 @@ const router = express.Router();
 const insuranceAdminAuthController = require("../../../controllers/v1/insurance_admin/insuranceAdminAuthController");
 
 
-router.post('/login',insuranceAdminAuthController.insuranceAdminLogin)
+router.post('/login',insuranceAdminAuthController.insuranceAdminLogin);
+router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
 
 module.exports = router;

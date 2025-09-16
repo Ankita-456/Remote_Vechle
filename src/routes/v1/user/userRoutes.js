@@ -35,7 +35,7 @@ router.get("/vin-instruction",getVinCaptureInstructions)
 router.post("/upload-detect/:assessmentId", vinImageUpload.single("vin_photo_url"), uploadVINDetails);
 router.post("/decode-save/:assessmentId", vinDecoder);
 router.post(
-  "/upload-photo/:detailId",
+  "/upload-photo/:assessmentId",
   vinImageUpload.fields([
     { name: 'odo_image', maxCount: 1 },
     { name: 'front_image', maxCount: 1 },
@@ -47,6 +47,6 @@ router.post(
   ]),
   uploadAllVehicleImages
 );
-router.post("/signature/:detailId", signatureImageUpload.single('signature_image'), submitSignatureImage);
+router.post("/signature/:assessmentId", signatureImageUpload.single('signature_image'), submitSignatureImage);
 
 module.exports = router;

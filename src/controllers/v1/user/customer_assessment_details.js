@@ -5,10 +5,9 @@ const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_asse
 const axios = require("axios");
 const crypto = require("crypto");
 const { extractVinFromImage } = require("../../../helpers/orcHelper");
-
+const customerAssessmentDao = require('../../../dao/v1/user/customer_assessment');
 
 // Upload VIN details
-
 exports.uploadVINDetails = async (req, res) => {
   try {
     const { assessmentId } = req.params;
@@ -101,7 +100,7 @@ exports.uploadVINDetails = async (req, res) => {
 // };
 
 //  Decode VIN and save
-exports.vinDecoder= async (req, res) => {
+exports.vinDecoder = async (req, res) => {
   try {
     const { vin_number, assessmentId, vin_image } = req.body;
 
@@ -160,9 +159,10 @@ exports.vinDecoder= async (req, res) => {
 // Upload vehicle photos
 exports.uploadAllVehicleImages = async (req, res) => {
   try {
-    const { detailId } = req.params;
-    const detail = await customerAssessmentDetailsDao.getById(detailId);
-    if (!detail) {
+    const { assessmentId } = req.params;
+    console.log("Received assessmentId:", assessmentId);
+    const assessmentDetail = await customerAssessmentDetailsDao.findOneByAssessmentId({ assessment_id: assessmentId });
+    if (!assessmentDetail) {
       return res.status(404).json({
         code: 404,
         success: false,
@@ -170,54 +170,92 @@ exports.uploadAllVehicleImages = async (req, res) => {
       });
     }
 
+    console.log("Assessment detail found:", assessmentDetail);
+    const customerDetailId = assessmentDetail.customer_assessment_id;
+    if (!customerDetailId) {
+      return res.status(404).json({
+        code: 404,
+        success: false,
+        message: "Related customer detail not found"
+      });
+    }
+    const customerDetail = await customerAssessmentDao.findById(customerDetailId);
+    if (!customerDetail) {
+      return res.status(404).json({
+        code: 404,
+        success: false,
+        message: "Customer detail not found"
+      });
+    }
     const baseUrl = `${req.protocol}://${req.get("host")}/uploads/vehicleImage/`;
     const imageFields = [
-      'front_image',
-      'front_left_image',
-      'rear_left_image',
-      'front_right_image',
-      'rear_right_image',
-      'rear_image',
-      'odo_image'
+      "front_image",
+      "front_left_image",
+      "rear_left_image",
+      "front_right_image",
+      "rear_right_image",
+      "rear_image",
+      "odo_image"
     ];
 
     const responseData = {};
 
     imageFields.forEach(field => {
-      if (req.files[field]) {
+      if (req.files && req.files[field]) {
         const fileUrl = baseUrl + req.files[field][0].filename;
-        detail[field] = fileUrl;
+        customerDetail[field] = fileUrl;
         responseData[field] = fileUrl;
       } else {
-        // agar image nahi bheji gayi to purana data ya null
-        responseData[field] = detail[field] || null;
+        responseData[field] = customerDetail[field] || null;
       }
     });
 
-    await detail.save();
-    return successResponse(req, res, responseData, 200, success_messages.UPLOAD_VEHICLE_PHOTO);
+    await customerDetail.save();
+    console.log("Updated customer detail:", customerDetail);
+
+    return successResponse(
+      req,
+      res,
+      responseData,
+      200,
+      success_messages.UPLOAD_VEHICLE_PHOTO
+    );
+
   } catch (err) {
     console.error("uploadAllVehicleImages error:", err);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to upload VIN", err.message);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to upload vehicle images",
+      err.message
+    );
   }
 };
 
 // Upload signature image
 exports.submitSignatureImage = async (req, res) => {
   try {
-    const { detailId } = req.params;
+    const { assessmentId } = req.params;
 
     if (!req.file) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, "Signature image is required");
     }
+
     const signatureUrl = `${req.protocol}://${req.get('host')}/uploads/signatures/${req.file.filename}`;
-    const detail = await customerAssessmentDetailsDao.getById(detailId);
-    if (!detail) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment detail not found");
 
-    detail.signature_image = signatureUrl;
-    await customerAssessmentDetailsDao.save(detail);
+    const assessmentDetail = await customerAssessmentDetailsDao.findOneByAssessmentId(assessmentId);
 
-    return successResponse(req, res, detail, 200, success_messages.UPLOAD_VEHICLE_PHOTO);
+    if (!assessmentDetail) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment detail not found");
+    }
+
+    // Update signature image
+    assessmentDetail.signature_image = signatureUrl;
+    await assessmentDetail.save(); 
+
+    return successResponse(req, res, assessmentDetail, 200, success_messages.UPLOAD_VEHICLE_PHOTO);
+
   } catch (err) {
     console.error("Error - submitSignatureImage:", err);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to upload signature", err.message);
