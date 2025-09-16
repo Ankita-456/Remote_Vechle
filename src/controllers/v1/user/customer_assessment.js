@@ -8,14 +8,14 @@ const axios = require("axios");
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
   try {
-    const { userId, insurance_admin_id, customer_name, customer_phone,
+    const {  insurance_admin_id, customer_name, customer_phone,
       customer_email, policy_number, preferred_language } = req.body;
 
     const token = crypto.randomBytes(16).toString("hex");
     const link = `https://yourapp.com/assessment/${token}`;
 
     const newAssessment = await customerAssessmentDao.create({
-      userId,
+      
       insurance_admin_id,
       customer_name,
       customer_phone,
@@ -32,7 +32,7 @@ exports.sendAssessmentLink = async (req, res) => {
       message: `Hello ${customer_name}, please complete your vehicle assessment here: ${link}`,
     };
 
-    await axios.post("https://api.websms.com/send", smsPayload, {
+    await axios.post("https://websms.com.cy/api/send-sm?to=919643654402&from=PAPASAVVAS&key=f8d388ee-1fac-4fa5-8c81-abbd848e8897&encoding=GSM&message=testing", smsPayload, {
       headers: { Authorization: `Bearer ${process.env.WEBSMS_API_KEY}` },
     });
     return successResponse(req, res, newAssessment, 200, successMessages.ASSESSMENT_CREATED);
@@ -40,7 +40,7 @@ exports.sendAssessmentLink = async (req, res) => {
     console.error("Error in sendAssessmentLink:", err);
     return errorResponse(req, res,
       httpStatus.INTERNAL_SERVER_ERROR,
-      "Failed to submit review", err.message
+      "Failed to send_assessment_link review", err.message
     );
   }
 };
