@@ -69,6 +69,10 @@ const getByStatus = async (status) => {
   return await CustomerAssessment.find({ assessment_status: status });
 };
 
+const findById= async(id) => {
+  return await CustomerAssessment.findById(id);
+}
+
 module.exports = {
   create,
   getById,
@@ -76,5 +80,6 @@ module.exports = {
   updateById,
   deleteById,
   save,
-  getByStatus
+  getByStatus,
+  findById
 };

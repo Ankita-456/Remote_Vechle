@@ -3,8 +3,11 @@ const { addTenant, updateTenant, getTenantList, getTenantDetails, deleteTenant }
 const { uploadLogo } = require("../../../utils/fileUpload");
 const { validate } = require("../../../helpers/custom.validation");
 const { addTenantSchema } = require("../../../validator/superAdminValidate");
+const { registerSuperAdmin, loginSuperAdmin } = require("../../../controllers/v1/super_admin/authController");
 const router = express.Router();
 
+router.post("/register",registerSuperAdmin);
+router.post("/login",loginSuperAdmin)
 router.post(
     "/create-tenant",
     uploadLogo.single("upload_logo"),

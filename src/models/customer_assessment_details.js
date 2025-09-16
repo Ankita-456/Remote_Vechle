@@ -34,6 +34,9 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     rear_right_image: {
         type: String
     },
+    odo_image:{
+        type: String
+    },
     signature_image: {
         type: String
     },

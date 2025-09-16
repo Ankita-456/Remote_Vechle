@@ -133,7 +133,7 @@ exports.uploadAllVehicleImages = async (req, res) => {
       'front_right_image',
       'rear_right_image',
       'rear_image',
-      'vin_image'
+      'odo_image'
     ];
 
     const responseData = {};

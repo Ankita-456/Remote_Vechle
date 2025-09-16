@@ -33,7 +33,7 @@ const customerAssessmentSchema = new mongoose.Schema({
     preferred_language: {
         type: String,
         enum: ["English", "Greek", "Russian", "Hebrew"],
-        default: "english"
+        default: "English"
     },
     status: {
         type: String,
@@ -70,9 +70,20 @@ const customerAssessmentSchema = new mongoose.Schema({
             type: Number
         },
     },
-}, {
-    timestamps: true // Adds createdAt and updatedAt
-});
+    terms_content: {
+        type: String,
+    },
+    terms_accepted: {
+        type: Boolean,
+        default: false,
+    },
+    terms_accepted_at: {
+        type: Date,
+    },
+},
+    {
+        timestamps: true // Adds createdAt and updatedAt
+    });
 
 const CustomerAssessment = mongoose.model("CustomerAssessment", customerAssessmentSchema, "customer_assessment");
 module.exports = CustomerAssessment;

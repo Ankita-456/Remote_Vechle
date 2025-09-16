@@ -11,7 +11,7 @@ const {
   vinImageUpload,
   signatureImageUpload
 } = require("../../../utils/fileUpload");
-const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus } = require("../../../controllers/v1/user/customer_assessment");
+const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus, acceptTerms } = require("../../../controllers/v1/user/customer_assessment");
 const router = express.Router();
 
 //  User-related routes
@@ -26,6 +26,7 @@ router.get("/assessment_status/:id", getAssessmentsByStatus);
 router.post("/review-submit/:assessmentId", submitReview);
 router.post("/update-language/:assessmentId", updatePreferredLanguage);
 router.post("/update-permission/:assessmentId", updatePermissions);
+router.post("/terms-condition/:assessmentId",acceptTerms);
 
 // Customer-Assessment details  
 // router.post("/upload-vin/:assessmentId", vinImageUpload.single('vin_photo_url'), uploadVINDetails);
@@ -34,7 +35,7 @@ router.post("/decode-save/:assessmentId", vinDecoder);
 router.post(
   "/upload-photo/:detailId",
   vinImageUpload.fields([
-    { name: 'vin_image', maxCount: 1 },
+    { name: 'odo_image', maxCount: 1 },
     { name: 'front_image', maxCount: 1 },
     { name: 'rear_image', maxCount: 1 },
     { name: 'front_left_image', maxCount: 1 },

@@ -51,14 +51,20 @@ exports.updatePreferredLanguage = async (req, res) => {
     const { assessmentId } = req.params;
     const { preferred_language } = req.body;
 
-    const allowedLanguages = ["English", "Greek", "Russian", "Hebrew"]
+    const allowedLanguages = ["English", "Greek", "Russian", "Hebrew"];
 
-    // Validation: check if preferred_language is provided
+    // Validation: required check
     if (!preferred_language) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, "preferred_language is required");
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        "preferred_language is required"
+      );
     }
 
-    if (!allowedLanguages.includes(preferred_language.toLowerCase())) {
+    // Validation: value check
+    if (!allowedLanguages.includes(preferred_language)) {
       return errorResponse(
         req,
         res,
@@ -66,15 +72,38 @@ exports.updatePreferredLanguage = async (req, res) => {
         `Invalid preferred_language. Allowed values: ${allowedLanguages.join(", ")}`
       );
     }
-    const updatedAssessment = await customerAssessmentDao.updateById(assessmentId, { preferred_language });
+
+    // Update
+    const updatedAssessment = await customerAssessmentDao.updateById(
+      assessmentId,
+      { preferred_language }
+    );
+
     if (!updatedAssessment) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment not found");
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        "Assessment not found"
+      );
     }
 
-    return successResponse(req, res, updatedAssessment, 200, successMessages.PREFERRED_LANGUAGE);
+    return successResponse(
+      req,
+      res,
+      updatedAssessment,
+      200,
+      successMessages.PREFERRED_LANGUAGE
+    );
   } catch (err) {
     console.error("Error updating preferred language:", err);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to update preferred language", err.message);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to update preferred language",
+      err.message
+    );
   }
 };
 
@@ -116,7 +145,7 @@ exports.getAssessmentById = async (req, res) => {
 // get- Assessment_status
 exports.getAssessmentsByStatus = async (req, res) => {
   try {
-    const { status } = req.params; 
+    const { status } = req.params;
     const assessments = await customerAssessmentDao.getByStatus(
       status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
     );
@@ -199,3 +228,35 @@ exports.updatePermissions = async (req, res) => {
     return errorResponse(req, res, 500, "Failed to update permissions", err.message);
   }
 };
+
+
+exports.acceptTerms = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+
+    const assessment = await customerAssessmentDao.findById(assessmentId);
+    if (!assessment) {
+      return res.status(404).json({
+        success: false,
+        message: "Assessment not found",
+      });
+    }
+
+    assessment.terms_accepted = true;
+    assessment.terms_accepted_at = new Date();
+    await assessment.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Terms & Conditions accepted successfully",
+      data: assessment,
+    });
+  } catch (err) {
+    console.error("Error accepting terms:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to accept Terms & Conditions",
+    });
+  }
+};
+

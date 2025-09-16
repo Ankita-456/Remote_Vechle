@@ -16,4 +16,7 @@ module.exports = {
   findAll: async (query) => {
     return await CustomerAssessmentDetails.find(query);
   },
+  getById: async (id) => {
+    return await CustomerAssessmentDetails.findById(id);
+  }
 };

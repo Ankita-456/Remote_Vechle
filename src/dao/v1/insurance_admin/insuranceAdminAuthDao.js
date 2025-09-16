@@ -27,3 +27,7 @@ module.exports.updateInsuranceAdmin = async (where, updateData) => {
         throw error;
     }
 };
+exports.findInsuranceAdminDetail = async (filter) => {
+    // Exact match on email
+    return User.findOne(filter);
+};
