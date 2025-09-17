@@ -181,7 +181,8 @@ exports.submitReview = async (req, res) => {
     if (!assessmentId) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
     }
-    if (!review || typeof review !== 'string') {
+
+    if (!review || typeof review !== "string") {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REVIEW_REQUIRED);
     }
 
@@ -196,16 +197,24 @@ exports.submitReview = async (req, res) => {
 
     assessment.review = review;
     assessment.rating = Number(rating);
-    assessment.assessment_status = 2;
+    assessment.assessment_status = "Completed_Assessment"; 
 
     await customerAssessmentDao.save(assessment);
+    const responseData = {
+      _id: assessment._id,
+      customer_name: assessment.customer_name,
+      review: assessment.review,
+      rating: assessment.rating,
+      assessment_status: assessment.assessment_status,
+    };
 
-    return successResponse(req, res, assessment, 200, success_messages.REVIEW_SUBMITTED);
+    return successResponse(req, res, responseData, httpStatus.OK, success_messages.REVIEW_SUBMITTED);
   } catch (error) {
     console.error("Error - submitReview:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.REVIEW_SUBMIT_FAILED, error_messages);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.REVIEW_SUBMIT_FAILED);
   }
 };
+
 
 // Update permissions
 exports.updatePermissions = async (req, res) => {
