@@ -2,21 +2,22 @@ const teanentManagementDao = require('../../../dao/v1/super_admin/teanentManagem
 const httpStatus = require('http-status');
 const { successResponse, errorResponse } = require('../../../utils/apiResponse');
 const successMessages = require('../../../helpers/success_messages');
+const error_messages = require('../../../helpers/error_messages');
+const success_messages = require('../../../helpers/success_messages');
 
-// Add tenant
+// Post- Create_Tenant
 const addTenant = async (req, res) => {
     try {
         const {
-            companyName, companyAdminEmail, phoneNumber, defaultLanguages,
-            maxAgentLimit, enableBranding, footer, primaryColor, secondaryColor, textAlignment
-        } = req.body;
+            companyName, companyAdminEmail, phoneNumber, defaultLanguages, maxAgentLimit, enableBranding, footer,
+            primaryColor, secondaryColor, textAlignment } = req.body;
 
         if (!companyName || !companyAdminEmail || !phoneNumber) {
-            return errorResponse(req, res, 400, httpStatus.BAD_REQUEST, 'Missing required fields');
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_FIELDS);
         }
         // Get uploaded file
         const upload_logo = req.file
-            ? `${req.protocol}://${req.get('host')}/uploads/logoUpload/${req.file.filename}`
+            ? `${req.protocol}://${req.get("host")}/uploads/logoUpload/${req.file.filename}`
             : null;
 
         const tenantData = {
@@ -30,13 +31,14 @@ const addTenant = async (req, res) => {
             upload_logo,
             primaryColor,
             secondaryColor,
-            textAlignment
+            textAlignment,
         };
         const tenant = await teanentManagementDao.createTenant(tenantData);
-        return successResponse(req, res, tenant, 201, successMessages.TEANENT_CREATED);
-    } catch (err) {
-        console.error("Error adding tenant:", err);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, 'Failed to create assessment', err.message);
+
+        return successResponse(req, res, tenant, httpStatus.CREATED, success_messages.TEANENT_CREATED);
+    } catch (error) {
+        console.error("Error adding tenant:", error);
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_CREATE_FAILED, error_messages);
     }
 };
 
@@ -45,88 +47,105 @@ const updateTenant = async (req, res) => {
     try {
         const { id } = req.params;
         const upload_logo = req.file
-            ? `${req.protocol}://${req.get('host')}/uploads/logoUpload/${req.file.filename}`
+            ? `${req.protocol}://${req.get("host")}/uploads/logoUpload/${req.file.filename}`
             : null;
-
         const tenantData = {
             ...req.body,
             ...(upload_logo && { upload_logo }),
         };
+
         const tenant = await teanentManagementDao.updateTenant(id, tenantData);
         if (!tenant) {
-            return res.status(404).json({ success: false, message: "Tenant not found" });
+            return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.TENANT_NOT_FOUND);
         }
-        return successResponse(req, res, tenant, 201, successMessages.TEANENT_UPDATED);
-    } catch (err) {
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, 'Failed to create assessment', err.message);
+
+        return successResponse(req, res, tenant, httpStatus.OK, success_messages.TEANENT_UPDATED);
+    } catch (error) {
+        console.error("Error updating tenant:", err);
+        return errorResponse(
+            req,
+            res,
+            httpStatus.INTERNAL_SERVER_ERROR,
+            error_messages.TENANT_UPDATE_FAILED,
+            error_messages
+        );
     }
 };
 
-// get tenant list
+// Get tenant list
 const getTenantList = async (req, res) => {
-    try {
-        let { page = 1, limit = 10, search = "", sortBy = "createdAt", sortOrder = "desc" } = req.query;
-        page = parseInt(page);
-        limit = parseInt(limit);
-        const query = {};
-        if (search) {
-            query.$or = [
-                { companyName: { $regex: search, $options: "i" } },
-                { companyAdminEmail: { $regex: search, $options: "i" } },
-                { phoneNumber: { $regex: search, $options: "i" } }
-            ];
-        }
-        const options = {
-            sort: { [sortBy]: sortOrder === "asc" ? 1 : -1 },
-            skip: (page - 1) * limit,
-            limit: limit
-        };
-        const { tenants, total } = await teanentManagementDao.getAllTenants(query, options);
-        return successResponse(req, res, {
-            tenants,
-            pagination: {
-                total,
-                page,
-                limit,
-                totalPages: Math.ceil(total / limit)
-            }
-        }, 200, successMessages.TEANENT_LIST);
+  try {
+    let { page = 1, limit = 10, search = "", sortBy = "createdAt", sortOrder = "desc" } = req.query;
+    page = parseInt(page);
+    limit = parseInt(limit);
 
-    } catch (err) {
-        console.error("Error fetching tenant list:", err);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch tenants", err.message);
+    const query = {};
+    if (search) {
+      query.$or = [
+        { companyName: { $regex: search, $options: "i" } },
+        { companyAdminEmail: { $regex: search, $options: "i" } },
+        { phoneNumber: { $regex: search, $options: "i" } },
+      ];
     }
+    const options = {
+      sort: { [sortBy]: sortOrder === "asc" ? 1 : -1 },
+      skip: (page - 1) * limit,
+      limit: limit,
+    };
+    const { tenants, total } = await teanentManagementDao.getAllTenants(query, options);
+    return successResponse(
+      req,
+      res,
+      {
+        tenants,
+        pagination: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
+      },
+      httpStatus.OK,
+     success_messages.TEANENT_LIST
+    );
+  } catch (error) {
+    console.error("Error fetching tenant list:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_LIST_FAILED, error_messages);
+  }
 };
 
-//get tenant details
+// Get tenant details
 const getTenantDetails = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const tenant = await teanentManagementDao.getTenantById(id);
-        if (!tenant) {
-            return errorResponse(req, res, httpStatus.NOT_FOUND, "Teanent not found!");
-        }
-        return successResponse(req, res, tenant, 200, successMessages.TEANENT_DETAIL);
-    } catch (err) {
-        console.error("Error fetching tenant details:", err);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, 'Failed to fetch tenant details', err.message);
+  try {
+    const { id } = req.params;
+    const tenant = await teanentManagementDao.getTenantById(id);
+
+    if (!tenant) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.TENANT_NOT_FOUND);
     }
+
+    return successResponse(req, res, tenant, httpStatus.OK, success_messages.TEANENT_DETAIL);
+  } catch (error) {
+    console.error("Error fetching tenant details:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_DETAIL_FAILED, error_messages);
+  }
 };
 
-// delete tenant
+// Delete tenant
 const deleteTenant = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const tenant = await teanentManagementDao.deleteTenantById(id);
-        if (!tenant) {
-            return errorResponse(req, res, 404, httpStatus.NOT_FOUND, "Tenant not found");
-        }
-        return successResponse(req, res, tenant, 200, successMessages.TENANT_DELETED);
-    } catch (err) {
-        console.error("Error deleting tenant:", err);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, 'Failed to fetch tenant details', err.message);
+  try {
+    const { id } = req.params;
+    const tenant = await teanentManagementDao.deleteTenantById(id);
 
+    if (!tenant) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.TENANT_NOT_FOUND);
     }
+
+    return successResponse(req, res, tenant, httpStatus.OK, success_messages.TENANT_DELETED);
+  } catch (error) {
+    console.error("Error deleting tenant:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_DELETE_FAILED, error_messages);
+  }
 };
 
 module.exports = {

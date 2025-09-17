@@ -1,10 +1,37 @@
 const SuperAdmin = require("../../../models/super_admin");
+const CONST_KEY = require("../../../utils/constantKey");
 
 exports.findByEmail = async (email) => {
-  return SuperAdmin.findOne({ email });
+  try {
+    const admin = await SuperAdmin.findOne({ email });
+    return admin;
+  } catch (error) {
+    console.error("Error in findByEmail:", error);
+    throw error;
+  }
 };
 
 exports.createUser = async (userData) => {
-  const user = new SuperAdmin(userData);
-  return await user.save();
+  try {
+    const user = new SuperAdmin(userData);
+    const savedUser = await user.save();
+    return savedUser;
+  } catch (error) {
+    console.error("Error in createUser:", error);
+    throw error;
+  }
+};
+
+exports.findByEmailAndRole = async ({ email, role_id }) => {
+  try {
+    const admin = await SuperAdmin.findOne({
+      email,
+      role_id,
+      status: { $ne: CONST_KEY.STATUS.DELETED }
+    });
+    return admin;
+  } catch (error) {
+    console.error("Error in findByEmailAndRole:", error);
+    throw error;
+  }
 };

@@ -80,6 +80,15 @@ const customerAssessmentSchema = new mongoose.Schema({
     terms_accepted_at: {
         type: Date,
     },
+    title: {
+        type: String
+    },
+    description: {
+        type: String
+    },
+    images: {
+        type: String
+    }
 },
     {
         timestamps: true // Adds createdAt and updatedAt

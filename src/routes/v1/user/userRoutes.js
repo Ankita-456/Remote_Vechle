@@ -1,9 +1,4 @@
 const express = require("express");
-const {
-  registerCustomer,
-  loginCustomer
-} = require("../../../controllers/v1/user/userController");
-
 // Import assessment controller functions and file upload utils
 const { uploadVINDetails, submitSignatureImage, uploadAllVehicleImages, vinDecoder } = require("../../../controllers/v1/user/customer_assessment_details");
 const {
@@ -11,12 +6,8 @@ const {
   vinImageUpload,
   signatureImageUpload
 } = require("../../../utils/fileUpload");
-const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus, acceptTerms, getTermsAndConditions, getVinCaptureInstructions } = require("../../../controllers/v1/user/customer_assessment");
+const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus, acceptTerms, getTermsAndConditions, getVinCaptureInstructions, getVinInstructions, createVinInstruction } = require("../../../controllers/v1/user/customer_assessment");
 const router = express.Router();
-
-//  User-related routes
-router.post("/sign-in", registerCustomer);
-router.post("/login", loginCustomer);
 
 // Customer-Assessment-related routes under /user
 router.post("/start-assessment", sendAssessmentLink);
@@ -26,9 +17,10 @@ router.get("/assessment_status/:id", getAssessmentsByStatus);
 router.post("/review-submit/:assessmentId", submitReview);
 router.post("/update-language/:assessmentId", updatePreferredLanguage);
 router.post("/update-permission/:assessmentId", updatePermissions);
-router.post("/terms-condition/:assessmentId",acceptTerms);
-router.get("/fetch-terms",getTermsAndConditions);
-router.get("/vin-instruction",getVinCaptureInstructions)
+router.post("/terms-condition/:assessmentId", acceptTerms);
+router.get("/fetch-terms", getTermsAndConditions);
+router.post("/create-vin-instruction", createVinInstruction);
+router.get("/vin-instruction", getVinInstructions);
 
 // Customer-Assessment details  
 // router.post("/upload-vin/:assessmentId", vinImageUpload.single('vin_photo_url'), uploadVINDetails);
