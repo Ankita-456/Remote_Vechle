@@ -39,11 +39,12 @@ const vehicleImageUpload = createMulterUpload("vehicleImage");
 const vinImageUpload = createMulterUpload("vinImage");
 const signatureImageUpload = createMulterUpload("signatureImage");
 const uploadLogo = createMulterUpload("logoUpload");
-
+const instructionVin = createMulterUpload("vinInstruction")
 module.exports = {
    userProfileUpload,
    vehicleImageUpload,
    vinImageUpload,
    signatureImageUpload,
-   uploadLogo
+   uploadLogo,
+   instructionVin
 };

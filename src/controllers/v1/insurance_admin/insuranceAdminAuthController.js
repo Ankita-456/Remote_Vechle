@@ -54,7 +54,7 @@ module.exports.insuranceAdminLogin = async (req, res) => {
       phone_number: admin.phone_number,
       status: admin.status
     }
-    return successResponse(req, res, { admin: adminData, token }, httpStatus.OK, SUCCESS_MESSAGE.LOGIN_SUCCESS);
+    return successResponse(req, res, { admin: adminData, token }, httpStatus.OK, success_messages.LOGIN_SUCCEEDED);
 
   } catch (error) {
     console.log(error, "error");
@@ -62,16 +62,17 @@ module.exports.insuranceAdminLogin = async (req, res) => {
   }
 };
 
-module.exports.forgotPassword = async (req, res) => {
-  const { email, roleType } = req.body;    // roleType: "INSURANCE_ADMIN" or "SUPER_ADMIN"
+module.exports.forgotPassword = async (req, res, roleType) => {
+  const { email } = req.body;
   try {
     let admin, role, baseURL;
+
     if (roleType === CONST_KEY.ROLE.INSURENCE_ADMIN) {
       role = await roleDao.findRole({ role: CONST_KEY.ROLE.INSURENCE_ADMIN });
       admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
         email: email,
         role_id: role._id,
-        status: { $ne: CONST_KEY.STATUS.DELETED }
+        status: { $ne: CONST_KEY.STATUS.DELETED },
       });
       baseURL = config.INSURANCE_ADMIN_URL;
 
@@ -80,15 +81,13 @@ module.exports.forgotPassword = async (req, res) => {
       admin = await superAdminAuthDao.findByEmailAndRole({
         email: email,
         role_id: role._id,
-        status: { $ne: CONST_KEY.STATUS.DELETED }
+        status: { $ne: CONST_KEY.STATUS.DELETED },
       });
       baseURL = config.SUPER_ADMIN_URL;
-
     } else {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ROLE_TYPE_INVALID);
     }
 
-    // If user exists, generate token and send email (optional, errors ignored)
     if (admin && admin.status !== CONST_KEY.STATUS.DELETED && admin.status !== CONST_KEY.STATUS.INACTIVE) {
       try {
         const token = jwt.sign(

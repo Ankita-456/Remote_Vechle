@@ -197,7 +197,7 @@ exports.submitReview = async (req, res) => {
 
     assessment.review = review;
     assessment.rating = Number(rating);
-    assessment.assessment_status = "Completed_Assessment"; 
+    assessment.assessment_status = "Completed_Assessment";
 
     await customerAssessmentDao.save(assessment);
     const responseData = {
@@ -310,29 +310,40 @@ exports.getTermsAndConditions = async (req, res) => {
 exports.createVinInstruction = async (req, res) => {
   try {
     const { title, description } = req.body;
-
     if (!title || !description) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_INSTRUCTION_REQUIRED);
     }
 
-    // Collect uploaded images URLs
-    const images = [];
-    if (req.files && req.files.length > 0) {
-      req.files.forEach(file => {
-        const url = `${req.protocol}://${req.get("host")}/uploads/vinInstructions/${file.filename}`;
-        images.push(url);
-      });
+    // Check if files uploaded
+    if (!req.files || req.files.length === 0) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.IMAGES_REQUIRED);
     }
+    const images = req.files
+      .map(file => `${req.protocol}://${req.get("host")}/uploads/vinInstruction/${file.filename}`)
+      .join(',');
 
-    // Static schema response
-    const instructionData = {
+    const instructionData = await customerAssessmentDao.create({
       title,
       description,
-      images, // empty array if no files uploaded
+      images,
       createdAt: new Date(),
-    };
-    await customerAssessmentDao.create(instructionData);
-    return successResponse(req, res, instructionData, 201, success_messages.VIN_INSTRUCTION_CREATED);
+    });
+
+    return successResponse(
+      req,
+      res,
+      {
+        _id: instructionData._id,
+        title: instructionData.title,
+        description: instructionData.description,
+        images: instructionData.images,
+        createdAt: instructionData.createdAt,
+        updatedAt: instructionData.updatedAt,
+      },
+      httpStatus.CREATED,
+      success_messages.VIN_INSTRUCTION_CREATED
+    );
+
   } catch (error) {
     console.error("Error creating VIN instruction:", error);
     return errorResponse(

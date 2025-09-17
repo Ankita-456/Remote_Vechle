@@ -2,9 +2,9 @@ const express = require("express");
 // Import assessment controller functions and file upload utils
 const { uploadVINDetails, submitSignatureImage, uploadAllVehicleImages, vinDecoder } = require("../../../controllers/v1/user/customer_assessment_details");
 const {
-  vehicleImageUpload,
   vinImageUpload,
-  signatureImageUpload
+  signatureImageUpload,
+  instructionVin
 } = require("../../../utils/fileUpload");
 const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus, acceptTerms, getTermsAndConditions, getVinCaptureInstructions, getVinInstructions, createVinInstruction } = require("../../../controllers/v1/user/customer_assessment");
 const router = express.Router();
@@ -19,7 +19,7 @@ router.post("/update-language/:assessmentId", updatePreferredLanguage);
 router.post("/update-permission/:assessmentId", updatePermissions);
 router.post("/terms-condition/:assessmentId", acceptTerms);
 router.get("/fetch-terms", getTermsAndConditions);
-router.post("/create-vin-instruction", createVinInstruction);
+router.post('/vin-instruction', instructionVin.array('images', 5), createVinInstruction);
 router.get("/vin-instruction", getVinInstructions);
 
 // Customer-Assessment details  

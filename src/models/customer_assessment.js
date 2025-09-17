@@ -6,18 +6,15 @@ const customerAssessmentSchema = new mongoose.Schema({
     },
     customer_name: {
         type: String,
-        required: true
     },
     customer_phone: {
         type: String,
-        required: true
     },
     customer_email: {
         type: String
     },
     shared_link: {
         type: String,
-        required: true
     },
     insurance_admin_id: {
         type: mongoose.Schema.Types.ObjectId,
@@ -28,7 +25,6 @@ const customerAssessmentSchema = new mongoose.Schema({
     },
     policy_number: {
         type: String,
-        required: true
     },
     preferred_language: {
         type: String,

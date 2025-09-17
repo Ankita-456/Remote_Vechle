@@ -97,6 +97,14 @@ const findByEmail = async (email) => {
   }
 };
 
+  const findAll = async () => {
+    try {
+      return await CustomerAssessment.find().sort({ createdAt: -1 });
+    } catch (error) {
+      throw error;
+    }
+  };
+
 module.exports = {
   create,
   getById,
@@ -106,5 +114,6 @@ module.exports = {
   save,
   getByStatus,
   findById,
-  findByEmail
+  findByEmail,
+  findAll
 };

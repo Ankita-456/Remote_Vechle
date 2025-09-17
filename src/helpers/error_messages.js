@@ -48,5 +48,6 @@ module.exports = {
   VIN_INSTRUCTION_FAILED: "Vin instruction failed",
   VIN_INSTRUCTION_REQUIRED: "Vin instruction required",
   PASSWORD_RESET_FAILED: "Failed to process password reset request",
-  ROLE_TYPE_INVALID: "Invalid role type provided"
+  ROLE_TYPE_INVALID: "Invalid role type provided",
+  IMAGES_REQUIRED: "At least one image file is required"
 }

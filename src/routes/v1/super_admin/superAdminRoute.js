@@ -8,7 +8,7 @@ const { registerSuperAdmin, loginSuperAdmin } = require("../../../controllers/v1
 const router = express.Router();
 
 router.post("/register", registerSuperAdmin);
-router.post("/login", loginSuperAdmin)
+router.post("/login", loginSuperAdmin);
 router.post(
     "/create-tenant",
     uploadLogo.single("upload_logo"),
