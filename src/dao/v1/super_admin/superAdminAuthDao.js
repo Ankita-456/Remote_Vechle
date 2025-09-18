@@ -35,3 +35,9 @@ exports.findByEmailAndRole = async ({ email, role_id }) => {
     throw error;
   }
 };
+exports.findOneWithPopulate = async (query) => {
+  return await SuperAdmin.findOne(query).populate({
+    path: "role_id",
+    select: "role",
+  });
+};

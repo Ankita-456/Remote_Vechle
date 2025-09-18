@@ -49,5 +49,8 @@ module.exports = {
   VIN_INSTRUCTION_REQUIRED: "Vin instruction required",
   PASSWORD_RESET_FAILED: "Failed to process password reset request",
   ROLE_TYPE_INVALID: "Invalid role type provided",
-  IMAGES_REQUIRED: "At least one image file is required"
+  IMAGES_REQUIRED: "At least one image file is required",
+  ACCESS_DENIED: "Access denied",
+  UNAUTHORIZED: "Unauthorized: User is inactive",
+  UNAUTHORIZED_SUPERADMIN: "Unauthorized: Not a Super Admin"
 }
