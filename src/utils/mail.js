@@ -2,9 +2,7 @@ const nodemailer = require("nodemailer");
 const config = require("../config/config");
 
 const smtpConfig = {
-  host: config.EMAIL_HOST,
-  port: 465,
-  secure: true,
+  service: "gmail",
   auth: {
     user: config.EMAIL_SERVER,
     pass: config.EMAIL_SERVER_PASSWORD,
@@ -13,7 +11,7 @@ const smtpConfig = {
 
 const transporter = nodemailer.createTransport(smtpConfig);
 
-const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
+const sendMail = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
     const mailOptions = {
       from: config.EMAIL_SERVER,
@@ -26,12 +24,12 @@ const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {})
     // }
     return await transporter.sendMail(mailOptions);
   } catch (error) {
-    console.log("Unable to trigger sending email" ,error);
+    console.log("Unable to trigger sending email", error);
     throw error;
   }
 };
 
-const sendMailToMultiUsers = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
+const sendMailToMultiUsers = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
     const mailOptions = {
       from: config.EMAIL_SERVER,
@@ -45,9 +43,9 @@ const sendMailToMultiUsers = async function (emailTo,emailSubject,emailBody,Atta
 
     return await transporter.sendMail(mailOptions);
   } catch (error) {
-    console.log("Unable to trigger sending email" ,error);
+    console.log("Unable to trigger sending email", error);
     throw error;
   }
 };
 
-module.exports = { sendMail,sendMailToMultiUsers };
+module.exports = { sendMail, sendMailToMultiUsers };

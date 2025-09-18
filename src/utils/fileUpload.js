@@ -21,7 +21,7 @@ const createMulterUpload = (folderName) => {
   return multer({
     storage,
     limits: {
-      fileSize: 50 * 1024 * 1024, // 50MB
+      fileSize: 100 * 1024 * 1024, //10 MB
     },
     fileFilter(req, file, cb) {
       if (!file.originalname.match(/\.(png|jpg|jpeg)$/)) {

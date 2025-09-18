@@ -52,5 +52,11 @@ module.exports = {
   IMAGES_REQUIRED: "At least one image file is required",
   ACCESS_DENIED: "Access denied",
   UNAUTHORIZED: "Unauthorized: User is inactive",
-  UNAUTHORIZED_SUPERADMIN: "Unauthorized: Not a Super Admin"
+  UNAUTHORIZED_SUPERADMIN: "Unauthorized: Not a Super Admin",
+  PASSWORD_RQUIRED: "Both old and new passwords are required",
+  OLD_PASSWORD_INCORRECT: "Old password is incorrect",
+  PASSWORD_CHANGED: "Password changed successfully",
+  EMAIL_REQUIRED: "Email is required",
+  SUPER_ADMIN_NOT_FOUND: "Super Admin not found",
+  PASSWORD_RESET_LINK: "Password reset link sent to email"
 }

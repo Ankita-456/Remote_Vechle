@@ -34,14 +34,19 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     rear_right_image: {
         type: String
     },
-    odo_image:{
+    odo_image: {
         type: String
     },
     signature_image: {
         type: String
     },
-    ai_response: {
-        type: mongoose.Schema.Types.Mixed // stores JSON data
+    decoded: {
+        vin_number: String,
+        make: String,
+        model: String,
+        year: String,
+        engine: String,
+        body: String
     },
     status: {
         type: Number,
