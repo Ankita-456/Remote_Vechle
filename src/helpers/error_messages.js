@@ -55,8 +55,9 @@ module.exports = {
   UNAUTHORIZED_SUPERADMIN: "Unauthorized: Not a Super Admin",
   PASSWORD_RQUIRED: "Both old and new passwords are required",
   OLD_PASSWORD_INCORRECT: "Old password is incorrect",
-  PASSWORD_CHANGED: "Password changed successfully",
   EMAIL_REQUIRED: "Email is required",
   SUPER_ADMIN_NOT_FOUND: "Super Admin not found",
-  PASSWORD_RESET_LINK: "Password reset link sent to email"
+  NEW_PASSWORD_REQUIRED: "New password is required",
+  EXPIRED_TOKEN: "Invalid or expired reset token",
+  VIN_NUMBER_EXTRACTED: "VIN number could not be extracted by AI"
 }

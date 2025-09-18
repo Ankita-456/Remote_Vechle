@@ -4,67 +4,82 @@ const success_messages = require("../../../helpers/success_messages");
 const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_assessment_details");
 const axios = require("axios");
 const crypto = require("crypto");
-const { extractVinFromImage } = require("../../../helpers/orcHelper");
 const customerAssessmentDao = require('../../../dao/v1/user/customer_assessment');
 const error_messages = require("../../../helpers/error_messages");
 
 // Vin Details - uploded
-exports.uploadVINDetails = async (req, res) => {
+// exports.uploadVINDetails = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+
+//     if (!assessmentId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+//     }
+//     if (!req.file) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_VIN_FILE);
+//     }
+//     const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
+
+//     const detail = await customerAssessmentDetailsDao.create({
+//       customer_assessment_id: assessmentId,
+//       vin_image: vinImageUrl,
+//       status: 1,
+//     });
+
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         _id: detail._id,
+//         customer_assessment_id: detail.customer_assessment_id,
+//         vin_image: detail.vin_image,
+//         status: detail.status,
+//         createdAt: detail.createdAt,
+//         updatedAt: detail.updatedAt,
+//       },
+//       httpStatus.OK,
+//       success_messages.VIN_UPLODED
+//     );
+//   } catch (error) {
+//     console.error("Error in uploadVINDetails:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_UPLOAD_FAILED, error_messages);
+//   }
+// };
+
+// Post- UploadVINDecoder 
+exports.uploadVINDecoder = async (req, res) => {
   try {
     const { assessmentId } = req.params;
-
     if (!assessmentId) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
     }
+
     if (!req.file) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_VIN_FILE);
     }
-    const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
 
-    const detail = await customerAssessmentDetailsDao.create({
-      customer_assessment_id: assessmentId,
-      vin_image: vinImageUrl,
-      status: 1,
-    });
+    // const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
+    const vinImageUrl = process.env.AI_VIN_EXTRACT_URL; 
+    console.log("------------vinImageUrl---------", vinImageUrl);
 
-    return successResponse(
-      req,
-      res,
-      {
-        _id: detail._id,
-        customer_assessment_id: detail.customer_assessment_id,
-        vin_image: detail.vin_image,
-        status: detail.status,
-        createdAt: detail.createdAt,
-        updatedAt: detail.updatedAt,
-      },
-      httpStatus.OK,
-      success_messages.VIN_UPLODED
-    );
-  } catch (error) {
-    console.error("Error in uploadVINDetails:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_UPLOAD_FAILED, error_messages);
-  }
-};
+    // ---- AI VIN Extraction ----
+    const aiUrl = process.env.VIN_AI_URL;
+    const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+    console.log("==========aiResponse=========", aiResponse?.data);
 
-//  Decode VIN and save
-exports.vinDecoder = async (req, res) => {
-  try {
-    const { vin_number, assessmentId, vin_image } = req.body;
-
-    if (!vin_number) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_REQUIRED);
+    const vinNumber = aiResponse?.data?.VIN_NUMBER || null;
+    if (!vinNumber) {
+      const msg = aiResponse?.data?.Message || "VIN number could not be extracted by AI";
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
     }
 
-    if (!assessmentId) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
-    }
+    const vinUpper = vinNumber.toUpperCase();
+    console.log("vinUpper----------->>>>>>", vinUpper);
 
-    const vinUpper = vin_number.toUpperCase();
-
+    // ---- VIN Decoder API ----
     const apiKey = process.env.VINDECODER_API_KEY;
     const secretKey = process.env.VINDECODER_SECRET_KEY;
-    const prefix = "https://api.vindecoder.eu/3.2";
+    const baseUrl = process.env.VINDECODER_BASE_URL;
     const id = "decode";
 
     const hash = crypto
@@ -73,56 +88,54 @@ exports.vinDecoder = async (req, res) => {
       .digest("hex")
       .substring(0, 10);
 
-    const url = `${prefix}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+    const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+    console.log("vinDecoderUrl===========", vinDecoderUrl);
 
-    const resp = await axios.get(url);
-    const data = resp.data;
+    const vinResp = await axios.get(vinDecoderUrl);
+    const decodeArray = vinResp?.data?.decode || [];
+
+    const getValue = (label) => {
+      const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
+      return item ? item.value : null;
+    };
 
     const vehicleInfo = {
       vin_number: vinUpper,
-      make: data.make || data.data?.make || null,
-      model: data.model || data.data?.model || null,
-      year: data.year || data.data?.year || null,
-      engine: data.engine || data.data?.engine || null,
-      body: data.body || data.data?.body || null,
+      make: getValue("Make"),
+      model: getValue("Model"),
+      year: getValue("Model Year"),
+      engine: getValue("Engine Code"),
+      body: getValue("Body"),
     };
+    console.log("==============Vehicle Info============", vehicleInfo);
 
-    const existing = await customerAssessmentDetailsDao.findOne({
-      vin_number: vinUpper,
-      customer_assessment_id: assessmentId,
-    });
-
-    let vinDoc;
-    if (existing) {
-      existing.decoded = vehicleInfo;
-      existing.vin_image = vin_image;
-      await existing.save();
-      vinDoc = existing;
+    // ---- Save to DB ----
+    let vinRecord = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+    if (vinRecord) {
+      vinRecord.vin_number = vinUpper;
+      vinRecord.vin_image = vinImageUrl;
+      vinRecord.decoded = vehicleInfo;
+      await vinRecord.save();
     } else {
-      vinDoc = await customerAssessmentDetailsDao.create({
-        vin_number: vinUpper,
-        decoded: vehicleInfo,
-        vin_image,
+      vinRecord = await customerAssessmentDetailsDao.create({
         customer_assessment_id: assessmentId,
+        vin_number: vinUpper,
+        vin_image: vinImageUrl,
+        decoded: vehicleInfo,
+        status: 1,
       });
     }
 
     return successResponse(
       req,
       res,
-      vehicleInfo,
-      200,
-      success_messages.VIN_DECODED  
+      { vin_image: vinImageUrl, vin_number: vinUpper, decoded: vehicleInfo },
+      httpStatus.OK,
+      success_messages.VIN_DECODED
     );
-  } catch (err) {
-    console.error("Error - vinDecoder:", err);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.VIN_DECODE_FAILED,  
-      err.message
-    );
+  } catch (error) {
+    console.error("Error in uploadVINDecoder:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
   }
 };
 

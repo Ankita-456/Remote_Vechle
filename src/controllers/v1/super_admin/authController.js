@@ -174,13 +174,44 @@ const forgotPasswordSuperAdmin = async (req, res) => {
     // Send email
     await sendMail(superAdmin.email, emailSubject, emailBody);
     console.log("--------------", superAdmin.email, emailSubject, emailBody)
-    return successResponse(req, res, null, httpStatus.OK, error_message.PASSWORD_RESET_LINK);
+    return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_RESET_LINK);
 
   } catch (error) {
     console.error("forgotPasswordSuperAdmin error:", error);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
   }
 };
+
+// Reset Password
+// const resetPasswordSuperAdmin = async (req, res) => {
+//   try {
+//     const { token } = req.query; 
+//     const { newPassword } = req.body;
+//     if (!newPassword) return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.NEW_PASSWORD_REQUIRED);
+
+//     const resetTokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+//     const tokenData = await AuthToken.findOne({
+//       resetPasswordToken: resetTokenHash,
+//       resetPasswordExpires: { $gt: Date.now() }
+//     });
+
+//     if (!tokenData) return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.EXPIRED_TOKEN);
+
+//     const hashedPassword = await bcrypt.hash(newPassword, 10);
+//     await superAdminDao.updateUserById(tokenData.user_id, { password: hashedPassword });
+
+//     await AuthToken.updateOne(
+//       { user_id: tokenData.user_id },
+//       { resetPasswordToken: null, resetPasswordExpires: null }
+//     );
+
+//     return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_RESET);
+//   } catch (error) {
+//     console.error("resetPasswordSuperAdmin error:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
+//   }
+// };
 
 // Change Password 
 const changePasswordSuperAdmin = async (req, res) => {
@@ -203,7 +234,7 @@ const changePasswordSuperAdmin = async (req, res) => {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await superAdminDao.updateUserById(userId, { password: hashedPassword });
 
-    return successResponse(req, res, null, httpStatus.OK, error_message.PASSWORD_CHANGED);
+    return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_CHANGED);
   } catch (error) {
     console.error("changePasswordSuperAdmin error:", error);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
@@ -214,5 +245,6 @@ module.exports = {
   registerSuperAdmin,
   loginSuperAdmin,
   forgotPasswordSuperAdmin,
+ // resetPasswordSuperAdmin,
   changePasswordSuperAdmin
 }
