@@ -8,43 +8,43 @@ const customerAssessmentDao = require('../../../dao/v1/user/customer_assessment'
 const error_messages = require("../../../helpers/error_messages");
 
 // Vin Details - uploded
-// exports.uploadVINDetails = async (req, res) => {
-//   try {
-//     const { assessmentId } = req.params;
+exports.uploadVINDetails = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
 
-//     if (!assessmentId) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
-//     }
-//     if (!req.file) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_VIN_FILE);
-//     }
-//     const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
+    if (!assessmentId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+    }
+    if (!req.file) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_VIN_FILE);
+    }
+    const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
 
-//     const detail = await customerAssessmentDetailsDao.create({
-//       customer_assessment_id: assessmentId,
-//       vin_image: vinImageUrl,
-//       status: 1,
-//     });
+    const detail = await customerAssessmentDetailsDao.create({
+      customer_assessment_id: assessmentId,
+      vin_image: vinImageUrl,
+      status: 1,
+    });
 
-//     return successResponse(
-//       req,
-//       res,
-//       {
-//         _id: detail._id,
-//         customer_assessment_id: detail.customer_assessment_id,
-//         vin_image: detail.vin_image,
-//         status: detail.status,
-//         createdAt: detail.createdAt,
-//         updatedAt: detail.updatedAt,
-//       },
-//       httpStatus.OK,
-//       success_messages.VIN_UPLODED
-//     );
-//   } catch (error) {
-//     console.error("Error in uploadVINDetails:", error);
-//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_UPLOAD_FAILED, error_messages);
-//   }
-// };
+    return successResponse(
+      req,
+      res,
+      {
+        _id: detail._id,
+        customer_assessment_id: detail.customer_assessment_id,
+        vin_image: detail.vin_image,
+        status: detail.status,
+        createdAt: detail.createdAt,
+        updatedAt: detail.updatedAt,
+      },
+      httpStatus.OK,
+      success_messages.VIN_UPLODED
+    );
+  } catch (error) {
+    console.error("Error in uploadVINDetails:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_UPLOAD_FAILED, error_messages);
+  }
+};
 
 // Post- UploadVINDecoder 
 exports.uploadVINDecoder = async (req, res) => {

@@ -30,5 +30,6 @@ module.exports = {
   PASSWORD_RESET: "Password reset successfully!",
   PASSWORD_CHANGED: "Password changed successfully!",
   PASSWORD_RESET_LINK: "Password reset link sent to email",
- TEANENT_CREATED: "Tenanet created successfully"
+  TEANENT_CREATED: "Tenanet created successfully",
+  VIN_UPLODED: "Vin uploded successfully!"
 };

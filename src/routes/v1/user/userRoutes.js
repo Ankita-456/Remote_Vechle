@@ -1,6 +1,6 @@
 const express = require("express");
 // Import assessment controller functions and file upload utils
-const { submitSignatureImage, uploadAllVehicleImages, uploadVINDecoder } = require("../../../controllers/v1/user/customer_assessment_details");
+const { submitSignatureImage, uploadAllVehicleImages, uploadVINDecoder, uploadVINDetails } = require("../../../controllers/v1/user/customer_assessment_details");
 const {
   vinImageUpload,
   signatureImageUpload,
@@ -24,7 +24,8 @@ router.get("/vin-instruction", getVinInstructions);
 
 // Customer-Assessment details  
 // router.post("/upload-vin/:assessmentId", vinImageUpload.single('vin_photo_url'), uploadVINDetails);
-router.post("/upload-detect/:assessmentId", vinImageUpload.single("vin_photo_url"), uploadVINDecoder);
+router.post("/upload-detect/:assessmentId", vinImageUpload.single("vin_photo_url"), uploadVINDetails);
+router.post("/upload-decoder/:assessmentId", uploadVINDecoder)
 router.post(
   "/upload-photo/:assessmentId",
   vinImageUpload.fields([
