@@ -59,5 +59,9 @@ module.exports = {
   SUPER_ADMIN_NOT_FOUND: "Super Admin not found",
   NEW_PASSWORD_REQUIRED: "New password is required",
   EXPIRED_TOKEN: "Invalid or expired reset token",
-  VIN_NUMBER_EXTRACTED: "VIN number could not be extracted by AI"
+  VIN_NUMBER_EXTRACTED: "VIN number could not be extracted by AI",
+  EMAIL_NOT_EXIST: "Super admin email not exist",
+  PASSWORD_MISMATCH: "New password and confirm password match check",
+  PASSWORD_REQUIRED: "Password required",
+  RESET_TOKEN_REQUIRED: "Reset token required"
 }

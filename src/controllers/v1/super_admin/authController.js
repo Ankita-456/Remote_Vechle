@@ -140,7 +140,7 @@ const forgotPasswordSuperAdmin = async (req, res) => {
     // Find super admin by email
     const superAdmin = await superAdminDao.findByEmail(email);
     if (!superAdmin) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_message.SUPER_ADMIN_NOT_FOUND);
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_message.EMAIL_NOT_EXIST);
     }
     const resetToken = crypto.randomBytes(20).toString("hex");
     const resetTokenHash = crypto.createHash("sha256").update(resetToken).digest("hex");
@@ -183,76 +183,133 @@ const forgotPasswordSuperAdmin = async (req, res) => {
 };
 
 // Reset Password
-// const resetPasswordSuperAdmin = async (req, res) => {
-//   try {
-//     const { token } = req.query; 
-//     const { newPassword } = req.body;
+const resetPasswordSuperAdmin = async (req, res) => {
+  try {
+    const { token } = req.query; 
+    const { newPassword, confirmPassword } = req.body;
+    if (!token) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.RESET_TOKEN_REQUIRED);
+    }
+    if (!newPassword || !confirmPassword) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_message.NEW_PASSWORD_REQUIRED
+      );
+    }
+    if (newPassword !== confirmPassword) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_message.PASSWORD_MISMATCH
+      );
+    }
 
-//     if (!token) 
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, "reset token required!");
+    const resetTokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
-//     if (!newPassword) 
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.NEW_PASSWORD_REQUIRED);
+    const tokenData = await AuthToken.findOne({
+      resetPasswordToken: resetTokenHash,
+      resetPasswordExpires: { $gt: Date.now() }
+    });
 
-//     const resetTokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    if (!tokenData) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_message.EXPIRED_TOKEN
+      );
+    }
 
-//     const tokenData = await AuthToken.findOne({
-//       resetPasswordToken: resetTokenHash,
-//       resetPasswordExpires: { $gt: Date.now() }
-//     });
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await superAdminDao.updateUserById(tokenData.user_id, { password: hashedPassword });
 
-//     if (!tokenData) 
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.EXPIRED_TOKEN);
+    await AuthToken.updateOne(
+      { user_id: tokenData.user_id },
+      { resetPasswordToken: null, resetPasswordExpires: null }
+    );
 
-//     // Hash new password
-//     const hashedPassword = await bcrypt.hash(newPassword, 10);
-//     await superAdminDao.updateUserById(tokenData.user_id, { password: hashedPassword });
-
-//     await AuthToken.updateOne(
-//       { user_id: tokenData.user_id },
-//       { resetPasswordToken: null, resetPasswordExpires: null }
-//     );
-
-//     return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_RESET);
-//   } catch (error) {
-//     console.error("resetPasswordSuperAdmin error:", error);
-//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
-//   }
-// };
-
+    return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_RESET);
+  } catch (error) {
+    console.error("resetPasswordSuperAdmin error:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
+  }
+};
 
 // Change Password 
 const changePasswordSuperAdmin = async (req, res) => {
   try {
-    const { oldPassword, newPassword } = req.body;
+    const { oldPassword, newPassword, confirmPassword } = req.body;
     const userId = req.user._id;
 
     console.log("User ID:", userId);
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_message.PASSWORD_REQUIRED
+      );
+    }
 
-    if (!oldPassword || !newPassword) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.PASSWORD_RQUIRED);
+    if (newPassword !== confirmPassword) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_message.PASSWORD_MISMATCH
+      );
     }
 
     const superAdmin = await superAdminDao.findById(userId);
-    if (!superAdmin) return errorResponse(req, res, httpStatus.NOT_FOUND, error_message.USER_NOT_FOUND);
+    if (!superAdmin) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        error_message.USER_NOT_FOUND
+      );
+    }
 
     const isMatch = await bcrypt.compare(oldPassword, superAdmin.password);
-    if (!isMatch) return errorResponse(req, res, httpStatus.UNAUTHORIZED, error_message.OLD_PASSWORD_INCORRECT);
+    if (!isMatch) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.UNAUTHORIZED,
+        error_message.OLD_PASSWORD_INCORRECT
+      );
+    }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await superAdminDao.updateUserById(userId, { password: hashedPassword });
 
-    return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_CHANGED);
+    return successResponse(
+      req,
+      res,
+      null,
+      httpStatus.OK,
+      success_messages.PASSWORD_CHANGED
+    );
   } catch (error) {
     console.error("changePasswordSuperAdmin error:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_message
+    );
   }
 };
+
 
 module.exports = {
   registerSuperAdmin,
   loginSuperAdmin,
   forgotPasswordSuperAdmin,
-  //resetPasswordSuperAdmin,
+  resetPasswordSuperAdmin,
   changePasswordSuperAdmin
 }

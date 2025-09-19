@@ -10,7 +10,7 @@ const router = express.Router();
 router.post("/register", registerSuperAdmin);
 router.post("/login", loginSuperAdmin);
 router.post("/forgotPassword", forgotPasswordSuperAdmin)
-// router.post("/resetPassword", resetPasswordSuperAdmin);
+ router.post("/reset-password", resetPasswordSuperAdmin);
 router.post("/change-password", verifySuperAdminToken,changePasswordSuperAdmin);
 router.post(
     "/create-tenant",
