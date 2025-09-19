@@ -187,7 +187,12 @@ const forgotPasswordSuperAdmin = async (req, res) => {
 //   try {
 //     const { token } = req.query; 
 //     const { newPassword } = req.body;
-//     if (!newPassword) return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.NEW_PASSWORD_REQUIRED);
+
+//     if (!token) 
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, "reset token required!");
+
+//     if (!newPassword) 
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.NEW_PASSWORD_REQUIRED);
 
 //     const resetTokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
@@ -196,8 +201,10 @@ const forgotPasswordSuperAdmin = async (req, res) => {
 //       resetPasswordExpires: { $gt: Date.now() }
 //     });
 
-//     if (!tokenData) return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.EXPIRED_TOKEN);
+//     if (!tokenData) 
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.EXPIRED_TOKEN);
 
+//     // Hash new password
 //     const hashedPassword = await bcrypt.hash(newPassword, 10);
 //     await superAdminDao.updateUserById(tokenData.user_id, { password: hashedPassword });
 
@@ -212,6 +219,7 @@ const forgotPasswordSuperAdmin = async (req, res) => {
 //     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
 //   }
 // };
+
 
 // Change Password 
 const changePasswordSuperAdmin = async (req, res) => {
@@ -245,6 +253,6 @@ module.exports = {
   registerSuperAdmin,
   loginSuperAdmin,
   forgotPasswordSuperAdmin,
- // resetPasswordSuperAdmin,
+  //resetPasswordSuperAdmin,
   changePasswordSuperAdmin
 }

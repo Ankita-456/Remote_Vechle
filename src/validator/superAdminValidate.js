@@ -24,7 +24,7 @@ const addTenantSchema = Joi.object({
         }),
 
     phoneNumber: Joi.string()
-        .pattern(/^\+?[0-9]{10,15}$/) 
+        .pattern(/^\+?[0-9]{10,15}$/)
         .required()
         .messages({
             "string.pattern.base":
@@ -32,16 +32,7 @@ const addTenantSchema = Joi.object({
             "string.empty": "Phone number is required",
             "any.required": "Phone number is required",
         }),
-    defaultLanguages: Joi.string()
-        .messages({
-            "string.base": "Each language must be a string",
-        }),
 
-    maxAgentLimit: Joi.number()
-        .messages({
-            "number.base": "Max agent limit must be a number",
-            "number.min": "Max agent limit must be at least 1",
-        }),
 
     enableBranding: Joi.boolean()
         .default(false)
@@ -82,6 +73,8 @@ const addTenantSchema = Joi.object({
         .messages({
             "any.only": "Text alignment must be Left, Right, or Center",
         }),
+    defaultLanguages: Joi.string().optional(),
+    maxAgentLimit: Joi.number().optional(),
 });
 
 module.exports = {

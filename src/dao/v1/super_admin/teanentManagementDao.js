@@ -45,18 +45,28 @@ const getTenantById = async (id) => {
 
 const deleteTenantById = async (id) => {
     try {
-        return await Tenant.findByIdAndDelete(id); 
+        return await Tenant.findByIdAndDelete(id);
     } catch (error) {
         console.error("DAO error - deleteTenantById:", error);
         throw error;
     }
 };
 
+const findOneTenant = async (query) => {
+    try {
+        return await Tenant.findOne(query);
+    }
+    catch (error) {
+        console.error("DAO error - deleteTenantById:", error);
+        throw error;
+    }
+};
 
 module.exports = {
     createTenant,
     updateTenant,
     getAllTenants,
     getTenantById,
-    deleteTenantById
+    deleteTenantById,
+    findOneTenant
 };
