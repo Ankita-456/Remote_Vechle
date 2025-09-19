@@ -105,14 +105,13 @@ const loginSuperAdmin = async (req, res) => {
     const token = jwt.sign(
       { _id: superAdmin._id, email: superAdmin.email, role: roleName },
       config.JWT_SECRET,
-      { expiresIn: "1d" }
+      { expiresIn: "1d" } // 1 day expiry
     );
 
-    await AuthToken.findOneAndUpdate(
-      { user_id: superAdmin._id },
-      { token },
-      { upsert: true, new: true }
-    );
+    await AuthToken.create({
+      user_id: superAdmin._id,
+      token
+    });
 
     const responseUser = {
       _id: superAdmin._id,
@@ -185,7 +184,7 @@ const forgotPasswordSuperAdmin = async (req, res) => {
 // Reset Password
 const resetPasswordSuperAdmin = async (req, res) => {
   try {
-    const { token } = req.query; 
+    const { token } = req.query;
     const { newPassword, confirmPassword } = req.body;
     if (!token) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.RESET_TOKEN_REQUIRED);
