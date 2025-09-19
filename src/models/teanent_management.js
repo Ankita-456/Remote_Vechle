@@ -38,9 +38,12 @@ const tenantSchema = new mongoose.Schema({
     secondaryColor: {
         type: String
     },
-    status:{
+    assessment_volume: {
+        type: Number
+    },
+    status: {
         type: String,
-        enum: ['Active','Suspend'],
+        enum: ['Active', 'Suspend'],
         default: 'Active'
     },
     textAlignment: {

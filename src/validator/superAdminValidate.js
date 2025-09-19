@@ -75,6 +75,7 @@ const addTenantSchema = Joi.object({
         }),
     defaultLanguages: Joi.string().optional(),
     maxAgentLimit: Joi.number().optional(),
+    assessment_volume: Joi.number().optional(),
 });
 
 module.exports = {

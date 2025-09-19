@@ -4,12 +4,13 @@ const { successResponse, errorResponse } = require('../../../utils/apiResponse')
 const successMessages = require('../../../helpers/success_messages');
 const error_messages = require('../../../helpers/error_messages');
 const success_messages = require('../../../helpers/success_messages');
+const { STATUS_MAP } = require('../../../utils/constantKey');
 
 // Post- Create_Tenant
 const addTenant = async (req, res) => {
   try {
     const {
-      companyName, companyAdminEmail, phoneNumber, defaultLanguages, maxAgentLimit, enableBranding, footer,
+      companyName, companyAdminEmail, phoneNumber, assessment_volume, status, defaultLanguages, maxAgentLimit, enableBranding, footer,
       primaryColor, secondaryColor, textAlignment } = req.body;
 
     if (!companyName || !companyAdminEmail || !phoneNumber) {
@@ -17,17 +18,17 @@ const addTenant = async (req, res) => {
     }
     const companyNameExist = await teanentManagementDao.findOneTenant({ companyName });
     if (companyNameExist) {
-      return errorResponse(req, res, httpStatus.CONFLICT, "Company name already exists");
+      return errorResponse(req, res, httpStatus.CONFLICT, error_messages.COMPANY_NAME_ALREADY_EXIST);
     }
 
     const emailExists = await teanentManagementDao.findOneTenant({ companyAdminEmail });
     if (emailExists) {
-      return errorResponse(req, res, httpStatus.CONFLICT, "Company email already exists");
+      return errorResponse(req, res, httpStatus.CONFLICT, error_messages.COMPANY_EMAIL_ALREADY_EXIST);
     }
 
     const phoneExists = await teanentManagementDao.findOneTenant({ phoneNumber });
     if (phoneExists) {
-      return errorResponse(req, res, httpStatus.CONFLICT, "Phone_number already exists");
+      return errorResponse(req, res, httpStatus.CONFLICT, error_messages.PHONE_NUMBER_ALREADY_EXIST);
     }
     // Get uploaded file
     const upload_logo = req.file
@@ -38,6 +39,7 @@ const addTenant = async (req, res) => {
       companyName,
       companyAdminEmail,
       phoneNumber,
+      assessment_volume,
       defaultLanguages,
       maxAgentLimit,
       enableBranding,
@@ -46,6 +48,7 @@ const addTenant = async (req, res) => {
       primaryColor,
       secondaryColor,
       textAlignment,
+      status
     };
     const tenant = await teanentManagementDao.createTenant(tenantData);
 
@@ -94,18 +97,23 @@ const getTenantList = async (req, res) => {
     limit = parseInt(limit);
 
     const query = {};
+
     if (search) {
+      const statusSearch = STATUS_MAP[search.toLowerCase()];
       query.$or = [
-        { companyName: { $regex: search, $options: "i" } },
+        ...(statusSearch !== undefined ? [{ status: statusSearch }] : []),
         { companyAdminEmail: { $regex: search, $options: "i" } },
         { phoneNumber: { $regex: search, $options: "i" } },
       ];
     }
     const options = {
-      sort: { [sortBy]: sortOrder === "asc" ? 1 : -1 },
+      sort: {
+        [sortBy]: sortBy === "status" ? 1 : sortOrder === "asc" ? 1 : -1
+      },
       skip: (page - 1) * limit,
       limit: limit,
     };
+
     const { tenants, total } = await teanentManagementDao.getAllTenants(query, options);
     return successResponse(
       req,
@@ -120,7 +128,7 @@ const getTenantList = async (req, res) => {
         },
       },
       httpStatus.OK,
-      success_messages.TEANENT_LIST
+      success_messages.TENANT_LIST
     );
   } catch (error) {
     console.error("Error fetching tenant list:", error);
