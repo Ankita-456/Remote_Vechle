@@ -70,13 +70,8 @@ const save = async (instance) => {
   }
 };
 
-const getByStatus = async (status) => {
-  try {
-    return await CustomerAssessment.find({ assessment_status: status });
-  } catch (error) {
-    console.error("DAO Error - getByStatus:", error);
-    throw error;
-  }
+const getByStatusDirect = async (assessment_status) => {
+  return await CustomerAssessment.find({ assessment_status: assessment_status });
 };
 
 const findById = async (id) => {
@@ -97,13 +92,41 @@ const findByEmail = async (email) => {
   }
 };
 
-  const findAll = async () => {
-    try {
-      return await CustomerAssessment.find().sort({ createdAt: -1 });
-    } catch (error) {
-      throw error;
-    }
-  };
+const findAll = async () => {
+  try {
+    return await CustomerAssessment.find().sort({ createdAt: -1 });
+  } catch (error) {
+    throw error;
+  }
+};
+
+
+const updateAssessmentAction = async (id, action) => {
+  if (!["Accept", "Reject", "Resend"].includes(action)) return null;
+
+  let updateData = { action }; // always update action
+
+  if (action === "Resend") {
+    updateData = { ...updateData, $inc: { resend_count: 1 } };
+    return await CustomerAssessment.findByIdAndUpdate(id, updateData, { new: true });
+  } else {
+    // Accept / Reject: do NOT change assessment_status, just update action
+    return await CustomerAssessment.findByIdAndUpdate(id, updateData, { new: true });
+  }
+};
+
+
+// // Fetch a pending assessment by ID
+// const getPendingAssessmentById = async (id) => {
+//   return await CustomerAssessment.findById(id);
+// };
+
+// // Fetch all pending assessments (optional for list view)
+// const getPendingAssessments = async () => {
+//   return await CustomerAssessment.find({ assessment_status: "Pending_Assessment" });
+// };
+
+
 
 module.exports = {
   create,
@@ -112,8 +135,9 @@ module.exports = {
   updateById,
   deleteById,
   save,
-  getByStatus,
+  getByStatusDirect,
   findById,
   findByEmail,
-  findAll
+  findAll,
+  updateAssessmentAction
 };

@@ -47,7 +47,6 @@ exports.sendAssessmentLink = async (req, res) => {
     );
 
   } catch (error) {
-    console.error("Error in sendAssessmentLink:----------------", error);
     return errorResponse(
       req,
       res,
@@ -57,7 +56,6 @@ exports.sendAssessmentLink = async (req, res) => {
     );
   }
 };
-
 
 // updated-preferred language
 exports.updatePreferredLanguage = async (req, res) => {
@@ -161,16 +159,80 @@ exports.getAssessmentById = async (req, res) => {
 // Get assessments by status
 exports.getAssessmentsByStatus = async (req, res) => {
   try {
-    const { status } = req.params;
-    const assessments = await customerAssessmentDao.getByStatus(
-      status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
+    const { assessment_status } = req.body;
+
+    if (!assessment_status) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_STATUS_REQUIRED);
+    }
+    // Only allow valid statuses (enum validation)
+    const validStatuses = ["Pending_Assessment", "Completed_Assessment", "All_Assessment"];
+    if (!validStatuses.includes(assessment_status)) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ACTION_INVLID);
+    }
+    const assessments = await customerAssessmentDao.getByStatusDirect(assessment_status);
+    if (!assessments || assessments.length === 0) {
+      return errorResponse(req, res, 404, `No assessments found with assessment_status: ${assessment_status}`);
+    }
+    return successResponse(
+      req,
+      res,
+      assessments,
+      200,
+      success_messages.ASSESSMENT_STATUS_FETCH
     );
 
-    return successResponse(req, res, assessments, 200, success_messages.ASSESSMENT_LIST_BY_STATUS);
   } catch (error) {
+    console.error("ERROR fetching assessments by status:", error);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED, error_messages);
   }
 };
+
+// Update- pending assessment
+exports.updatePendingAssessmentAction = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { action } = req.body;
+
+    const updatedAssessment = await customerAssessmentDao.updateAssessmentAction(id, action);
+
+    if (!updatedAssessment) {
+      return errorResponse(req, res, 404, error_messages.ASSESSMENT_NOT_FOUND_INVALID_ACTION);
+    }
+
+    return successResponse(
+      req,
+      res,
+      updatedAssessment,
+      200,
+      success_messages.ASSESSMENT_ACTION_UPDATED
+    );
+  } catch (error) {
+    console.error("ERROR performing action on assessment:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_ACTION_FAILED, error_messages);
+  }
+};
+
+// Post - flag for review
+// exports.flagForReview = async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const { description } = req.body;
+
+//     if (!description)
+//       return errorResponse(req, res, 400, error_messages.DESCRIPTION_REQUIRED);
+
+//     const updatedAssessment = await customerAssessmentDao.updateFlag(id, {
+//       flag_status: true,
+//       flag_description: description,
+//     });
+
+//     return successResponse(req, res, updatedAssessment, 200, success_messages.ASSESSMENT_FLAG_FOR_REVIEW);
+//   } catch (error) {
+//     console.error(error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.FAILED_TO_FLAG, error_messages);
+//   }
+// };
+
 
 // Submit reviews
 exports.submitReview = async (req, res) => {
@@ -214,7 +276,6 @@ exports.submitReview = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.REVIEW_SUBMIT_FAILED);
   }
 };
-
 
 // Update permissions
 exports.updatePermissions = async (req, res) => {

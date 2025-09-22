@@ -33,4 +33,8 @@ module.exports = {
   TEANENT_CREATED: "Tenanet created successfully",
   VIN_UPLODED: "Vin uploded successfully!",
   TENANT_STATUS_UPDATED: "Tenant status updated list!",
+  ASSESSMENT_ACTION_UPDATED:"Assessment action updated performed successfully!",
+  ASSESSMENT_STATUS_FETCH: "Assessment status fecth successfully!",
+  ASSESSMENT_FLAG_FOR_REVIEW: "Assessment flagged for review"
+
 };

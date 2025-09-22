@@ -6,14 +6,14 @@ const {
   signatureImageUpload,
   instructionVin
 } = require("../../../utils/fileUpload");
-const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus, acceptTerms, getTermsAndConditions, getVinCaptureInstructions, getVinInstructions, createVinInstruction } = require("../../../controllers/v1/user/customer_assessment");
+const { sendAssessmentLink, submitReview, updatePreferredLanguage, updatePermissions, getAllAssessments, getAssessmentById, getAssessmentsByStatus, acceptTerms, getTermsAndConditions, getVinCaptureInstructions, getVinInstructions, createVinInstruction, getPendingAssessmentById, updatePendingAssessmentAction, flagForReview } = require("../../../controllers/v1/user/customer_assessment");
 const router = express.Router();
 
 // Customer-Assessment-related routes under /user
 router.post("/start-assessment", sendAssessmentLink);
 router.get("/fetch-list", getAllAssessments);
 router.get("/assessment_details/:id", getAssessmentById);
-router.get("/assessment_status/:id", getAssessmentsByStatus);
+router.get("/assessment_status", getAssessmentsByStatus);
 router.post("/review-submit/:assessmentId", submitReview);
 router.post("/update-language/:assessmentId", updatePreferredLanguage);
 router.post("/update-permission/:assessmentId", updatePermissions);
@@ -21,6 +21,12 @@ router.post("/terms-condition/:assessmentId", acceptTerms);
 router.get("/fetch-terms", getTermsAndConditions);
 router.post('/vin-instruction', instructionVin.array('images', 5), createVinInstruction);
 router.get("/vin-instruction", getVinInstructions);
+
+
+router.put("/pending/:id", updatePendingAssessmentAction);
+// router.post("/flag/:id", flagForReview);
+
+
 
 // Customer-Assessment details  
 // router.post("/upload-vin/:assessmentId", vinImageUpload.single('vin_photo_url'), uploadVINDetails);

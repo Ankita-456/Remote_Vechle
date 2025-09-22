@@ -76,6 +76,11 @@ const customerAssessmentSchema = new mongoose.Schema({
     terms_accepted_at: {
         type: Date,
     },
+    action: {
+        type: String,
+        enum: ["Accept", "Reject", "Resend"],
+        default: "Accept"
+    },
     title: {
         type: String
     },

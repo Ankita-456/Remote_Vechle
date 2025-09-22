@@ -70,5 +70,11 @@ module.exports = {
   TENANT_STATUS_LIST_FAILED: "Tenant status list failed",
   INVALID_STATUS: "Invalid status value",
   STATUS_REQUIRED: "Status is required",
-  TENANT_ID_REQUIRED: "Tenant ID is required"
+  TENANT_ID_REQUIRED: "Tenant ID is required",
+ ASSESSMENT_NOT_FOUND_INVALID_ACTION: "Assessment not found or invalid action",
+ ASSESSMENT_ACTION_FAILED: "Assessment action failed",
+ ASSESSMENT_STATUS_REQUIRED: "Assessment status required",
+ ASSESSMENT_ACTION_INVLID: "Invalid assessment_status",
+ DESCRIPTION_REQUIRED: "Description is required",
+ FAILED_TO_FLAG:"Failed to flag"
 }
