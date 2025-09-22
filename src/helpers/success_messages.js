@@ -35,6 +35,13 @@ module.exports = {
   TENANT_STATUS_UPDATED: "Tenant status updated list!",
   ASSESSMENT_ACTION_UPDATED:"Assessment action updated performed successfully!",
   ASSESSMENT_STATUS_FETCH: "Assessment status fecth successfully!",
-  ASSESSMENT_FLAG_FOR_REVIEW: "Assessment flagged for review"
+  ASSESSMENT_FLAG_FOR_REVIEW: "Assessment flagged for review",
+  LOGIN_SUCCESS : "Login Successfully!",
 
+  PASSWORD_REST : "Password reset successfully!",
+  ROLE_CREATE : "Role created successfully",
+  SUB_ADMIN_CREATE : "Sub admin created successfully",
+  ROLE_DELETED : "Role deleted successfully",
+  SUB_ADMIN_DELETED : "sub admin deleted successfully",
 };
+  

@@ -1,127 +1,138 @@
 const ERROR_MESSAGE = require("../../../helpers/error_messages");
+const SUCCESS_MESSAGE = require("../../../helpers/success_messages");
 const { successResponse, errorResponse } = require("../../../utils/apiResponse");
 const httpStatus = require("http-status");
 const insuranceAdminAuthDao = require("../../../dao/v1/insurance_admin/insuranceAdminAuthDao");
+const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
 const insuranceAdminAuthTokenDao = require("../../../dao/v1/insurance_admin/insuranceAdminAuthTokenDao");
 const CONST_KEY = require("../../../utils/constantKey");
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const superAdminAuthDao = require("../../../dao/v1/super_admin/superAdminAuthDao");
 const { sendMail } = require("../../../utils/mail");
-const success_messages = require("../../../helpers/success_messages");
 const config = require("../../../config/config");
-const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
-const error_messages = require("../../../helpers/error_messages");
 
 module.exports.insuranceAdminLogin = async (req, res) => {
-  const { email, password } = req.body;
-  try {
-    //const role = await roleDao.findRole({ role: CONST_KEY.ROLE.INSURENCE_ADMIN })
-    const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
-      email: email, status: { $ne: CONST_KEY.STATUS.DELETED }, //role_id: role._id
-    });
-    if (!admin) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_REGISTER);
-    }
-    if (admin && admin.status == CONST_KEY.STATUS.INACTIVE) {
-      return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED);
-    }
-    if (admin && (admin.role_id.role == CONST_KEY.ROLE.SUPER_ADMIN ||
-      admin.role_id.role == CONST_KEY.ROLE.USER)
-    ) {
-      return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.UNAUTHORIZED_ROLE_LOGIN);
-    }
-    // Step 2: Compare password
-    const isMatch = await bcrypt.compare(password, admin.password);
-    if (!isMatch) {
-      return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INVALID_PASSWORD);
-    }
+    const { email, password } = req.body;
+    try {
+        //const role = await roleDao.findRole({ role: CONST_KEY.ROLE.INSURENCE_ADMIN })
+        const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
+            email: email, status: { $ne: CONST_KEY.STATUS.DELETED }, //role_id: role._id
+        });
+        if (!admin) {
+            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_REGISTER);
+        }
+        if (admin && admin.status == CONST_KEY.STATUS.INACTIVE) {
+            return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED);
+        }
+        if (admin && (admin.role_id.role == CONST_KEY.ROLE.SUPER_ADMIN ||
+            admin.role_id.role == CONST_KEY.ROLE.USER)
+        ) {
+            return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.UNAUTHORIZED_ROLE_LOGIN);
+        }
+        // Step 2: Compare password
+        const isMatch = await bcrypt.compare(password, admin.password);
+        if (!isMatch) {
+            return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INVALID_PASSWORD);
+        }
 
-    // Step 3: Generate JWT token
-    const token = jwt.sign({ id: admin._id, email: admin.email }, config.JWT_SECRET, { expiresIn: '1d' });
+        // Step 3: Generate JWT token
+        const token = jwt.sign({ id: admin._id, email: admin.email }, config.JWT_SECRET, { expiresIn: '1d' });
 
-    let tokenData = await insuranceAdminAuthTokenDao.findAuthToken({ user_id: admin._id });
-    if (tokenData) {
-      await insuranceAdminAuthTokenDao.updateAuthToken({ user_id: admin._id }, { token: token });
-    } else {
-      await insuranceAdminAuthTokenDao.createAuthToken({ user_id: admin._id, token: token });
-    }
-    const adminData = {
-      _id: admin._id,
-      role_id: admin.role_id,
-      name: admin.name,
-      email: admin.email,
-      phone_number: admin.phone_number,
-      status: admin.status
-    }
-    return successResponse(req, res, { admin: adminData, token }, httpStatus.OK, success_messages.LOGIN_SUCCEEDED);
+        let tokenData = await insuranceAdminAuthTokenDao.findAuthToken({ user_id: admin._id });
+        if (tokenData) {
+            await insuranceAdminAuthTokenDao.updateAuthToken({ user_id: admin._id }, { token: token });
+        } else {
+            await insuranceAdminAuthTokenDao.createAuthToken({ user_id: admin._id, token: token });
+        }
+        const adminData = {
+            _id : admin._id,
+            role_id : admin.role_id,
+            name : admin.name,
+            email : admin.email,
+            phone_number : admin.phone_number,
+            status : admin.status
+        }
+        return successResponse(req, res, { admin : adminData, token }, httpStatus.OK, SUCCESS_MESSAGE.LOGIN_SUCCESS);
 
-  } catch (error) {
-    console.log(error, "error");
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
-  }
+    } catch (error) {
+        console.log(error, "error");
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+    }
 };
 
-module.exports.forgotPassword = async (req, res, roleType) => {
-  const { email } = req.body;
-  try {
-    let admin, role, baseURL;
-
-    if (roleType === CONST_KEY.ROLE.INSURENCE_ADMIN) {
-      role = await roleDao.findRole({ role: CONST_KEY.ROLE.INSURENCE_ADMIN });
-      admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
-        email: email,
-        role_id: role._id,
-        status: { $ne: CONST_KEY.STATUS.DELETED },
-      });
-      baseURL = config.INSURANCE_ADMIN_URL;
-
-    } else if (roleType === CONST_KEY.ROLE.SUPER_ADMIN) {
-      role = await roleDao.findRole({ role: CONST_KEY.ROLE.SUPER_ADMIN });
-      admin = await superAdminAuthDao.findByEmailAndRole({
-        email: email,
-        role_id: role._id,
-        status: { $ne: CONST_KEY.STATUS.DELETED },
-      });
-      baseURL = config.SUPER_ADMIN_URL;
-    } else {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ROLE_TYPE_INVALID);
-    }
-
-    if (admin && admin.status !== CONST_KEY.STATUS.DELETED && admin.status !== CONST_KEY.STATUS.INACTIVE) {
-      try {
-        const token = jwt.sign(
-          { email: admin.email, id: admin._id, role: roleType },
-          config.JWT_SECRET,
-          { expiresIn: "1d" }
-        );
-        const resetLink = `${baseURL}/reset-password?token=${token}`;
+module.exports.forgotPassword = async (req, res) => {
+    const { email } = req.body;
+    try {
+        const role = await roleDao.findRole({ role: CONST_KEY.ROLE.INSURENCE_ADMIN })
+        const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
+            email: email, role_id: role._id, status: { $ne: CONST_KEY.STATUS.DELETED }
+        });
+        if (!admin) {
+            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_REGISTER);
+        }
+        if (admin && admin.status == CONST_KEY.STATUS.INACTIVE) {
+            return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED);
+        }
+        // Step 3: Generate JWT token
+        const token = jwt.sign({ email: admin.email, id: admin._id }, config.JWT_SECRET, { expiresIn: '1d' });
         const emailSubject = "Password Reset Request";
+        const baseURL = config.INSURANCE_ADMIN_URL
+        const resetLink = `${baseURL}/reset-password?token=${token}`;
         const emailBody = `
-          Hello ${roleType},
+            Hello,
 
-          We received a request to reset your password for your ${roleType.replace("_", " ")} account.
-          Please click the link below to reset your password:
+            We received a request to reset your password for your Insurance Admin account.  
+            If you made this request, please click the link below to reset your password:
 
-          ${resetLink}
+            ${resetLink}
 
-          If you did not request this, ignore this email.
-        `;
-        await sendMail(email, emailSubject, emailBody, null);
-      } catch (e) {
-        console.log("Email send failed:", e.message);
-      }
+            If you did not request a password reset, please ignore this email.  
+            This link will expire in 1 day for your security.
+
+            Thank you,  
+            Insurance Admin Support Team
+            `;
+        try{
+             await sendMail(email, emailSubject, emailBody, null);
+        }catch (error){
+            console.log(error, "error");
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.EMAIL_SEND);
+        }
+        
+        return successResponse(req, res, {}, httpStatus.OK, SUCCESS_MESSAGE.RESET_PASSWORD_LINK);
+
+    } catch (error) {
+        console.log(error, "error");
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
     }
-    return successResponse(req, res, {}, httpStatus.OK, success_messages.PASSWORD_RESET);
+};
 
-  } catch (error) {
-    console.log(error, "Error in forgotPassword");
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.PASSWORD_RESET_FAILED,
-      error.message
-    );
-  }
+exports.resetPassword = async function (req, res) {
+    try {
+        const { password, confirm_password, token } = req.body;
+        if (password !== confirm_password) {
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.PASSWORD_CONFIRM_PSSSWORD);
+        }
+        let adminData
+        try{
+            adminData = jwt.verify(token, config.JWT_SECRET);
+        }catch (error){
+            console.log(error, "error");
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.TOKEN_IS_INVALID);
+        }
+        const userdata = await insuranceAdminAuthDao.findInsuranceAdminDetail(
+            { _id: adminData.id })
+            console.log('userdata ',userdata)
+        if (userdata) {
+            const hashedPassword = await bcrypt.hash(password, 10);
+            const result = await insuranceAdminAuthDao.updateInsuranceAdmin(
+                { _id: userdata._id},{ password: hashedPassword });
+            return successResponse(req, res, result, httpStatus.OK, SUCCESS_MESSAGE.PASSWORD_REST);
+        } else {
+            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+        }
+    } catch (error) {
+        console.log(error)
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error.message, error);
+    }
 };

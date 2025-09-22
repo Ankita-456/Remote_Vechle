@@ -13,6 +13,19 @@ const CONST_KEY = {
         active: 'Active',
         suspend: 'Suspend',
     },
+    INSURENCE_ADMIN_MODULE : {
+        DASHBOARD : 'Dashboard',
+        ASSESSMENTS_MANAGEMNT : 'Assessments Management',
+        CUSTOMER_MANAGEMENT : 'Customer Management',
+        SUBADMIN_MANAGEMENT : 'Sub-Admin Management',
+        HELP_SUPPORT : 'Help And Support'
+    },
+    PRIVILEGE_TYPE : {
+        ADD : 'Add',
+        EDIT : 'Edit',
+        VIEW : 'View',
+        DELETE : 'Delete'
+    }
 }
 
 module.exports = CONST_KEY
