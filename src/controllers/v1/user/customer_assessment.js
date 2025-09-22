@@ -47,7 +47,7 @@ exports.sendAssessmentLink = async (req, res) => {
     );
 
   } catch (error) {
-    console.error("Error in sendAssessmentLink:", error);
+    console.error("Error in sendAssessmentLink:----------------", error);
     return errorResponse(
       req,
       res,

@@ -10,7 +10,7 @@ const AuthToken = require("../../../models/auth_token");
 const Role = require("../../../models/role");
 const config = require("../../../config/config");
 const crypto = require("crypto");
-const { sendMail } = require("../../../utils/mail");
+const {sendMail} = require("../../../utils/mail")
 
 // Register Super Admin
 const registerSuperAdmin = async (req, res) => {
@@ -136,11 +136,12 @@ const forgotPasswordSuperAdmin = async (req, res) => {
     if (!email) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.EMAIL_REQUIRED);
     }
-    // Find super admin by email
+
     const superAdmin = await superAdminDao.findByEmail(email);
     if (!superAdmin) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_message.EMAIL_NOT_EXIST);
     }
+
     const resetToken = crypto.randomBytes(20).toString("hex");
     const resetTokenHash = crypto.createHash("sha256").update(resetToken).digest("hex");
 
@@ -148,38 +149,43 @@ const forgotPasswordSuperAdmin = async (req, res) => {
       { user_id: superAdmin._id },
       {
         resetPasswordToken: resetTokenHash,
-        resetPasswordExpires: Date.now() + 15 * 60 * 1000
+        resetPasswordExpires: Date.now() + 15 * 60 * 1000,
       },
       { upsert: true }
     );
 
     const resetLink = `${config.SUPER_ADMIN_URL}/reset-password?token=${resetToken}`;
-    console.log("---------------", resetLink)
     const roleType = superAdmin.role_id?.role || "Super Admin";
 
-    // Email content --------
     const emailSubject = "Password Reset Request";
     const emailBody = `
-            Hello ${roleType},
+Hello ${roleType},
 
-            We received a request to reset your password for your ${roleType.replace("_", " ")} account.
-            Please click the link below to reset your password:
+We received a request to reset your password for your ${roleType.replace("_", " ")} account.
+Please click the link below to reset your password:
 
-            ${resetLink}
+${resetLink}
 
-            If you did not request this, please ignore this email.
-            `;
+If you did not request this, please ignore this email.
+`;
 
     // Send email
     await sendMail(superAdmin.email, emailSubject, emailBody);
-    console.log("--------------", superAdmin.email, emailSubject, emailBody)
-    return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_RESET_LINK);
 
+    return successResponse(
+      req,
+      res,
+      null,
+      httpStatus.OK,
+      success_messages.PASSWORD_RESET_LINK
+    );
   } catch (error) {
-    console.error("forgotPasswordSuperAdmin error:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
+    console.error("forgotPasswordSuperAdmin error:", error.message);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message.PASSWORD_RESET_FAILED);
   }
 };
+
+
 
 // Reset Password
 const resetPasswordSuperAdmin = async (req, res) => {

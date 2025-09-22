@@ -20,16 +20,20 @@ const updateTenant = async (id, tenantData) => {
     }
 };
 
-const getAllTenants = async (query, options) => {
+const getAllTenants = async (query, options = {}) => {
     try {
+        const safeLimit = Math.max(1, parseInt(options.limit) || 10);
+        const safeSkip = Math.max(0, parseInt(options.skip) || 0);
         const tenants = await Tenant.find(query)
-            .sort(options.sort)
-            .skip(options.skip)
-            .limit(options.limit);
+            .sort(options.sort || { createdAt: -1 })
+            .skip(safeSkip)
+            .limit(safeLimit);
+
         const total = await Tenant.countDocuments(query);
+
         return { tenants, total };
     } catch (error) {
-        console.error("DAO error - getAllTenants:", error);
+        console.error("DAO error - getAllTenants:", error.message);
         throw error;
     }
 };
