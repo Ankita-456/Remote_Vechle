@@ -66,5 +66,9 @@ module.exports = {
   EMAIL_NOT_EXIST: "Super admin email not exist",
   PASSWORD_MISMATCH: "New password and confirm password match check",
   PASSWORD_REQUIRED: "Password required",
-  RESET_TOKEN_REQUIRED: "Reset token required"
+  RESET_TOKEN_REQUIRED: "Reset token required",
+  TENANT_STATUS_LIST_FAILED: "Tenant status list failed",
+  INVALID_STATUS: "Invalid status value",
+  STATUS_REQUIRED: "Status is required",
+  TENANT_ID_REQUIRED: "Tenant ID is required"
 }

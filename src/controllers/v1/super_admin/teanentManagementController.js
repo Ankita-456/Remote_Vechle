@@ -153,6 +153,38 @@ const getTenantDetails = async (req, res) => {
   }
 };
 
+// Put tenant status
+const updateTenantStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!id) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.TENANT_ID_REQUIRED);
+    }
+    if (!status) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.STATUS_REQUIRED);
+    }
+    const statusValue = STATUS_MAP[status.toLowerCase()];
+    if (!statusValue) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_STATUS);
+    }
+
+    // Update tenant status in DB
+    const updatedTenant = await teanentManagementDao.updateTenantStatus(id, statusValue);
+    return successResponse(
+      req,
+      res,
+      updatedTenant,
+      httpStatus.OK,
+      success_messages.TENANT_STATUS_UPDATED, "${updatedTenant.status}"
+    );
+  } catch (error) {
+    console.error("Error updating tenant status:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages);
+  }
+};
+
 // Delete tenant
 const deleteTenant = async (req, res) => {
   try {
@@ -175,5 +207,6 @@ module.exports = {
   updateTenant,
   getTenantList,
   getTenantDetails,
-  deleteTenant
+  deleteTenant,
+  updateTenantStatus
 };

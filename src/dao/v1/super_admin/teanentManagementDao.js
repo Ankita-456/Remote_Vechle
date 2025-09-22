@@ -66,11 +66,30 @@ const findOneTenant = async (query) => {
     }
 };
 
+
+const updateTenantStatus = async (id, statusValue) => {
+    try {
+        const updatedTenant = await Tenant.findByIdAndUpdate(
+            id,
+            { status: statusValue }, // now stores "Active" or "Suspend"
+            { new: true }
+        );
+
+        if (!updatedTenant) {
+            throw new Error("Tenant not found");
+        }
+        return updatedTenant;
+    } catch (error) {
+        console.error("DAO error updating tenant status:", error);
+        throw error;
+    }
+};
 module.exports = {
     createTenant,
     updateTenant,
     getAllTenants,
     getTenantById,
     deleteTenantById,
-    findOneTenant
+    findOneTenant,
+    updateTenantStatus
 };

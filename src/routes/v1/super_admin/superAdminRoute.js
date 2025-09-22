@@ -1,5 +1,5 @@
 const express = require("express");
-const { addTenant, updateTenant, getTenantList, getTenantDetails, deleteTenant } = require("../../../controllers/v1/super_admin/teanentManagementController");
+const { addTenant, updateTenant, getTenantList, getTenantDetails, deleteTenant, updateTenantStatus } = require("../../../controllers/v1/super_admin/teanentManagementController");
 const { uploadLogo } = require("../../../utils/fileUpload");
 const { validate } = require("../../../helpers/custom.validation");
 const { addTenantSchema } = require("../../../validator/superAdminValidate");
@@ -10,8 +10,8 @@ const router = express.Router();
 router.post("/register", registerSuperAdmin);
 router.post("/login", loginSuperAdmin);
 router.post("/forgotPassword", forgotPasswordSuperAdmin)
- router.post("/reset-password", resetPasswordSuperAdmin);
-router.post("/change-password", verifySuperAdminToken,changePasswordSuperAdmin);
+router.post("/reset-password", resetPasswordSuperAdmin);
+router.post("/change-password", verifySuperAdminToken, changePasswordSuperAdmin);
 router.post(
     "/create-tenant",
     uploadLogo.single("upload_logo"),
@@ -21,5 +21,6 @@ router.post(
 router.put('/:id', uploadLogo.single('upload_logo'), verifySuperAdminToken, updateTenant);
 router.get('/teanent-details/:id', verifySuperAdminToken, getTenantDetails);
 router.get('/teanent-list', verifySuperAdminToken, getTenantList);
+router.put('/teanent-status/:id', verifySuperAdminToken, updateTenantStatus);
 router.delete('/teanent-deleted/:id', verifySuperAdminToken, deleteTenant);
 module.exports = router;
