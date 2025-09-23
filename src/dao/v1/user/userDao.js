@@ -1,0 +1,74 @@
+const User = require("../../../models/user");
+const CONST_KEY = require("../../../utils/constantKey");
+
+exports.findByEmail = async (email) => {
+    try {
+        return await User.findOne({ email });
+    } catch (error) {
+        console.error("Error in findByEmail DAO:", error);
+        throw error;
+    }
+};
+
+exports.createUser = async (userData) => {
+    try {
+        const user = new User(userData);
+        return await user.save();
+    } catch (error) {
+        console.error("Error in createUser DAO:", error);
+        throw error;
+    }
+};
+
+exports.updateUser = async (userId, updateData) => {
+    try {
+        return await User.findByIdAndUpdate(userId, updateData, { new: true });
+    } catch (error) {
+        console.error("Error in updateUser DAO:", error);
+        throw error;
+    }
+};
+
+exports.findById = async (userId) => {
+    try {
+        return await User.findById(userId);
+    } catch (error) {
+        console.error("Error in findById DAO:", error);
+        throw error;
+    }
+};
+
+exports.countUsers = async (filter) => {
+    try {
+        return await User.countDocuments(filter);
+    } catch (error) {
+        console.error("Error in countUsers DAO:", error);
+        throw error;
+    }
+};
+
+exports.getUsers = async (filter, sortBy = "createdAt", order = "desc", page = 1, limit = 10) => {
+    try {
+        const sortOrder = order.toLowerCase() === "asc" ? 1 : -1;
+        return await User.find(filter)
+            .sort({ [sortBy]: sortOrder })
+            .skip((page - 1) * limit)
+            .limit(limit);
+    } catch (error) {
+        console.error("Error in getUsers DAO:", error);
+        throw error;
+    }
+};
+
+exports.softDeleteUser = async (userId, updatedBy) => {
+    try {
+        return await User.findByIdAndUpdate(
+            userId,
+            { status: CONST_KEY.STATUS.DELETED, updated_by: updatedBy }, // DELETED = 2
+            { new: true }
+        );
+    } catch (error) {
+        console.error("Error in softDeleteUser DAO:", error);
+        throw error;
+    }
+};
