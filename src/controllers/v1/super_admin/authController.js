@@ -7,13 +7,15 @@ const success_messages = require("../../../helpers/success_messages");
 const CONST_KEY = require("../../../utils/constantKey");
 const error_message = require("../../../helpers/error_messages")
 const AuthToken = require("../../../models/auth_token");
-const Role = require("../../../models/role");
+const roleDao = require("../../../dao/v1/common/roleDao");
+const authDao = require("../../../dao/v1/common/authDao");
 const config = require("../../../config/config");
 const crypto = require("crypto");
-const {sendMail} = require("../../../utils/mail")
+const { sendMail } = require("../../../utils/mail")
+const emailTemplate = require("../../../utils/emailTemplate");
 
 // Register Super Admin
-const registerSuperAdmin = async (req, res) => {
+/*const registerSuperAdmin = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
 
@@ -70,18 +72,19 @@ const registerSuperAdmin = async (req, res) => {
     );
   }
 };
+*/
 
-// Login Super Admin 
 const loginSuperAdmin = async (req, res) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.REQUIRED_FIELDS);
-    }
-
+    const role = await roleDao.findRole({
+      role: CONST_KEY.ROLE.SUPER_ADMIN,
+      editable: false, status: CONST_KEY.STATUS.ACTIVE
+    })
     const superAdmin = await superAdminDao.findOneWithPopulate({
       email,
-      status: { $ne: CONST_KEY.STATUS.DELETED }
+      status: { $ne: CONST_KEY.STATUS.DELETED },
+      role_id: role._id
     });
 
     if (!superAdmin) {
@@ -91,27 +94,17 @@ const loginSuperAdmin = async (req, res) => {
     if (superAdmin.status === CONST_KEY.STATUS.INACTIVE) {
       return errorResponse(req, res, httpStatus.UNAUTHORIZED, error_message.UNAUTHORIZED);
     }
-
-    const roleName = superAdmin.role_id?.role || "NO_ROLE";
-    if (roleName !== CONST_KEY.ROLE.SUPER_ADMIN) {
-      return errorResponse(req, res, httpStatus.UNAUTHORIZED, error_message.UNAUTHORIZED_SUPERADMIN);
-    }
-
     const isMatch = await bcrypt.compare(password, superAdmin.password);
     if (!isMatch) {
       return errorResponse(req, res, httpStatus.UNAUTHORIZED, error_message.INVALID_PASSWORD);
     }
-
     const token = jwt.sign(
-      { _id: superAdmin._id, email: superAdmin.email, role: roleName },
+      { _id: superAdmin._id, email: superAdmin.email, role: superAdmin.role_id.role },
       config.JWT_SECRET,
-      { expiresIn: "1d" } // 1 day expiry
+      { expiresIn: config.JWT_ACCESS_EXPIRATION_MINUTES } // 1 day expiry
     );
 
-    await AuthToken.create({
-      user_id: superAdmin._id,
-      token
-    });
+    await authDao.upsertAuthToken(superAdmin._id, token)
 
     const responseUser = {
       _id: superAdmin._id,
@@ -133,45 +126,45 @@ const loginSuperAdmin = async (req, res) => {
 const forgotPasswordSuperAdmin = async (req, res) => {
   try {
     const { email } = req.body;
-    if (!email) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.EMAIL_REQUIRED);
-    }
 
-    const superAdmin = await superAdminDao.findByEmail(email);
+    const role = await roleDao.findRole({
+      role: CONST_KEY.ROLE.SUPER_ADMIN,
+      editable: false, status: CONST_KEY.STATUS.ACTIVE
+    })
+
+    const superAdmin = await superAdminDao.findOneWithPopulate({
+      email,
+      status: { $ne: CONST_KEY.STATUS.DELETED },
+      role_id: role._id
+    });
+
     if (!superAdmin) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_message.EMAIL_NOT_EXIST);
     }
 
-    const resetToken = crypto.randomBytes(20).toString("hex");
-    const resetTokenHash = crypto.createHash("sha256").update(resetToken).digest("hex");
+    //const resetToken = crypto.randomBytes(20).toString("hex");
+    //const resetTokenHash = crypto.createHash("sha256").update(resetToken).digest("hex");
 
-    await AuthToken.findOneAndUpdate(
+    /*await AuthToken.findOneAndUpdate(
       { user_id: superAdmin._id },
       {
         resetPasswordToken: resetTokenHash,
         resetPasswordExpires: Date.now() + 15 * 60 * 1000,
       },
       { upsert: true }
-    );
+    );*/
 
-    const resetLink = `${config.SUPER_ADMIN_URL}/reset-password?token=${resetToken}`;
-    const roleType = superAdmin.role_id?.role || "Super Admin";
+    const token = jwt.sign({ email: superAdmin.email, id: superAdmin._id }, config.JWT_SECRET, { expiresIn: config.JWT_ACCESS_EXPIRATION_MINUTES });
+    const baseURL = config.SUPER_ADMIN_URL
+    const resetLink = `${baseURL}/reset-password?token=${token}`;
+    const { emailSubject, emailBody } = emailTemplate.superAdminForgotPassword(resetLink);
 
-    const emailSubject = "Password Reset Request";
-    const emailBody = `
-Hello ${roleType},
-
-We received a request to reset your password for your ${roleType.replace("_", " ")} account.
-Please click the link below to reset your password:
-
-${resetLink}
-
-If you did not request this, please ignore this email.
-`;
-
-    // Send email
-    await sendMail(superAdmin.email, emailSubject, emailBody);
-
+    try {
+      await sendMail(superAdmin.email, emailSubject, emailBody, null);
+    } catch (error) {
+      console.log(error, "error");
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.EMAIL_SEND);
+    }
     return successResponse(
       req,
       res,
@@ -184,8 +177,6 @@ If you did not request this, please ignore this email.
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message.PASSWORD_RESET_FAILED);
   }
 };
-
-
 
 // Reset Password
 const resetPasswordSuperAdmin = async (req, res) => {
@@ -312,7 +303,7 @@ const changePasswordSuperAdmin = async (req, res) => {
 
 
 module.exports = {
-  registerSuperAdmin,
+  //registerSuperAdmin,
   loginSuperAdmin,
   forgotPasswordSuperAdmin,
   resetPasswordSuperAdmin,

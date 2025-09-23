@@ -36,7 +36,8 @@ module.exports.insuranceAdminLogin = async (req, res) => {
         }
 
         // Step 3: Generate JWT token
-        const token = jwt.sign({ id: admin._id, email: admin.email }, config.JWT_SECRET, { expiresIn: '1d' });
+        const token = jwt.sign({ id: admin._id, email: admin.email }, config.JWT_SECRET, 
+            { expiresIn: config.JWT_ACCESS_EXPIRATION_MINUTES });
 
         let tokenData = await insuranceAdminAuthTokenDao.findAuthToken({ user_id: admin._id });
         if (tokenData) {

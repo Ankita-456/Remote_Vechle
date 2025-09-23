@@ -7,9 +7,9 @@ const bcrypt = require("bcrypt");
 const runInitialDBScript = async () => {
   // Default role data
   const defaultRoles = [
-    { role: CONST_KEY.ROLE.SUPER_ADMIN },
-    { role: CONST_KEY.ROLE.INSURENCE_ADMIN },
-    { role: CONST_KEY.ROLE.USER },
+    { role: CONST_KEY.ROLE.SUPER_ADMIN, editable: false },
+    { role: CONST_KEY.ROLE.INSURENCE_ADMIN, editable: false },
+    { role: CONST_KEY.ROLE.USER, editable: false },
   ];
 
   // Function to create default roles
@@ -18,6 +18,22 @@ const runInitialDBScript = async () => {
       const count = await Role.countDocuments();
       if (count === 0) {
         await Role.insertMany(defaultRoles);
+      } else {
+        await Role.findOneAndUpdate(
+          { role: CONST_KEY.ROLE.SUPER_ADMIN },
+          { $set: { editable: false } },
+          { new: true }
+        );
+        await Role.findOneAndUpdate(
+          { role: CONST_KEY.ROLE.INSURENCE_ADMIN },
+          { $set: { editable: false } },
+          { new: true }
+        );
+        await Role.findOneAndUpdate(
+          { role: CONST_KEY.ROLE.USER },
+          { $set: { editable: false } },
+          { new: true }
+        );
       }
     } catch (error) {
       console.error("Error creating default roles:", error);
@@ -62,7 +78,7 @@ const runInitialDBScript = async () => {
     }
   }
 
-   // Function to create default module
+  // Function to create default module
   async function createDefaultInsuranceAdminModule() {
     try {
       const defaultInsuranceAdminModule = [

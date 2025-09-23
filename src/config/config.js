@@ -7,6 +7,7 @@ module.exports = {
   PORT: process.env.PORT,
   MONGO_URI : process.env.mongoURI,
   JWT_SECRET : process.env.JWT_SECRET,
+  JWT_ACCESS_EXPIRATION_MINUTES : process.env.JWT_ACCESS_EXPIRATION_MINUTES,
   SERVER_URL:process.env.SERVER_URL,
   ADMIN_URL:process.env.ADMIN_URL,
   INSURANCE_ADMIN_URL : process.env.INSURANCE_ADMIN_URL,

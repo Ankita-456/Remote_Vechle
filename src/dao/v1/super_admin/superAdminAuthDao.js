@@ -1,4 +1,4 @@
-const SuperAdmin = require("../../../models/super_admin");
+const SuperAdmin = require("../../../models/user");
 const CONST_KEY = require("../../../utils/constantKey");
 
 exports.findByEmail = async (email) => {

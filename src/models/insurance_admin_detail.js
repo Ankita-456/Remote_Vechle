@@ -20,7 +20,7 @@ const insuranceAdminDetailSchema = new mongoose.Schema(
             type: String
         },
         logo: {
-            type: [String]
+            type: String
         },
         primary_color: {
             type: String,
