@@ -72,13 +72,16 @@ const verifyInsuranceAdminToken = async (req, res, next) => {
 const verifySuperAdminToken = async (req, res, next) => {
   try {
     const authHeader = req.headers["authorization"];
+     console.log('authHeader ',authHeader)
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return errorResponse(req,res,httpStatus.UNAUTHORIZED,  error_messages.TOKEN_MISSING)
     }
     const token = authHeader.split(" ")[1];
+    console.log('token ',token)
     let decoded;
     try {
       decoded = jwt.verify(token, config.JWT_SECRET);
+      console.log('decoded...... 11',decoded)
     } catch (err) {
       console.log('err...... ',err)
       if (err.name === "TokenExpiredError") {
@@ -87,17 +90,18 @@ const verifySuperAdminToken = async (req, res, next) => {
         return errorResponse(req, res, httpStatus.UNAUTHORIZED, error_messages.TOKEN_IS_INVALID);
       }
     }
+    console.log('decoded...... ',decoded)
     const userToken = await AuthToken.findOne({
-      user_id: decoded.id,
+      user_id: decoded._id,
       token: token,
     });
-
+    console.log('userToken...... ',userToken)
     if (!userToken) {
       return errorResponse(req,res,httpStatus.NOT_FOUND,error_messages.TOKEN_IS_INVALID)
     }
 
     // Check if admin exists
-    const admin = await User.findById({ _id: decoded.id }).populate({
+    const admin = await User.findById({ _id: decoded._id }).populate({
       path: "role_id",
       select: "_id role editable status",
     });
