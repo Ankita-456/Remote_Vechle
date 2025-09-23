@@ -72,16 +72,13 @@ const verifyInsuranceAdminToken = async (req, res, next) => {
 const verifySuperAdminToken = async (req, res, next) => {
   try {
     const authHeader = req.headers["authorization"];
-     console.log('authHeader ',authHeader)
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return errorResponse(req,res,httpStatus.UNAUTHORIZED,  error_messages.TOKEN_MISSING)
     }
     const token = authHeader.split(" ")[1];
-    console.log('token ',token)
     let decoded;
     try {
       decoded = jwt.verify(token, config.JWT_SECRET);
-      console.log('decoded...... 11',decoded)
     } catch (err) {
       console.log('err...... ',err)
       if (err.name === "TokenExpiredError") {
@@ -90,12 +87,11 @@ const verifySuperAdminToken = async (req, res, next) => {
         return errorResponse(req, res, httpStatus.UNAUTHORIZED, error_messages.TOKEN_IS_INVALID);
       }
     }
-    console.log('decoded...... ',decoded)
     const userToken = await AuthToken.findOne({
       user_id: decoded._id,
       token: token,
     });
-    console.log('userToken...... ',userToken)
+
     if (!userToken) {
       return errorResponse(req,res,httpStatus.NOT_FOUND,error_messages.TOKEN_IS_INVALID)
     }
@@ -109,7 +105,7 @@ const verifySuperAdminToken = async (req, res, next) => {
     if (!admin) {
       return errorResponse(req,res,httpStatus.NOT_FOUND,error_messages.USER_NOT_FOUND)
     }
-    console.log('admin ',admin)
+
     if (admin.role_id.role != CONST_KEY.ROLE.SUPER_ADMIN && admin.role_id.editable != false )
      {
       return errorResponse(req,res,httpStatus.UNAUTHORIZED,error_messages.UNAUTHORIZED_ROLE_LOGIN)
