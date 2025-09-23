@@ -90,7 +90,6 @@ const loginSuperAdmin = async (req, res) => {
     if (!superAdmin) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_message.USER_NOT_FOUND);
     }
-
     if (superAdmin.status === CONST_KEY.STATUS.INACTIVE) {
       return errorResponse(req, res, httpStatus.UNAUTHORIZED, error_message.UNAUTHORIZED);
     }
@@ -141,19 +140,6 @@ const forgotPasswordSuperAdmin = async (req, res) => {
     if (!superAdmin) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_message.EMAIL_NOT_EXIST);
     }
-
-    //const resetToken = crypto.randomBytes(20).toString("hex");
-    //const resetTokenHash = crypto.createHash("sha256").update(resetToken).digest("hex");
-
-    /*await AuthToken.findOneAndUpdate(
-      { user_id: superAdmin._id },
-      {
-        resetPasswordToken: resetTokenHash,
-        resetPasswordExpires: Date.now() + 15 * 60 * 1000,
-      },
-      { upsert: true }
-    );*/
-
     const token = jwt.sign({ email: superAdmin.email, id: superAdmin._id }, config.JWT_SECRET, { expiresIn: config.JWT_ACCESS_EXPIRATION_MINUTES });
     const baseURL = config.SUPER_ADMIN_URL
     const resetLink = `${baseURL}/reset-password?token=${token}`;
@@ -181,52 +167,42 @@ const forgotPasswordSuperAdmin = async (req, res) => {
 // Reset Password
 const resetPasswordSuperAdmin = async (req, res) => {
   try {
-    const { token } = req.query;
-    const { newPassword, confirmPassword } = req.body;
-    if (!token) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.RESET_TOKEN_REQUIRED);
-    }
-    if (!newPassword || !confirmPassword) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.BAD_REQUEST,
-        error_message.NEW_PASSWORD_REQUIRED
-      );
-    }
+    const { newPassword, confirmPassword, token } = req.body;
+
     if (newPassword !== confirmPassword) {
       return errorResponse(
         req,
         res,
         httpStatus.BAD_REQUEST,
-        error_message.PASSWORD_MISMATCH
+        error_message.PASSWORD_CONFIRM_PSSSWORD
       );
     }
+    let adminData
+    try {
+      adminData = jwt.verify(token, config.JWT_SECRET);
+    } catch (error) {
+      console.log(error, "error");
+      if (error.name === "TokenExpiredError") {
+        return errorResponse(req, res, httpStatus.UNAUTHORIZED, error_message.TOKEN_IS_EXPIRED);
+      }
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_message.TOKEN_IS_INVALID);
+    }
+    const role = await roleDao.findRole({
+      role: CONST_KEY.ROLE.SUPER_ADMIN,
+      editable: false, status: CONST_KEY.STATUS.ACTIVE
+    })
 
-    const resetTokenHash = crypto.createHash("sha256").update(token).digest("hex");
-
-    const tokenData = await AuthToken.findOne({
-      resetPasswordToken: resetTokenHash,
-      resetPasswordExpires: { $gt: Date.now() }
+    const superAdmin = await superAdminDao.findOneWithPopulate({
+      _id: adminData.id,
+      status: { $ne: CONST_KEY.STATUS.DELETED },
+      role_id: role._id
     });
-
-    if (!tokenData) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.BAD_REQUEST,
-        error_message.EXPIRED_TOKEN
-      );
+    if (!superAdmin) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_message.USER_NOT_FOUND);
     }
-
     // Hash new password
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await superAdminDao.updateUserById(tokenData.user_id, { password: hashedPassword });
-
-    await AuthToken.updateOne(
-      { user_id: tokenData.user_id },
-      { resetPasswordToken: null, resetPasswordExpires: null }
-    );
+    await superAdminDao.updateUserById(superAdmin._id, { password: hashedPassword });
 
     return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_RESET);
   } catch (error) {
@@ -239,9 +215,8 @@ const resetPasswordSuperAdmin = async (req, res) => {
 const changePasswordSuperAdmin = async (req, res) => {
   try {
     const { oldPassword, newPassword, confirmPassword } = req.body;
-    const userId = req.user._id;
+    const userId = req.super_admin._id;
 
-    console.log("User ID:", userId);
     if (!oldPassword || !newPassword || !confirmPassword) {
       return errorResponse(
         req,

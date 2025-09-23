@@ -4,17 +4,18 @@ const { uploadLogo } = require("../../../utils/fileUpload");
 const { validate } = require("../../../helpers/custom.validation");
 const { addTenantSchema } = require("../../../validator/superAdminValidate");
 const { registerSuperAdmin, loginSuperAdmin, changePasswordSuperAdmin, forgotPasswordSuperAdmin, resetPasswordSuperAdmin } = require("../../../controllers/v1/super_admin/authController");
-const { verifySuperAdminToken } = require("../../../middleware/superAdmin.middleware");
 const superAdminAuthValidation = require("../../../validator/superAdminAuthValidation");
-
+const { verifySuperAdminToken } = require("../../../middleware/auth.middleware");
 const router = express.Router();
 
 //router.post("/register", registerSuperAdmin);
 router.post("/login",validate(superAdminAuthValidation.loginSuperAdmin), loginSuperAdmin);
 router.post("/forgotPassword",validate(superAdminAuthValidation.forgotPswdSuperAdmin), 
 forgotPasswordSuperAdmin)
-router.post("/reset-password", resetPasswordSuperAdmin);
+router.post("/reset-password",validate(superAdminAuthValidation.resetPswdSuperAdmin), 
+resetPasswordSuperAdmin);
 router.post("/change-password", verifySuperAdminToken, changePasswordSuperAdmin);
+
 router.post(
     "/create-tenant",
     uploadLogo.single("upload_logo"),
