@@ -78,13 +78,11 @@ module.exports = {
  DESCRIPTION_REQUIRED: "Description is required",
  FAILED_TO_FLAG:"Failed to flag",
 
-  INSURANCE_ADMIN_NOT_REGISTER: "Insurance Admin not register",
-  INSURANCE_ADMIN_NOT_AUTHORIZED: "Insurance Admin not authorized",
-  INVALID_PASSWORD: "Invalid Password",
   PASSWORD_CONFIRM_PSSSWORD: "Password and confirm password not match",
   EMAIL_SEND: "Unable to send reset password link on email",
   ROLE_ALREADY_EXISTS: "Role already exist",
   ROLE_NOT_EXISTS: "Role not exist",
   USER_ALREADY_REGISTER: "User already registered",
   UNAUTHORIZED_ROLE_LOGIN: "Unauthorized: Role to login!",
+  FROMDATE_TODATE_REQUIRED : "Start date and End Date both required"
 }

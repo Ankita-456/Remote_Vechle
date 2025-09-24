@@ -6,6 +6,8 @@ const { addTenantSchema } = require("../../../validator/superAdminValidate");
 const { registerSuperAdmin, loginSuperAdmin, changePasswordSuperAdmin, forgotPasswordSuperAdmin, resetPasswordSuperAdmin } = require("../../../controllers/v1/super_admin/authController");
 const superAdminAuthValidation = require("../../../validator/superAdminAuthValidation");
 const { verifySuperAdminToken } = require("../../../middleware/auth.middleware");
+const dashboardController = require("../../../controllers/v1/super_admin/dashboardController");
+const superAdminDashboardValidation = require("../../../validator/superAdminDashboardValidation");
 const router = express.Router();
 
 //router.post("/register", registerSuperAdmin);
@@ -27,4 +29,14 @@ router.get('/teanent-details/:id', verifySuperAdminToken, getTenantDetails);
 router.get('/teanent-list', verifySuperAdminToken, getTenantList);
 router.put('/teanent-status/:id', verifySuperAdminToken, updateTenantStatus);
 router.delete('/teanent-deleted/:id', verifySuperAdminToken, deleteTenant);
+
+// Dashboard Api dashboardController
+router.get('/getDashboardAssessment', verifySuperAdminToken,
+    validate(superAdminDashboardValidation.dashboardAssessmentCount), 
+     dashboardController.getDashboardAssessmentCount);
+
+router.get('/getDashboardTenantList', verifySuperAdminToken,
+    validate(superAdminDashboardValidation.dashboardTanentList), 
+     dashboardController.getDashboardTanentList);
+
 module.exports = router;

@@ -3,6 +3,7 @@ const CONST_KEY = {
         INACTIVE: 0,
         ACTIVE: 1,
         DELETED: 2,
+        SUSPENDED:3
     },
     ROLE: {
         SUPER_ADMIN: 'Super_Admin',
@@ -25,6 +26,19 @@ const CONST_KEY = {
         EDIT : 'Edit',
         VIEW : 'View',
         DELETE : 'Delete'
+    },
+    ASSESSMENT_STATUS : {
+        PENDING: 'Pending',
+        COMPLETED: 'Completed',
+        EXPIRED: 'Expired',
+        FLAGGED_REVIEW: 'Flagged',
+    },
+    ASSESSMENT_FILTER_SUPERADMIN : {
+        TODAY: 'today',
+        WEEK: 'week',
+        MONTH: 'month',
+        YEAR: 'year',
+        CUSTOM : 'custom'
     }
 }
 

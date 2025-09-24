@@ -43,5 +43,7 @@ module.exports = {
   SUB_ADMIN_CREATE : "Sub admin created successfully",
   ROLE_DELETED : "Role deleted successfully",
   SUB_ADMIN_DELETED : "sub admin deleted successfully",
+
+  DASHBOARD_ASSESSMENT_SUCCESS : "Dashboard assessment featch successfully!",
 };
   

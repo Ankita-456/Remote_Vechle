@@ -2,9 +2,10 @@ const mongoose = require("mongoose");
 
 const customerAssessmentSchema = new mongoose.Schema({
     user_id: {
-        type: String, // Assuming this is a string (not an ObjectId)
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "user",
     },
-    customer_name: {
+    /*customer_name: {
         type: String,
     },
     customer_phone: {
@@ -12,7 +13,7 @@ const customerAssessmentSchema = new mongoose.Schema({
     },
     customer_email: {
         type: String
-    },
+    },*/
     shared_link: {
         type: String,
     },
