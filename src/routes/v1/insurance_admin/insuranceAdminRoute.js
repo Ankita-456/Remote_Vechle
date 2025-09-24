@@ -6,8 +6,6 @@ const subAdminController = require("../../../controllers/v1/insurance_admin/subA
 const insuranceAdminvalidate = require("../../../validator/insuranceAdminvalidate");
 const {validate} = require("../../../helpers/custom.validation");
 
-//router.post('/login',insuranceAdminAuthController.insuranceAdminLogin);
-//router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
 router.post('/login',insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword',insuranceAdminAuthController.forgotPassword)
 router.post('/resetPassword',insuranceAdminAuthController.resetPassword)
