@@ -2,16 +2,8 @@ const mongoose = require("mongoose");
 
 const customerAssessmentSchema = new mongoose.Schema({
     user_id: {
-        type: String, // Assuming this is a string (not an ObjectId)
-    },
-    customer_name: {
-        type: String,
-    },
-    customer_phone: {
-        type: String,
-    },
-    customer_email: {
-        type: String
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
     },
     shared_link: {
         type: String,
@@ -19,9 +11,6 @@ const customerAssessmentSchema = new mongoose.Schema({
     insurance_admin_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
-    },
-    assessment_status: {
-        type: Number,
     },
     policy_number: {
         type: String,
@@ -31,15 +20,10 @@ const customerAssessmentSchema = new mongoose.Schema({
         enum: ["English", "Greek", "Russian", "Hebrew"],
         default: "English"
     },
-    status: {
-        type: String,
-        enum: ["Completed", "Pending"],
-        default: "Pending"
-    },
     assessment_status: {
         type: String,
-        enum: ["Pending_Assessment", "Completed_Assessment", "All_Assessment"],
-        default: "Pending_Assessment"
+        enum: ["Pending", "Completed", "Expired",],
+        default: "Pending"
     },
     review: {
         type: String,
@@ -78,8 +62,8 @@ const customerAssessmentSchema = new mongoose.Schema({
     },
     action: {
         type: String,
-        enum: ["Accept", "Reject", "Resend"],
-        default: "Accept"
+        enum: ["Accept", "Reject", "Resend", " "],
+        default: " "
     },
     title: {
         type: String

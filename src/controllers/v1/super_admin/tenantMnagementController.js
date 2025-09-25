@@ -3,7 +3,8 @@ const { successResponse, errorResponse } = require("../../../utils/apiResponse")
 const httpStatus = require("http-status");
 const success_messages = require("../../../helpers/success_messages");
 const error_messages = require("../../../helpers/error_messages");
-
+const bcrypt = require("bcrypt");
+const crypto = require("crypto");
 const userDao = require("../../../dao/v1/user/userDao");
 const insuranceDao = require("../../../dao/v1/insurance_admin/insuranceAdminDetailsDao");
 
@@ -26,19 +27,22 @@ exports.createTenant = async (req, res) => {
             customer_id,
             created_by
         } = req.body;
-
         // Check if email exists
         const existingUser = await userDao.findByEmail(companyAdminEmail);
         if (existingUser) {
             return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.EMAIL_ALREADY_EXISTS);
         }
 
+        // Generate random password
+        const randomPassword = crypto.randomBytes(6).toString("hex"); // e.g. "a1b2c3d4e5f6"
+        const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
         // Get uploaded logo
         const uploadedLogo = req.file
             ? `${req.protocol}://${req.get("host")}/uploads/logoUpload/${req.file.filename}`
             : null;
 
-        // Create user
+        // Create user with random password
         const savedUser = await userDao.createUser({
             role_id,
             name: companyName,
@@ -46,6 +50,7 @@ exports.createTenant = async (req, res) => {
             phone_number: phoneNumber,
             Customer_id: customer_id,
             created_by,
+            password: hashedPassword,  // save hashed password
             status: CONST_KEY.STATUS.ACTIVE
         });
 
@@ -67,7 +72,7 @@ exports.createTenant = async (req, res) => {
         // Merge data for response
         const tenant = {
             ...savedUser._doc,
-            insurance_detail: { ...newInsuranceAdminDetail._doc }
+            insurance_detail: { ...newInsuranceAdminDetail._doc },
         };
 
         return successResponse(req, res, tenant, httpStatus.OK, success_messages.TEANENT_CREATED);
@@ -77,6 +82,7 @@ exports.createTenant = async (req, res) => {
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_CREATE_FAILED);
     }
 };
+
 
 //-------------------update_tenants-------------------------------//
 

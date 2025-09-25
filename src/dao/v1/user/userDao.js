@@ -1,3 +1,4 @@
+const Role = require("../../../models/role");
 const User = require("../../../models/user");
 const CONST_KEY = require("../../../utils/constantKey");
 
@@ -69,6 +70,34 @@ exports.softDeleteUser = async (userId, updatedBy) => {
         );
     } catch (error) {
         console.error("Error in softDeleteUser DAO:", error);
+        throw error;
+    }
+};
+
+exports.findByDetails = async (email, phone_number) => {
+    try {
+        return await User.findOne({
+            $or: [{ email }, { phone_number }]
+        });
+    } catch (error) {
+        console.error("Error in UserDao.findByDetails:", error);
+        throw error;
+    }
+};
+
+exports.create = async (userData) => {
+    try {
+        return await User.create(userData);
+    } catch (error) {
+        console.error("Error in UserDao.create:", error);
+        throw error;
+    }
+};
+
+exports.findRoleByName = async (roleName) => {
+    try {
+        return await Role.findOne({ role: roleName });
+    } catch (error) {
         throw error;
     }
 };

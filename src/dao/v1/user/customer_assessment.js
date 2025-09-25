@@ -69,9 +69,13 @@ const save = async (instance) => {
     throw error;
   }
 };
+const getByStatusDirect = async (status) => {
+  let query = {};
+  if (status !== undefined) {
+    query.assessment_status = status; // filter only if status is provided
+  }
 
-const getByStatusDirect = async (assessment_status) => {
-  return await CustomerAssessment.find({ assessment_status: assessment_status });
+  return await CustomerAssessment.find(query); // fetch all if query is empty
 };
 
 const findById = async (id) => {
@@ -100,7 +104,6 @@ const findAll = async () => {
   }
 };
 
-
 const updateAssessmentAction = async (id, action) => {
   if (!["Accept", "Reject", "Resend"].includes(action)) return null;
 
@@ -115,18 +118,20 @@ const updateAssessmentAction = async (id, action) => {
   }
 };
 
+const updateAssessment = (id, updateData) => {
+  return CustomerAssessment.findByIdAndUpdate(id, updateData, { new: true });
+};
 
-// // Fetch a pending assessment by ID
-// const getPendingAssessmentById = async (id) => {
-//   return await CustomerAssessment.findById(id);
-// };
-
-// // Fetch all pending assessments (optional for list view)
-// const getPendingAssessments = async () => {
-//   return await CustomerAssessment.find({ assessment_status: "Pending_Assessment" });
-// };
-
-
+const findLatestByUserId = async (userId) => {
+  try {
+    return await CustomerAssessment.findOne({ user_id: userId })
+      .sort({ createdAt: -1 }) // latest assessment
+      .exec();
+  } catch (error) {
+    console.error("DAO Error - findLatestByUserId:", error);
+    throw error;
+  }
+};
 
 module.exports = {
   create,
@@ -139,5 +144,8 @@ module.exports = {
   findById,
   findByEmail,
   findAll,
-  updateAssessmentAction
+  updateAssessmentAction,
+  updateAssessment,
+  getByStatusDirect,
+  findLatestByUserId
 };

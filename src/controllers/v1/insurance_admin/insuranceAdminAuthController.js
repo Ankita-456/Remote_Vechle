@@ -10,6 +10,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { sendMail } = require("../../../utils/mail");
 const config = require("../../../config/config");
+const error_messages = require("../../../helpers/error_messages");
 
 module.exports.insuranceAdminLogin = async (req, res) => {
     const { email, password } = req.body;
@@ -136,4 +137,78 @@ exports.resetPassword = async function (req, res) {
         console.log(error)
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error.message, error);
     }
+};
+
+
+//-----------------------------change_password-------------------------------//
+
+exports.changePassword = async (req, res) => {
+  try {
+    const { oldPassword, newPassword, confirmPassword } = req.body;
+
+    // Get user_id from JWT middleware
+    const userId = req.insurance_admin._id; // JWT middleware sets req.insurance_admin
+    console.log("Insurance Admin User ID:", userId);
+
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.PASSWORD_REQUIRED);
+    }
+    if (newPassword !== confirmPassword) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.PASSWORD_MISMATCH);
+    }
+
+    const user = await insuranceAdminAuthDao.findUserById(userId);
+    if (!user) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+    }
+
+    // Compare old password
+    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    if (!isMatch) {
+      return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.OLD_PASSWORD_INCORRECT);
+    }
+
+    // Hash new password and update
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await insuranceAdminAuthDao.updateUserPassword(user._id, hashedPassword);
+
+    return successResponse(req, res, {}, httpStatus.OK, SUCCESS_MESSAGE.PASSWORD_CHANGED);
+
+  } catch (error) {
+    console.error("changePassword error:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+  }
+};
+
+//-------------------------------logout-----------------------------------------//
+
+exports.logout = async (req, res) => {
+  try {
+    const userId = req.insurance_admin._id;
+    await insuranceAdminAuthTokenDao.deleteAuthToken(userId);
+
+    return successResponse(req, res, {}, httpStatus.OK, SUCCESS_MESSAGE.LOGOUT_SUCCESS);
+  } catch (error) {
+    console.error("Logout error:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+  }
+};
+
+//---------------------------get_profile-----------------------------//
+
+exports.getProfile = async (req, res) => {
+  try {
+    const userId = req.insurance_admin._id;
+    const user = await insuranceAdminAuthDao.findUserById(userId);
+    if (!user) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+    }
+
+    const { password, ...profileData } = user._doc;
+
+    return successResponse(req, res, profileData, httpStatus.OK, SUCCESS_MESSAGE.PROFILE_FETCHED);
+  } catch (error) {
+    console.error("Get profile error:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+  }
 };

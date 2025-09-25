@@ -78,7 +78,7 @@ module.exports = {
   DESCRIPTION_REQUIRED: "Description is required",
   FAILED_TO_FLAG: "Failed to flag",
   INVALID_STATUS: "Invalid status. Only ACTIVE or SUSPENDED allowed.",
-  
+  ASSESSMENT_FAILED: "Assessment staatus failed",
   INSURANCE_ADMIN_NOT_REGISTER: "Insurance Admin not register",
   INSURANCE_ADMIN_NOT_AUTHORIZED: "Insurance Admin not authorized",
   INVALID_PASSWORD: "Invalid Password",
@@ -88,4 +88,11 @@ module.exports = {
   ROLE_NOT_EXISTS: "Role not exist",
   USER_ALREADY_REGISTER: "User already registered",
   UNAUTHORIZED_ROLE_LOGIN: "Unauthorized: Role to login!",
+  CUSTOMER_DOESNOT_EXIST: "Customer does not exist. Please create user first.",
+  NOT_EXIST_LINK: "No existing assessment link found for this customer.",
+   ROLE_NOT_FOUND: "Role 'User' not found in DB",
+  ASSESSMENT_LINK_FAILED: "Failed to generate assessment link",
+  ASSESSMENT_STATUS_REQUIRED: "Assessment status is required",
+  USER_CREATION_FAILED: "Failed to create user",
+
 }

@@ -6,53 +6,184 @@ const crypto = require("crypto");
 const axios = require("axios");
 const success_messages = require('../../../helpers/success_messages');
 const error_messages = require('../../../helpers/error_messages');
+const userDao = require("../../../dao/v1/user/userDao")
 
 // Create assessment & send SMS link
+// exports.sendAssessmentLink = async (req, res) => {
+//   try {
+//     const {
+//       name,
+//       phone_number,
+//       email,
+//       policy_number,
+//       preferred_language,
+
+//     } = req.body;
+//     const expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+//     //  Check if user exists
+//     const existingUser = await userDao.findByDetails(email, phone_number);
+//     if (!existingUser) {
+//       return errorResponse(
+//         req,
+//         res,
+//         httpStatus.NOT_FOUND,
+//         error_messages.CUSTOMER_DOESNOT_EXIST
+//       );
+//     }
+//     const adminId = req.insurance_admin?._id || null;
+
+//     let newAssessment = await customerAssessmentDao.create({
+//       user_id: existingUser._id,
+//       insurance_admin_id: adminId,
+//       policy_number,
+//       preferred_language,
+//       status: "Pending",
+//       expiresAt,
+//     });
+
+//     //  Generate shared link & update
+//     const link = `${process.env.ASSESSMENT_BASE_URL}/${newAssessment._id}`;
+//     newAssessment = await customerAssessmentDao.updateAssessment(
+//       newAssessment._id,
+//       { shared_link: link }
+//     );
+//     //  Send SMS
+//     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(
+//       `Hello ${name}, please complete your vehicle assessment here: ${link}`
+//     )}`;
+
+//     await axios.get(smsUrl);
+
+//     return successResponse(
+//       req,
+//       res,
+//       newAssessment,
+//       200,
+//       success_messages.ASSESSMENT_CREATED
+//     );
+
+//   } catch (error) {
+//     console.error(error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.ASSESSMENT_LINK_FAILED,
+//       error_messages
+//     );
+//   }
+// };
+
 exports.sendAssessmentLink = async (req, res) => {
   try {
-    const {
-      insurance_admin_id,
-      customer_name,
-      customer_phone,
-      customer_email,
-      policy_number,
-      preferred_language
-    } = req.body;
+    const { name, phone_number, email, policy_number, preferred_language } = req.body;
+    const adminId = req.insurance_admin?._id || null;
 
-    const token = crypto.randomBytes(16).toString("hex");
-    const link = `https://yourapp.com/assessment/${token}`;
+    // Set assessment expiry 
+    const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
 
-    const newAssessment = await customerAssessmentDao.create({
-      insurance_admin_id,
-      customer_name,
-      customer_phone,
-      customer_email,
+    // Check if user already exists
+    let existingUser = await userDao.findByDetails(email, phone_number);
+
+    if (!existingUser) {
+      // Get role for new user
+      const userRole = await userDao.findRoleByName("User");
+      if (!userRole) {
+        return errorResponse(req, res, 400, error_messages.ROLE_NOT_FOUND);
+      }
+
+      // Create new user
+      existingUser = await userDao.create({
+        name,
+        email,
+        phone_number,
+        role_id: userRole._id,
+      });
+      console.log(`New user created: ${existingUser._id}`);
+    } else {
+      console.log(`Existing user found: ${existingUser._id}`);
+    }
+
+    // Create new assessment
+    let newAssessment = await customerAssessmentDao.create({
+      user_id: existingUser._id,
+      insurance_admin_id: adminId,
       policy_number,
       preferred_language,
-      shared_link: link,
       status: "Pending",
+      expiresAt: assessmentExpiry,
     });
 
-    const smsUrl = `https://websms.com.cy/api/send-sm?to=${customer_phone}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(
-      `Hello ${customer_name}, please complete your vehicle assessment here: ${link}`
-    )}`;
+    // Generate and shared assessment link
+    const sharedLink = `${process.env.ASSESSMENT_BASE_URL}/${newAssessment._id}`;
+    newAssessment = await customerAssessmentDao.updateAssessment(newAssessment._id, { shared_link: sharedLink });
+
+    const smsMessage = `Hello ${name}, please complete your vehicle assessment here: ${sharedLink}`;
+    const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
 
     await axios.get(smsUrl);
+
+    return successResponse(req, res, newAssessment, 200, success_messages.ASSESSMENT_CREATED);
+
+  } catch (error) {
+    console.error("Error in sendAssessmentLink:", error.message);
+    return errorResponse(req, res, 500, error_messages.ASSESSMENT_LINK_FAILED, error);
+  }
+};
+
+// resend - assessment link
+exports.resendAssessmentLink = async (req, res) => {
+  try {
+    const { email, phone_number } = req.body;
+
+    //  Check if user exists
+    const existingUser = await userDao.findByDetails(email, phone_number);
+    if (!existingUser) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        error_messages.CUSTOMER_DOESNOT_EXIST
+      );
+    }
+    const latestAssessment = await customerAssessmentDao.findLatestByUserId(existingUser._id);
+    if (!latestAssessment || !latestAssessment.shared_link) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        error_messages.NOT_EXIST_LINK
+      );
+    }
+
+    //  Update expiry 
+    if (latestAssessment.expiresAt < new Date()) {
+      latestAssessment.expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
+      await latestAssessment.save();
+    }
+
+    // Send SMS using the same link
+    const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(
+      `Hello ${existingUser.name}, please complete your vehicle assessment here: ${latestAssessment.shared_link}`
+    )}`;
+    await axios.get(smsUrl);
+
     return successResponse(
       req,
       res,
-      newAssessment,
+      latestAssessment,
       200,
-      success_messages.ASSESSMENT_CREATED
+      success_messages.ASSESSMENT_RESEND_LINK
     );
 
   } catch (error) {
+    console.error(error);
     return errorResponse(
       req,
       res,
       httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_LINK_FAILED,
-      error_messages
+      error_messages.ASSESSMENT_LINK_FAILED
     );
   }
 };
@@ -63,9 +194,7 @@ exports.updatePreferredLanguage = async (req, res) => {
     const { assessmentId } = req.params;
     const { preferred_language } = req.body;
 
-    const allowedLanguages = ["English", "Greek", "Russian", "Hebrew"];
-
-    // Validation: required check
+    // Validation: required check only
     if (!preferred_language) {
       return errorResponse(
         req,
@@ -75,22 +204,11 @@ exports.updatePreferredLanguage = async (req, res) => {
       );
     }
 
-    // Validation: value check
-    if (!allowedLanguages.includes(preferred_language)) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.BAD_REQUEST,
-        error_messages.PREFERRED_LANGUAGE_INVALID(allowedLanguages)
-      );
-    }
-
-    // Update
+    // Update via DAO
     const updatedAssessment = await customerAssessmentDao.updateById(
       assessmentId,
       { preferred_language }
     );
-
     if (!updatedAssessment) {
       return errorResponse(
         req,
@@ -99,7 +217,6 @@ exports.updatePreferredLanguage = async (req, res) => {
         error_messages.ASSESSMENT_NOT_FOUND
       );
     }
-
     return successResponse(
       req,
       res,
@@ -156,83 +273,44 @@ exports.getAssessmentById = async (req, res) => {
   }
 };
 
-// Get assessments by status
-exports.getAssessmentsByStatus = async (req, res) => {
+// Update- updateAssessmentStatus
+exports.updateAssessmentStatus = async (req, res) => {
   try {
+    const { assessmentId } = req.params;
     const { assessment_status } = req.body;
 
     if (!assessment_status) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_STATUS_REQUIRED);
     }
-    // Only allow valid statuses (enum validation)
-    const validStatuses = ["Pending_Assessment", "Completed_Assessment", "All_Assessment"];
-    if (!validStatuses.includes(assessment_status)) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ACTION_INVLID);
-    }
-    const assessments = await customerAssessmentDao.getByStatusDirect(assessment_status);
-    if (!assessments || assessments.length === 0) {
-      return errorResponse(req, res, 404, `No assessments found with assessment_status: ${assessment_status}`);
-    }
-    return successResponse(
-      req,
-      res,
-      assessments,
-      200,
-      success_messages.ASSESSMENT_STATUS_FETCH
-    );
-
-  } catch (error) {
-    console.error("ERROR fetching assessments by status:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED, error_messages);
-  }
-};
-
-// Update- pending assessment
-exports.updatePendingAssessmentAction = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { action } = req.body;
-
-    const updatedAssessment = await customerAssessmentDao.updateAssessmentAction(id, action);
-
+    const updatedAssessment = await customerAssessmentDao.updateById(assessmentId, { assessment_status });
     if (!updatedAssessment) {
-      return errorResponse(req, res, 404, error_messages.ASSESSMENT_NOT_FOUND_INVALID_ACTION);
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
 
-    return successResponse(
-      req,
-      res,
-      updatedAssessment,
-      200,
-      success_messages.ASSESSMENT_ACTION_UPDATED
-    );
+    return successResponse(req, res, updatedAssessment, 200, successMessages.ASSESSMENT_STATUS_UPDATED);
   } catch (error) {
-    console.error("ERROR performing action on assessment:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_ACTION_FAILED, error_messages);
+    console.error("Error updating assessment status:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FAILED);
   }
 };
 
-// Post - flag for review
-// exports.flagForReview = async (req, res) => {
-//   try {
-//     const { id } = req.params;
-//     const { description } = req.body;
+//Get- assessment-status
+exports.getAssessmentsByStatus = async (req, res) => {
+  try {
+    const { assessment_status } = req.body;
 
-//     if (!description)
-//       return errorResponse(req, res, 400, error_messages.DESCRIPTION_REQUIRED);
+    const assessments = await customerAssessmentDao.getByStatusDirect(assessment_status);
 
-//     const updatedAssessment = await customerAssessmentDao.updateFlag(id, {
-//       flag_status: true,
-//       flag_description: description,
-//     });
+    if (!assessments || assessments.length === 0) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+    }
 
-//     return successResponse(req, res, updatedAssessment, 200, success_messages.ASSESSMENT_FLAG_FOR_REVIEW);
-//   } catch (error) {
-//     console.error(error);
-//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.FAILED_TO_FLAG, error_messages);
-//   }
-// };
+    return successResponse(req, res, assessments, 200, success_messages.ASSESSMENT_STATUS_FETCH);
 
+  } catch (error) {
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
+  }
+};
 
 // Submit reviews
 exports.submitReview = async (req, res) => {
@@ -259,7 +337,7 @@ exports.submitReview = async (req, res) => {
 
     assessment.review = review;
     assessment.rating = Number(rating);
-    assessment.assessment_status = "Completed_Assessment";
+    assessment.assessment_status = "Completed";
 
     await customerAssessmentDao.save(assessment);
     const responseData = {

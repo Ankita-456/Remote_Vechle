@@ -27,7 +27,31 @@ module.exports.updateInsuranceAdmin = async (where, updateData) => {
         throw error;
     }
 };
+
 exports.findInsuranceAdminDetail = async (filter) => {
-    // Exact match on email
-    return User.findOne(filter);
+    try {
+        return User.findOne(filter);
+    } catch (error) {
+        console.error("Error find insurance admin:", error);
+        throw error;
+    }
+};
+
+exports.findUserById = async (userId) => {
+    try {
+        console.log(userId, "userID")
+        return User.findById(userId);
+    } catch (error) {
+        console.error("Error find insurance admin:", error);
+        throw error;
+    }
+};
+
+exports.updateUserPassword = async (userId, hashedPassword) => {
+    try {
+        return User.findByIdAndUpdate(userId, { password: hashedPassword }, { new: true });
+    } catch (error) {
+        console.error("Error update insurance admin:", error);
+        throw error;
+    }
 };

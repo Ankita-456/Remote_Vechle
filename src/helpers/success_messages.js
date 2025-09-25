@@ -33,15 +33,18 @@ module.exports = {
   TEANENT_CREATED: "Tenanet created successfully",
   VIN_UPLODED: "Vin uploded successfully!",
   TENANT_STATUS_UPDATED: "Tenant status updated list!",
-  ASSESSMENT_ACTION_UPDATED:"Assessment action updated performed successfully!",
+  ASSESSMENT_ACTION_UPDATED: "Assessment action updated performed successfully!",
   ASSESSMENT_STATUS_FETCH: "Assessment status fecth successfully!",
   ASSESSMENT_FLAG_FOR_REVIEW: "Assessment flagged for review",
-  LOGIN_SUCCESS : "Login Successfully!",
+  LOGIN_SUCCESS: "Login Successfully!",
+  LOGOUT_SUCCESS: "Logout insurance admin successfully!",
+  PASSWORD_REST: "Password reset successfully!",
+  ROLE_CREATE: "Role created successfully",
+  SUB_ADMIN_CREATE: "Sub admin created successfully",
+  ROLE_DELETED: "Role deleted successfully",
+  SUB_ADMIN_DELETED: "sub admin deleted successfully",
+  ASSESSMENT_STATUS_UPDATED: "Assessment status updated successfully!",
+  ASSESSMENT_RESEND_LINK:"Assessment link resent successfully. Expiry updated if it was expired."
 
-  PASSWORD_REST : "Password reset successfully!",
-  ROLE_CREATE : "Role created successfully",
-  SUB_ADMIN_CREATE : "Sub admin created successfully",
-  ROLE_DELETED : "Role deleted successfully",
-  SUB_ADMIN_DELETED : "sub admin deleted successfully",
 };
-  
+

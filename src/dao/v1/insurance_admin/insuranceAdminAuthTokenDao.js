@@ -38,3 +38,13 @@ module.exports.updateAuthToken = async (where, updateData) => {
         throw error;
     }
 };
+
+// Delete auth token (logout)
+exports.deleteAuthToken = async (userId) => {
+    try {
+        return Auth_Token.deleteOne({ user_id: userId });
+    } catch (error) {
+        console.error("Error delete Auth Token:", error);
+        throw error;
+    }
+};
