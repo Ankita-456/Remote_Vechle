@@ -30,7 +30,7 @@ app.options('*', cors());
 
 app.use("/v1/superAdmin", superAdminRoute);
 app.use("/v1/insuranceAdmin", insuranceAdminRoute);
-// app.use("/v1/user", userRoute);
+app.use("/v1/user", userRoute);
 
 app.use(errorConverter);
 app.use(errorHandler);

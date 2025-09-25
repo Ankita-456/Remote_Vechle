@@ -4,8 +4,9 @@ const success_messages = require("../../../helpers/success_messages");
 const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_assessment_details");
 const axios = require("axios");
 const crypto = require("crypto");
-const customerAssessmentDao = require('../../../dao/v1/user/customer_assessment');
+const customerAssessmentDao = require('../../../dao/v1/insurance_admin/customer_assessment');
 const error_messages = require("../../../helpers/error_messages");
+const { default: mongoose } = require("mongoose");
 
 // Vin Details - uploded
 exports.uploadVINDetails = async (req, res) => {
@@ -54,22 +55,26 @@ exports.uploadVINDecoder = async (req, res) => {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
     }
 
-    // ---- Get image from DB  ----
-    let vinRecord = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
-    if (!vinRecord || !vinRecord.vin_image) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, "VIN image not found for this assessment!");
+    // if (!req.file) {
+    //   return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_VIN_FILE);
+    // }
+
+    const vinImageUrl = req.file
+      ? `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`
+      : req.body.vinImageUrl;
+
+    if (!vinImageUrl) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
     }
 
-    const vinImageUrl = vinRecord.vin_image;
-    console.log("VIN Image URL from DB ---->", vinImageUrl);
+    // const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
+    //const vinImageUrl = process.env.AI_VIN_EXTRACT_URL; 
+    console.log("------------vinImageUrl---------", vinImageUrl);
 
-    // ---- AI OCR Service ----
+    // ---- AI VIN Extraction ----
     const aiUrl = process.env.VIN_AI_URL;
-    const aiResponse = await axios.post(aiUrl, {
-      id: assessmentId,
-      image_url: vinImageUrl
-    });
-    console.log("AI Response ---->", aiResponse?.data);
+    const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+    console.log("==========aiResponse=========", aiResponse?.data);
 
     const vinNumber = aiResponse?.data?.VIN_NUMBER || null;
     if (!vinNumber) {
@@ -78,9 +83,9 @@ exports.uploadVINDecoder = async (req, res) => {
     }
 
     const vinUpper = vinNumber.toUpperCase();
-    console.log("Extracted VIN ---->", vinUpper);
+    console.log("vinUpper----------->>>>>>", vinUpper);
 
-    // ----  -----------VIN Decoder -------------------
+    // ---- VIN Decoder API ----
     const apiKey = process.env.VINDECODER_API_KEY;
     const secretKey = process.env.VINDECODER_SECRET_KEY;
     const baseUrl = process.env.VINDECODER_BASE_URL;
@@ -93,7 +98,7 @@ exports.uploadVINDecoder = async (req, res) => {
       .substring(0, 10);
 
     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
-    console.log("Decoder URL ---->", vinDecoderUrl);
+    console.log("vinDecoderUrl===========", vinDecoderUrl);
 
     const vinResp = await axios.get(vinDecoderUrl);
     const decodeArray = vinResp?.data?.decode || [];
@@ -111,10 +116,24 @@ exports.uploadVINDecoder = async (req, res) => {
       engine: getValue("Engine Code"),
       body: getValue("Body"),
     };
-    console.log("Vehicle Info ---->", vehicleInfo);
-    vinRecord.vin_number = vinUpper;
-    vinRecord.decoded = vehicleInfo;
-    await vinRecord.save();
+    console.log("==============Vehicle Info============", vehicleInfo);
+
+    // ---- Save to DB ----
+    let vinRecord = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+    if (vinRecord) {
+      vinRecord.vin_number = vinUpper;
+      vinRecord.vin_image = vinImageUrl;
+      vinRecord.decoded = vehicleInfo;
+      await vinRecord.save();
+    } else {
+      vinRecord = await customerAssessmentDetailsDao.create({
+        customer_assessment_id: assessmentId,
+        vin_number: vinUpper,
+        vin_image: vinImageUrl,
+        decoded: vehicleInfo,
+        status: 1,
+      });
+    }
 
     return successResponse(
       req,
@@ -133,24 +152,10 @@ exports.uploadVINDecoder = async (req, res) => {
 exports.uploadAllVehicleImages = async (req, res) => {
   try {
     const { assessmentId } = req.params;
-    console.log("Received assessmentId:", assessmentId);
 
-    const assessmentDetail = await customerAssessmentDetailsDao.findOneByAssessmentId({ assessment_id: assessmentId });
-    if (!assessmentDetail) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    if (!mongoose.Types.ObjectId.isValid(assessmentId)) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
     }
-
-    console.log("Assessment detail found:", assessmentDetail);
-    const customerDetailId = assessmentDetail.customer_assessment_id;
-    if (!customerDetailId) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_DETAI_ID_NOT_FOUND);
-    }
-
-    const customerDetail = await customerAssessmentDao.findById(customerDetailId);
-    if (!customerDetail) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_DETAIL_NOT_FOUND);
-    }
-
     const baseUrl = `${req.protocol}://${req.get("host")}/uploads/vehicleImage/`;
     const imageFields = [
       "front_image",
@@ -159,28 +164,32 @@ exports.uploadAllVehicleImages = async (req, res) => {
       "front_right_image",
       "rear_right_image",
       "rear_image",
-      "odo_image",
+      "odo_image"
     ];
-
-    const responseData = {};
-
-    imageFields.forEach((field) => {
+    const imageData = {};
+    imageFields.forEach(field => {
       if (req.files && req.files[field]) {
-        const fileUrl = baseUrl + req.files[field][0].filename;
-        customerDetail[field] = fileUrl;
-        responseData[field] = fileUrl;
-      } else {
-        responseData[field] = customerDetail[field] || null;
+        imageData[field] = baseUrl + req.files[field][0].filename;
       }
     });
+    const updatedDetail = await customerAssessmentDetailsDao.updateCustomerDetail({
+      customer_assessment_id: new mongoose.Types.ObjectId(assessmentId),
+      ...imageData
+    });
 
-    await customerDetail.save();
-    console.log("Updated customer detail:", customerDetail);
+    const responseData = {
+      customer_assessment_id: updatedDetail.customer_assessment_id,
+      ...imageFields.reduce((acc, field) => {
+        acc[field] = updatedDetail[field] || null;
+        return acc;
+      }, {})
+    };
 
     return successResponse(req, res, responseData, httpStatus.OK, success_messages.UPLOAD_VEHICLE_PHOTO);
+
   } catch (error) {
     console.error("uploadAllVehicleImages error:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VEHICLE_IMAGE_UPLOAD_FAILED, error_messages);
+    return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VEHICLE_IMAGE_UPLOAD_FAILED);
   }
 };
 

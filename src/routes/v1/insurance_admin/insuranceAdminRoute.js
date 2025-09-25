@@ -4,14 +4,11 @@ const { verifyInsuranceAdminToken } = require("../../../middleware/auth.middlewa
 const insuranceAdminAuthController = require("../../../controllers/v1/insurance_admin/insuranceAdminAuthController");
 const subAdminController = require("../../../controllers/v1/insurance_admin/subAdminController");
 const {
-    vinImageUpload,
-    signatureImageUpload,
     instructionVin
 } = require("../../../utils/fileUpload");
 const insuranceAdminvalidate = require("../../../validator/insuranceAdminvalidate");
 const { validate } = require("../../../helpers/custom.validation");
-const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessmentsByStatus, submitReview, updatePreferredLanguage, updatePermissions, acceptTerms, getTermsAndConditions, createVinInstruction, getVinInstructions, updatePendingAssessmentAction, updateAssessmentStatus, resendAssessmentLink } = require("../../../controllers/v1/insurance_admin/customer_assessment");
-const { uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage } = require("../../../controllers/v1/insurance_admin/customer_assessment_details");
+const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessmentsByStatus, submitReview, updatePreferredLanguage, updatePermissions, acceptTerms, getTermsAndConditions, createVinInstruction, getVinInstructions, updatePendingAssessmentAction, updateAssessmentStatus, resendAssessmentLink, flagForReview } = require("../../../controllers/v1/insurance_admin/customer_assessment");
 
 //router.post('/login',insuranceAdminAuthController.insuranceAdminLogin);
 //router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
@@ -51,28 +48,6 @@ router.post('/vin-instruction', instructionVin.array('images', 5), createVinInst
 router.get("/vin-instruction", getVinInstructions);
 
 router.put("/status/:assessmentId", updateAssessmentStatus);
-// router.post("/flag/:id", flagForReview);
-
-//--------------------------------------Assessment_Management_Details----------------------------//
-
-// Customer-Assessment details  
-// router.post("/upload-vin/:assessmentId", vinImageUpload.single('vin_photo_url'), uploadVINDetails);
-router.post("/upload-detect/:assessmentId", vinImageUpload.single("vin_photo_url"), uploadVINDetails);
-router.post("/upload-decoder/:assessmentId", uploadVINDecoder)
-router.post(
-    "/upload-photo/:assessmentId",
-    vinImageUpload.fields([
-        { name: 'odo_image', maxCount: 1 },
-        { name: 'front_image', maxCount: 1 },
-        { name: 'rear_image', maxCount: 1 },
-        { name: 'front_left_image', maxCount: 1 },
-        { name: 'rear_left_image', maxCount: 1 },
-        { name: 'front_right_image', maxCount: 1 },
-        { name: 'rear_right_image', maxCount: 1 }
-    ]),
-    uploadAllVehicleImages
-);
-router.post("/signature/:assessmentId", signatureImageUpload.single('signature_image'), submitSignatureImage);
-
+router.put("/flag/:assessmentId", flagForReview);
 
 module.exports = router;

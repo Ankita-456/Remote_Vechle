@@ -90,9 +90,11 @@ module.exports = {
   UNAUTHORIZED_ROLE_LOGIN: "Unauthorized: Role to login!",
   CUSTOMER_DOESNOT_EXIST: "Customer does not exist. Please create user first.",
   NOT_EXIST_LINK: "No existing assessment link found for this customer.",
-   ROLE_NOT_FOUND: "Role 'User' not found in DB",
+  ROLE_NOT_FOUND: "Role 'User' not found in DB",
   ASSESSMENT_LINK_FAILED: "Failed to generate assessment link",
   ASSESSMENT_STATUS_REQUIRED: "Assessment status is required",
   USER_CREATION_FAILED: "Failed to create user",
-
+  VIN_IMAGE_REQUIRED: "VIN image file or URL is required",
+  FLAGGED_FOR_REVIEW_FAILED: "Flagged for review failed",
+  VALID_ACTION_REQUIRED: "Valid action required accept/reject"
 }

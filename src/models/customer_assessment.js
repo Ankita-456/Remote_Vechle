@@ -22,7 +22,7 @@ const customerAssessmentSchema = new mongoose.Schema({
     },
     assessment_status: {
         type: String,
-        enum: ["Pending", "Completed", "Expired",],
+        enum: ["Pending", "Completed", "Expired", "Flagged for Review"],
         default: "Pending"
     },
     review: {
@@ -73,7 +73,10 @@ const customerAssessmentSchema = new mongoose.Schema({
     },
     images: {
         type: String
-    }
+    },
+    expiresAt: {
+        type: Date
+    } // new field for link expiry
 },
     {
         timestamps: true // Adds createdAt and updatedAt

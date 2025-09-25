@@ -78,14 +78,6 @@ const getByStatusDirect = async (status) => {
   return await CustomerAssessment.find(query); // fetch all if query is empty
 };
 
-const findById = async (id) => {
-  try {
-    return await CustomerAssessment.findById(id);
-  } catch (error) {
-    console.error("DAO Error - findById:", error);
-    throw error;
-  }
-};
 
 const findByEmail = async (email) => {
   try {
@@ -133,6 +125,30 @@ const findLatestByUserId = async (userId) => {
   }
 };
 
+  const findByAction= async (action) => {
+    try{
+    return await CustomerAssessment.find({ action });
+    }catch(error){
+      throw error;
+    }
+  };
+
+  const updateFlag = async (id, description) => {
+  try {
+    return await CustomerAssessment.findByIdAndUpdate(
+      id,
+      {
+        assessment_status: 'Flagged for Review',
+        description: description
+      },
+      { new: true } // updated document return kare
+    );
+  } catch (error) {
+    console.error("DAO Error - updateFlag:", error);
+    throw error;
+  }
+};
+
 module.exports = {
   create,
   getById,
@@ -141,11 +157,12 @@ module.exports = {
   deleteById,
   save,
   getByStatusDirect,
-  findById,
   findByEmail,
   findAll,
   updateAssessmentAction,
   updateAssessment,
   getByStatusDirect,
-  findLatestByUserId
+  findLatestByUserId,
+  findByAction,
+  updateFlag
 };

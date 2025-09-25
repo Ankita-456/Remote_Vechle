@@ -74,16 +74,15 @@ exports.softDeleteUser = async (userId, updatedBy) => {
     }
 };
 
-exports.findByDetails = async (email, phone_number) => {
-    try {
-        return await User.findOne({
-            $or: [{ email }, { phone_number }]
-        });
-    } catch (error) {
-        console.error("Error in UserDao.findByDetails:", error);
-        throw error;
-    }
-};
+exports.findByDetails = async (email, phone_number, name) => {
+    return await User.findOne({
+        $or: [
+            { email: email || null },
+            { phone_number: phone_number || null },
+            { name: name || null }
+        ]
+    });
+}
 
 exports.create = async (userData) => {
     try {

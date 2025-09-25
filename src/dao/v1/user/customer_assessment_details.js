@@ -46,8 +46,19 @@ module.exports = {
       throw error;
     }
   },
+  
 
-  findOneByAssessmentId: async (assessmentId) => {
+// Find by Mongo _id (if ever needed elsewhere)
+findCustomerDetailByAssessmentId : async (assessmentId) => {
+  try {
+    return await CustomerAssessmentDetails.findOne({ assessment_id: assessmentId });
+  } catch (error) {
+    console.error("DAO Error - findCustomerDetailByAssessmentId:", error);
+    throw error;
+  }
+},
+
+ findOneByAssessmentId: async (assessmentId) => {
     try {
       const idString =
         typeof assessmentId === "object" && assessmentId.assessment_id
@@ -66,4 +77,45 @@ module.exports = {
       throw error;
     }
   },
+
+findAssessmentById: async (assessmentId) => {
+  try {
+    const mongoose = require("mongoose");
+
+    if (!mongoose.Types.ObjectId.isValid(assessmentId)) return null;
+
+    return await CustomerAssessmentDetails.findById(new mongoose.Types.ObjectId(assessmentId));
+  } catch (error) {
+    console.error("DAO Error - findAssessmentById:", error);
+    throw error;
+  }
+},
+
+updateCustomerDetail:async (customerDetailData) => {
+  try {
+    const { customer_assessment_id } = customerDetailData;
+
+    if (!customer_assessment_id) throw new Error("customer_assessment_id is required");
+
+    // Find existing record
+    let detail = await CustomerAssessmentDetails.findOne({ customer_assessment_id });
+
+    if (!detail) {
+      // Record not found → throw error
+      throw new Error("Customer detail not found for this assessment ID");
+    }
+
+    // Update fields
+    Object.assign(detail, customerDetailData);
+    return await detail.save();
+
+  } catch (error) {
+    console.error("DAO Error - updateCustomerDetail:", error);
+    throw error;
+  }
+},
+
+
+
 };
+

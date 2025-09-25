@@ -44,7 +44,7 @@ module.exports = {
   ROLE_DELETED: "Role deleted successfully",
   SUB_ADMIN_DELETED: "sub admin deleted successfully",
   ASSESSMENT_STATUS_UPDATED: "Assessment status updated successfully!",
-  ASSESSMENT_RESEND_LINK:"Assessment link resent successfully. Expiry updated if it was expired."
-
+  ASSESSMENT_RESEND_LINK: "Assessment link resent successfully. Expiry updated if it was expired.",
+  FLAGGED_FOR_REVIEW: "Assessment flagged for review successfully'"
 };
 
