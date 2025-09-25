@@ -14,3 +14,12 @@ module.exports.upsertAuthToken= async function (userId, token) {
     throw error;
   }
 }
+
+module.exports.deleteAuthToken = async (userId) => {
+  try {
+    return await Auth_Token.findOneAndDelete({ user_id: userId });
+  } catch (error) {
+    console.error("Error updating auth token:", error);
+    throw error;
+  }
+};

@@ -27,7 +27,7 @@ module.exports = {
   VIN_INSTRUCTION_CREATED: "VIN instruction created successfully!",
   VIN_INSTRUCTION_FETCH: "VIN instructions fetched successfully!",
   PASSWORD_RESET: "If this email is registered, a password reset link has been sent!",
-  PASSWORD_RESET: "Password reset successfully!",
+ // PASSWORD_RESET: "Password reset successfully!",
   PASSWORD_CHANGED: "Password changed successfully!",
   PASSWORD_RESET_LINK: "Password reset link sent to email",
   TEANENT_CREATED: "Tenanet created successfully",
@@ -45,5 +45,7 @@ module.exports = {
   SUB_ADMIN_DELETED : "sub admin deleted successfully",
 
   DASHBOARD_ASSESSMENT_SUCCESS : "Dashboard assessment featch successfully!",
+  LOGOUT_SUCCESSFULLY : "Logout Successfully!",
+  PROFILE_GET_SUCCESSFULLY : "Profile get successfully"
 };
   
