@@ -3,7 +3,9 @@ const { addTenant, updateTenant, getTenantList, getTenantDetails, deleteTenant, 
 const { uploadLogo } = require("../../../utils/fileUpload");
 const { validate } = require("../../../helpers/custom.validation");
 const { addTenantSchema } = require("../../../validator/superAdminValidate");
-const { registerSuperAdmin, loginSuperAdmin, changePasswordSuperAdmin, forgotPasswordSuperAdmin, resetPasswordSuperAdmin } = require("../../../controllers/v1/super_admin/authController");
+const { registerSuperAdmin, loginSuperAdmin, changePasswordSuperAdmin,
+     forgotPasswordSuperAdmin, resetPasswordSuperAdmin,logout,getSuperAdminProfile } = 
+     require("../../../controllers/v1/super_admin/authController");
 const superAdminAuthValidation = require("../../../validator/superAdminAuthValidation");
 const { verifySuperAdminToken } = require("../../../middleware/auth.middleware");
 const dashboardController = require("../../../controllers/v1/super_admin/dashboardController");
@@ -17,6 +19,8 @@ forgotPasswordSuperAdmin)
 router.post("/reset-password",validate(superAdminAuthValidation.resetPswdSuperAdmin), 
 resetPasswordSuperAdmin);
 router.post("/change-password", verifySuperAdminToken, changePasswordSuperAdmin);
+router.get("/logout", verifySuperAdminToken, logout);
+router.get("/getProfile", verifySuperAdminToken, getSuperAdminProfile);
 
 router.post(
     "/create-tenant",

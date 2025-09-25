@@ -6,11 +6,9 @@ const httpStatus = require("http-status");
 const success_messages = require("../../../helpers/success_messages");
 const CONST_KEY = require("../../../utils/constantKey");
 const error_message = require("../../../helpers/error_messages")
-const AuthToken = require("../../../models/auth_token");
 const roleDao = require("../../../dao/v1/common/roleDao");
 const authDao = require("../../../dao/v1/common/authDao");
 const config = require("../../../config/config");
-const crypto = require("crypto");
 const { sendMail } = require("../../../utils/mail")
 const emailTemplate = require("../../../utils/emailTemplate");
 
@@ -160,7 +158,7 @@ const forgotPasswordSuperAdmin = async (req, res) => {
     );
   } catch (error) {
     console.error("forgotPasswordSuperAdmin error:", error.message);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message.PASSWORD_RESET_FAILED);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message.SERVER_ERROR);
   }
 };
 
@@ -207,7 +205,7 @@ const resetPasswordSuperAdmin = async (req, res) => {
     return successResponse(req, res, null, httpStatus.OK, success_messages.PASSWORD_RESET);
   } catch (error) {
     console.error("resetPasswordSuperAdmin error:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_message.SERVER_ERROR);
   }
 };
 
@@ -271,16 +269,49 @@ const changePasswordSuperAdmin = async (req, res) => {
       req,
       res,
       httpStatus.INTERNAL_SERVER_ERROR,
-      error_message
+      error_message.SERVER_ERROR
     );
   }
 };
 
+const logout = async (req, res) => {
+  try {
+    const user_detail = req.super_admin._id
+    await authDao.deleteAuthToken(user_detail._id)
+   return successResponse(req, res, {}, httpStatus.OK, success_messages.LOGOUT_SUCCESSFULLY);
+  } catch (error) {
+    console.log(error);
+    return errorResponse(req,res,httpStatus.INTERNAL_SERVER_ERROR,error_message.SERVER_ERROR);
+  }
+};
+
+const getSuperAdminProfile = async (req, res) => {
+  try {
+    const user_detail = req.super_admin._id
+    let superAdmin = await superAdminDao.findById(user_detail._id);
+    if(superAdmin){
+      superAdmin = {
+        _id : superAdmin._id,
+        role_id : superAdmin.role_id,
+        name : superAdmin.name,
+        email : superAdmin.email,
+        phone_number : superAdmin.phone_number,
+        status : superAdmin.status
+      }
+    }
+   return successResponse(req, res, superAdmin, httpStatus.OK, success_messages.PROFILE_GET_SUCCESSFULLY);
+  } catch (error) {
+    console.log(error);
+    return errorResponse(req,res,httpStatus.INTERNAL_SERVER_ERROR,error_message.SERVER_ERROR);
+  }
+};
 
 module.exports = {
   //registerSuperAdmin,
   loginSuperAdmin,
   forgotPasswordSuperAdmin,
   resetPasswordSuperAdmin,
-  changePasswordSuperAdmin
+  changePasswordSuperAdmin,
+  logout,
+  getSuperAdminProfile
 }

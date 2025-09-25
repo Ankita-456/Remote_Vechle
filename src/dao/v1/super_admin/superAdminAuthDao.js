@@ -50,7 +50,10 @@ exports.findOneWithPopulate = async (query) => {
 
 exports.findById = async (id) => {
   try {
-    return await SuperAdmin.findById(id);
+    return await SuperAdmin.findById(id).populate({
+      path: "role_id",
+      select: "role",
+    });
   } catch (error) {
     console.error("Error in findById:", error);
     throw error;
