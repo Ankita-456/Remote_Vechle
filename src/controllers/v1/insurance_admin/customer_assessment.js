@@ -9,69 +9,58 @@ const error_messages = require('../../../helpers/error_messages');
 const userDao = require("../../../dao/v1/user/userDao")
 
 // Create assessment & send SMS link
+
 // exports.sendAssessmentLink = async (req, res) => {
 //   try {
-//     const {
-//       name,
-//       phone_number,
-//       email,
-//       policy_number,
-//       preferred_language,
-
-//     } = req.body;
-//     const expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-
-//     //  Check if user exists
-//     const existingUser = await userDao.findByDetails(email, phone_number);
-//     if (!existingUser) {
-//       return errorResponse(
-//         req,
-//         res,
-//         httpStatus.NOT_FOUND,
-//         error_messages.CUSTOMER_DOESNOT_EXIST
-//       );
-//     }
+//     const { name, phone_number, email, policy_number, preferred_language } = req.body;
 //     const adminId = req.insurance_admin?._id || null;
 
+//     const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+//     // Check if user exists by email OR phone OR name
+//     let existingUser = await userDao.findByDetails(name, email, phone_number);
+
+//     if (!existingUser) {
+//       const userRole = await userDao.findRoleByName("User");
+//       if (!userRole) {
+//         return errorResponse(req, res, 400, error_messages.ROLE_NOT_FOUND);
+//       }
+
+//       existingUser = await userDao.create({
+//         name,
+//         email,
+//         phone_number,
+//         role_id: userRole._id,
+//       });
+//       console.log(`New user created: ${existingUser._id}`);
+//     } else {
+//       console.log(`Existing user found: ${existingUser._id}`);
+//     }
+
+//     // Create new assessment
 //     let newAssessment = await customerAssessmentDao.create({
 //       user_id: existingUser._id,
 //       insurance_admin_id: adminId,
 //       policy_number,
 //       preferred_language,
 //       status: "Pending",
-//       expiresAt,
+//       expiresAt: assessmentExpiry,
 //     });
 
-//     //  Generate shared link & update
-//     const link = `${process.env.ASSESSMENT_BASE_URL}/${newAssessment._id}`;
-//     newAssessment = await customerAssessmentDao.updateAssessment(
-//       newAssessment._id,
-//       { shared_link: link }
-//     );
-//     //  Send SMS
-//     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(
-//       `Hello ${name}, please complete your vehicle assessment here: ${link}`
-//     )}`;
+//     const sharedLink = `${process.env.ASSESSMENT_BASE_URL}/${newAssessment._id}`;
+//     newAssessment = await customerAssessmentDao.updateAssessment(newAssessment._id, { shared_link: sharedLink });
+
+//     // Send SMS
+//     const smsMessage = `Hello ${name}, please complete your vehicle assessment here: ${sharedLink}`;
+//     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
 
 //     await axios.get(smsUrl);
 
-//     return successResponse(
-//       req,
-//       res,
-//       newAssessment,
-//       200,
-//       success_messages.ASSESSMENT_CREATED
-//     );
+//     return successResponse(req, res, newAssessment, 200, success_messages.ASSESSMENT_CREATED);
 
 //   } catch (error) {
-//     console.error(error);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       error_messages.ASSESSMENT_LINK_FAILED,
-//       error_messages
-//     );
+//     console.error("Error in sendAssessmentLink:", error.message);
+//     return errorResponse(req, res, 500, error_messages.ASSESSMENT_LINK_FAILED, error);
 //   }
 // };
 
@@ -80,29 +69,29 @@ exports.sendAssessmentLink = async (req, res) => {
     const { name, phone_number, email, policy_number, preferred_language } = req.body;
     const adminId = req.insurance_admin?._id || null;
 
-    const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-
-    // Check if user exists by email OR phone OR name
-    let existingUser = await userDao.findByDetails(name, email, phone_number);
+    const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
+    let existingUser = await userDao.findByPhoneNumber(phone_number);
 
     if (!existingUser) {
       const userRole = await userDao.findRoleByName("User");
       if (!userRole) {
         return errorResponse(req, res, 400, error_messages.ROLE_NOT_FOUND);
       }
-
       existingUser = await userDao.create({
         name,
         email,
         phone_number,
         role_id: userRole._id,
       });
-      console.log(`New user created: ${existingUser._id}`);
+      console.log(`user created: ${existingUser._id}`);
     } else {
-      console.log(`Existing user found: ${existingUser._id}`);
+      existingUser = await userDao.update(existingUser._id, {
+        name,
+        email,
+      });
+      console.log(`Existing user updated: ${existingUser._id}`);
     }
-
-    // Create new assessment
+    // assessment create
     let newAssessment = await customerAssessmentDao.create({
       user_id: existingUser._id,
       insurance_admin_id: adminId,
@@ -111,23 +100,22 @@ exports.sendAssessmentLink = async (req, res) => {
       status: "Pending",
       expiresAt: assessmentExpiry,
     });
-
+    // genrate link
     const sharedLink = `${process.env.ASSESSMENT_BASE_URL}/${newAssessment._id}`;
-    newAssessment = await customerAssessmentDao.updateAssessment(newAssessment._id, { shared_link: sharedLink });
-
-    // Send SMS
+    newAssessment = await customerAssessmentDao.updateAssessment(newAssessment._id, {
+      shared_link: sharedLink,
+    });
     const smsMessage = `Hello ${name}, please complete your vehicle assessment here: ${sharedLink}`;
     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
 
     await axios.get(smsUrl);
-
     return successResponse(req, res, newAssessment, 200, success_messages.ASSESSMENT_CREATED);
-
   } catch (error) {
     console.error("Error in sendAssessmentLink:", error.message);
     return errorResponse(req, res, 500, error_messages.ASSESSMENT_LINK_FAILED, error);
   }
 };
+
 
 // resend - assessment link
 exports.resendAssessmentLink = async (req, res) => {

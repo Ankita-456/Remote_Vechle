@@ -100,3 +100,18 @@ exports.findRoleByName = async (roleName) => {
         throw error;
     }
 };
+
+exports.findByPhoneNumber = async (phone_number) => {
+    try {
+        return await User.findOne({ phone_number });
+    } catch (error) {
+        throw error;
+    }
+};
+exports.update = async (userId, data) => {
+    try {
+        return await User.findByIdAndUpdate(userId, data, { new: true });
+    } catch (error) {
+        throw error;
+    }
+};
