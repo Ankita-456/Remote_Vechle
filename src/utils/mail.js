@@ -22,6 +22,7 @@ const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {})
       subject: emailSubject,
       text: emailBody,
     };
+    
     // if (Attachment) {
     //   mailOptions.attachments = [Attachment];
     // }
