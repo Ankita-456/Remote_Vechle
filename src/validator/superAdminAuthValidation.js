@@ -12,3 +12,17 @@ exports.forgotPswdSuperAdmin = {
         email : Joi.string().required()
     }),
 };
+exports.resetPswdSuperAdmin = {
+    body: Joi.object().keys({
+        token : Joi.string().required(),
+        newPassword : Joi.string().required(),
+        confirmPassword : Joi.string().required()
+    }),
+};
+exports.changePswdSuperAdmin = {
+    body: Joi.object().keys({
+        oldPassword : Joi.string().required(),
+        newPassword : Joi.string().required(),
+        confirmPassword : Joi.string().required()
+    }),
+};

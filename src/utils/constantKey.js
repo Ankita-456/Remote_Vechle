@@ -17,11 +17,24 @@ const CONST_KEY = {
         SUBADMIN_MANAGEMENT: 'Sub-Admin Management',
         HELP_SUPPORT: 'Help And Support'
     },
-    PRIVILEGE_TYPE: {
-        ADD: 'Add',
-        EDIT: 'Edit',
-        VIEW: 'View',
-        DELETE: 'Delete'
+    PRIVILEGE_TYPE : {
+        ADD : 'Add',
+        EDIT : 'Edit',
+        VIEW : 'View',
+        DELETE : 'Delete'
+    },
+    ASSESSMENT_STATUS : {
+        PENDING: 'Pending',
+        COMPLETED: 'Completed',
+        EXPIRED: 'Expired',
+        FLAGGED_REVIEW: 'Flagged',
+    },
+    ASSESSMENT_FILTER_SUPERADMIN : {
+        TODAY: 'today',
+        WEEK: 'week',
+        MONTH: 'month',
+        YEAR: 'year',
+        CUSTOM : 'custom'
     }
 }
 

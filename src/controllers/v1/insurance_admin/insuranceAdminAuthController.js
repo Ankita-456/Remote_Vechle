@@ -37,7 +37,7 @@ module.exports.insuranceAdminLogin = async (req, res) => {
         }
 
         // Step 3: Generate JWT token
-        const token = jwt.sign({ id: admin._id, email: admin.email }, config.JWT_SECRET, 
+        const token = jwt.sign({ id: admin._id, email: admin.email }, config.JWT_SECRET,
             { expiresIn: config.JWT_ACCESS_EXPIRATION_MINUTES });
 
         let tokenData = await insuranceAdminAuthTokenDao.findAuthToken({ user_id: admin._id });
@@ -47,14 +47,14 @@ module.exports.insuranceAdminLogin = async (req, res) => {
             await insuranceAdminAuthTokenDao.createAuthToken({ user_id: admin._id, token: token });
         }
         const adminData = {
-            _id : admin._id,
-            role_id : admin.role_id,
-            name : admin.name,
-            email : admin.email,
-            phone_number : admin.phone_number,
-            status : admin.status
+            _id: admin._id,
+            role_id: admin.role_id,
+            name: admin.name,
+            email: admin.email,
+            phone_number: admin.phone_number,
+            status: admin.status
         }
-        return successResponse(req, res, { admin : adminData, token }, httpStatus.OK, SUCCESS_MESSAGE.LOGIN_SUCCESS);
+        return successResponse(req, res, { admin: adminData, token }, httpStatus.OK, SUCCESS_MESSAGE.LOGIN_SUCCESS);
 
     } catch (error) {
         console.log(error, "error");
@@ -94,13 +94,13 @@ module.exports.forgotPassword = async (req, res) => {
             Thank you,  
             Insurance Admin Support Team
             `;
-        try{
-             await sendMail(email, emailSubject, emailBody, null);
-        }catch (error){
+        try {
+            await sendMail(email, emailSubject, emailBody, null);
+        } catch (error) {
             console.log(error, "error");
             return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.EMAIL_SEND);
         }
-        
+
         return successResponse(req, res, {}, httpStatus.OK, SUCCESS_MESSAGE.RESET_PASSWORD_LINK);
 
     } catch (error) {
@@ -116,19 +116,22 @@ exports.resetPassword = async function (req, res) {
             return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.PASSWORD_CONFIRM_PSSSWORD);
         }
         let adminData
-        try{
+        try {
             adminData = jwt.verify(token, config.JWT_SECRET);
-        }catch (error){
+        } catch (error) {
             console.log(error, "error");
+            if (error.name === "TokenExpiredError") {
+                return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.TOKEN_IS_EXPIRED);
+            }
             return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.TOKEN_IS_INVALID);
         }
         const userdata = await insuranceAdminAuthDao.findInsuranceAdminDetail(
             { _id: adminData.id })
-            console.log('userdata ',userdata)
+        console.log('userdata ', userdata)
         if (userdata) {
             const hashedPassword = await bcrypt.hash(password, 10);
             const result = await insuranceAdminAuthDao.updateInsuranceAdmin(
-                { _id: userdata._id},{ password: hashedPassword });
+                { _id: userdata._id }, { password: hashedPassword });
             return successResponse(req, res, result, httpStatus.OK, SUCCESS_MESSAGE.PASSWORD_REST);
         } else {
             return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);

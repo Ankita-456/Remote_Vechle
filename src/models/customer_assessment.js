@@ -3,14 +3,23 @@ const mongoose = require("mongoose");
 const customerAssessmentSchema = new mongoose.Schema({
     user_id: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
+        ref: "user",
     },
+    /*customer_name: {
+        type: String,
+    },
+    customer_phone: {
+        type: String,
+    },
+    customer_email: {
+        type: String
+    },*/
     shared_link: {
         type: String,
     },
     insurance_admin_id: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
+        ref: "user",
     },
     policy_number: {
         type: String,

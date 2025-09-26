@@ -10,8 +10,6 @@ const insuranceAdminvalidate = require("../../../validator/insuranceAdminvalidat
 const { validate } = require("../../../helpers/custom.validation");
 const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessmentsByStatus, submitReview, updatePreferredLanguage, updatePermissions, acceptTerms, getTermsAndConditions, createVinInstruction, getVinInstructions, updatePendingAssessmentAction, updateAssessmentStatus, resendAssessmentLink, flagForReview } = require("../../../controllers/v1/insurance_admin/customer_assessment");
 
-//router.post('/login',insuranceAdminAuthController.insuranceAdminLogin);
-//router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
 router.post('/resetPassword', insuranceAdminAuthController.resetPassword)
