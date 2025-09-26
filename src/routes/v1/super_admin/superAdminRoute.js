@@ -1,5 +1,4 @@
 const express = require("express");
-const { addTenant, updateTenant, getTenantList, getTenantDetails, deleteTenant, updateTenantStatus } = require("../../../controllers/v1/super_admin/teanentManagementController");
 const { uploadLogo } = require("../../../utils/fileUpload");
 const { validate } = require("../../../helpers/custom.validation");
 const { addTenantSchema } = require("../../../validator/superAdminValidate");
@@ -30,20 +29,6 @@ router.get('/getDashboardTenantList', verifySuperAdminToken,
     validate(superAdminDashboardValidation.dashboardTanentList), 
      dashboardController.getDashboardTanentList);
      
-/*********************************** */
-router.post(
-    "/create-tenant",
-    uploadLogo.single("upload_logo"),
-    validate({ body: addTenantSchema }), verifySuperAdminToken,
-    addTenant
-);
-router.put('/:id', uploadLogo.single('upload_logo'), verifySuperAdminToken, updateTenant);
-router.get('/teanent-details/:id', verifySuperAdminToken, getTenantDetails);
-router.get('/teanent-list', verifySuperAdminToken, getTenantList);
-router.put('/teanent-status/:id', verifySuperAdminToken, updateTenantStatus);
-router.delete('/teanent-deleted/:id', verifySuperAdminToken, deleteTenant);
-
-
 //-----------------------------------tenant_management_new----------------------//
 
 router.post("/tenants-add", uploadLogo.single("upload_logo"), createTenant);
