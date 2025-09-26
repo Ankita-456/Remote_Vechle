@@ -7,10 +7,100 @@ const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const userDao = require("../../../dao/v1/user/userDao");
 const insuranceDao = require("../../../dao/v1/insurance_admin/insuranceAdminDetailsDao");
+const { sendMail } = require("../../../utils/mail");
 
 //-------------------create_tenants-------------------------------//
 
 exports.createTenant = async (req, res) => {
+    try {
+        const {
+            companyName,
+            companyAdminEmail,
+            phoneNumber,
+            defaultLanguages,
+            maxAgentLimit,
+            enableBranding,
+            footer,
+            primaryColor,
+            secondaryColor,
+            textAlignment,
+            role_id,
+            customer_id,
+            created_by
+        } = req.body;
+
+        // Check if email exists
+        const existingUser = await userDao.findByEmail(companyAdminEmail);
+        if (existingUser) {
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.EMAIL_ALREADY_EXISTS);
+        }
+
+        // Generate random password
+        const randomPassword = crypto.randomBytes(6).toString("hex"); // e.g. "a1b2c3d4e5f6"
+        const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+        // Get uploaded logo
+        const uploadedLogo = req.file
+            ? `${req.protocol}://${req.get("host")}/uploads/logoUpload/${req.file.filename}`
+            : null;
+
+        // Create user with hashed password
+        const savedUser = await userDao.createUser({
+            role_id,
+            name: companyName,
+            email: companyAdminEmail,
+            phone_number: phoneNumber,
+            Customer_id: customer_id,
+            created_by,
+            password: hashedPassword,
+            status: CONST_KEY.STATUS.ACTIVE
+        });
+
+        // Create insurance admin detail
+        const newInsuranceAdminDetail = await insuranceDao.createInsuranceAdminDetail({
+            user_id: savedUser._id,
+            language: defaultLanguages,
+            agent_limit: maxAgentLimit,
+            branding: enableBranding,
+            footer,
+            logo: uploadedLogo,
+            primary_color: primaryColor,
+            secondary_color: secondaryColor,
+            text_allignment: textAlignment,
+            status: CONST_KEY.STATUS.ACTIVE,
+            updated_by: created_by
+        });
+
+        // Send email to tenant with login details
+        const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`; // URL for Insurance Admin login
+        const emailText = `
+            Hello ${companyName},
+
+            Your Insurance Admin account has been created successfully.
+
+            Login URL: ${loginUrl}
+            Email: ${companyAdminEmail}
+            Password: ${randomPassword}
+
+            Please login and change your password immediately.
+        `;
+
+        sendMail(companyAdminEmail, "Your Insurance Admin Account Created", emailText)
+            .catch(err => console.error("Error sending tenant email:", err));
+
+        // Merge data for response
+        const tenant = {
+            ...savedUser._doc,
+            insurance_detail: { ...newInsuranceAdminDetail._doc },
+        };
+        return successResponse(req, res, tenant, httpStatus.OK, success_messages.TEANENT_CREATED);
+    } catch (error) {
+        console.error("Error creating tenant:", error);
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_CREATE_FAILED);
+    }
+};
+
+/*exports.createTenant = async (req, res) => {
     try {
         const {
             companyName,
@@ -81,8 +171,7 @@ exports.createTenant = async (req, res) => {
         console.error("Error creating tenant:", error);
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_CREATE_FAILED);
     }
-};
-
+};*/
 
 //-------------------update_tenants-------------------------------//
 
@@ -226,6 +315,49 @@ exports.getTenantById = async (req, res) => {
     } catch (error) {
         console.error("Error fetching tenant by ID:", error);
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_DETAIL_FAILED);
+    }
+};
+
+//-----------------------update_tenats-------------------------------//
+
+exports.tenantStatusUpdate = async (req, res) => {
+    try {
+        const { tenantId } = req.params;
+        console.log("tenantId",tenantId)
+        const { status } = req.body;
+
+        // Validate input
+        if (!tenantId) {
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.TENANT_ID_REQUIRED);
+        }
+        if (status === undefined || status === null) {
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.STATUS_REQUIRED);
+        }
+
+        // Only allow ACTIVE or SUSPENDED
+        const allowedStatuses = [CONST_KEY.STATUS.ACTIVE, CONST_KEY.STATUS.SUSPENDED];
+        if (!allowedStatuses.includes(status)) {
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_STATUS);
+        }
+
+        // Update tenant status via DAO
+        const updatedTenant = await userDao.updateTenantStatus(tenantId, status, req.user?._id);
+
+        if (!updatedTenant) {
+            return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.TENANT_NOT_FOUND);
+        }
+
+        return successResponse(
+            req,
+            res,
+            updatedTenant,
+            httpStatus.OK,
+            success_messages.TENANT_STATUS_UPDATED
+        );
+
+    } catch (error) {
+        console.error("Error updating tenant status:", error);
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_UPDATE_FAILED);
     }
 };
 

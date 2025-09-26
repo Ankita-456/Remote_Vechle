@@ -7,7 +7,7 @@ const { registerSuperAdmin, loginSuperAdmin, changePasswordSuperAdmin,
      forgotPasswordSuperAdmin, resetPasswordSuperAdmin,logout,getSuperAdminProfile } = 
      require("../../../controllers/v1/super_admin/authController");
 const superAdminAuthValidation = require("../../../validator/superAdminAuthValidation");
-const { createTenant, updateTenants, getTenants, getTenantById, deleteTenants } = require("../../../controllers/v1/super_admin/tenantMnagementController");
+const { createTenant, updateTenants, getTenants, getTenantById, deleteTenants, tenantStatusUpdate } = require("../../../controllers/v1/super_admin/tenantMnagementController");
 const { verifySuperAdminToken } = require("../../../middleware/auth.middleware");
 const dashboardController = require("../../../controllers/v1/super_admin/dashboardController");
 const superAdminDashboardValidation = require("../../../validator/superAdminDashboardValidation");
@@ -50,6 +50,7 @@ router.post("/tenants-add", uploadLogo.single("upload_logo"), createTenant);
 router.put("/update-tenants/:tenantId", uploadLogo.single("upload_logo"), updateTenants);
 router.get("/tenant-list", getTenants);
 router.get("/tenant-detail/:tenantId", getTenantById);
+router.put("/update-status/:tenantId", tenantStatusUpdate);
 router.delete("/tenant-delete/:tenantId", deleteTenants);
 
 

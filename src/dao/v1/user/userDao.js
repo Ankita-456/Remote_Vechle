@@ -115,3 +115,10 @@ exports.update = async (userId, data) => {
         throw error;
     }
 };
+exports.updateTenantStatus = async (id, status, updatedBy) => {
+    return await User.findByIdAndUpdate(
+        id,
+        { status, updated_by: updatedBy },
+        { new: true }
+    );
+};
