@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const CONST_KEY = require("../utils/constantKey");
 
 const customerAssessmentSchema = new mongoose.Schema({
     user_id: {
@@ -29,10 +30,14 @@ const customerAssessmentSchema = new mongoose.Schema({
         enum: ["English", "Greek", "Russian", "Hebrew"],
         default: "English"
     },
-    assessment_status: {
-        type: String,
-        enum: ["Pending", "Completed", "Expired", "Flagged for Review"],
-        default: "Pending"
+    // assessment_status: {
+    //     type: String,
+    //     enum: ["Pending", "Completed", "Expired", "Flagged for Review"],
+    //     default: "Pending"
+    // },
+    status: {
+        type: Number,
+        default: CONST_KEY.STATUS.ACTIVE
     },
     review: {
         type: String,

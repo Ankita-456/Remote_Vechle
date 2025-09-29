@@ -49,6 +49,7 @@ module.exports = {
   //LOGIN_SUCCESS : "Login Successfully!",
   DASHBOARD_ASSESSMENT_SUCCESS : "Dashboard assessment featch successfully!",
   LOGOUT_SUCCESSFULLY : "Logout Successfully!",
-  PROFILE_GET_SUCCESSFULLY : "Profile get successfully"
+  PROFILE_GET_SUCCESSFULLY : "Profile get successfully",
+  UPDATED_ACTION:"Updated action successfully!"
 };
 
