@@ -10,63 +10,9 @@ const userDao = require("../../../dao/v1/user/userDao");
 const { STATUS } = require('../../../utils/constantKey');
 const CONST_KEY = require('../../../utils/constantKey');
 const { console } = require('inspector');
+const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_assessment_details");
 
 // Create assessment & send SMS link
-
-// exports.sendAssessmentLink = async (req, res) => {
-//   try {
-//     const { name, phone_number, email, policy_number, preferred_language } = req.body;
-//     const adminId = req.insurance_admin?._id || null;
-
-//     const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-
-//     // Check if user exists by email OR phone OR name
-//     let existingUser = await userDao.findByDetails(name, email, phone_number);
-
-//     if (!existingUser) {
-//       const userRole = await userDao.findRoleByName("User");
-//       if (!userRole) {
-//         return errorResponse(req, res, 400, error_messages.ROLE_NOT_FOUND);
-//       }
-
-//       existingUser = await userDao.create({
-//         name,
-//         email,
-//         phone_number,
-//         role_id: userRole._id,
-//       });
-//       console.log(`New user created: ${existingUser._id}`);
-//     } else {
-//       console.log(`Existing user found: ${existingUser._id}`);
-//     }
-
-//     // Create new assessment
-//     let newAssessment = await customerAssessmentDao.create({
-//       user_id: existingUser._id,
-//       insurance_admin_id: adminId,
-//       policy_number,
-//       preferred_language,
-//       status: "Pending",
-//       expiresAt: assessmentExpiry,
-//     });
-
-//     const sharedLink = `${process.env.ASSESSMENT_BASE_URL}/${newAssessment._id}`;
-//     newAssessment = await customerAssessmentDao.updateAssessment(newAssessment._id, { shared_link: sharedLink });
-
-//     // Send SMS
-//     const smsMessage = `Hello ${name}, please complete your vehicle assessment here: ${sharedLink}`;
-//     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
-
-//     await axios.get(smsUrl);
-
-//     return successResponse(req, res, newAssessment, 200, success_messages.ASSESSMENT_CREATED);
-
-//   } catch (error) {
-//     console.error("Error in sendAssessmentLink:", error.message);
-//     return errorResponse(req, res, 500, error_messages.ASSESSMENT_LINK_FAILED, error);
-//   }
-// };
-
 exports.sendAssessmentLink = async (req, res) => {
   try {
     const { name, status, phone_number, email, policy_number, preferred_language, license_plate } = req.body;
@@ -237,6 +183,7 @@ exports.getAllAssessments = async (req, res) => {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
 
+    // Enrich each assessment with user info (without changing assessment_status)
     const enrichedAssessments = await Promise.all(
       assessments.map(async (assessment) => {
         let user = null;
@@ -273,6 +220,8 @@ exports.getAllAssessments = async (req, res) => {
     );
   }
 };
+
+
 
 // Get assessment by ID
 
@@ -447,54 +396,114 @@ exports.updateAssessmentStatus = async (req, res) => {
 //Get- assessment-status
 // exports.getAssessmentsByStatus = async (req, res) => {
 //   try {
-//     const { assessment_status } = req.body;
+//     const { page = 1, limit = 10, searchQuery = "", status } = req.query;
+//     console.log("------------------------------")
+//     // Default ACTIVE (1)
+//     let statusFilter = STATUS.ACTIVE;
 
-//     const assessments = await customerAssessmentDao.getByStatusDirect(assessment_status);
-
-//     if (!assessments || assessments.length === 0) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+//     // If status passed → convert to number & validate with config
+//     if (status !== undefined) {
+//       const numericStatus = Number(status);
+//       const allowedStatuses = Object.values(STATUS);
+//       console.log("---------------------", allowedStatuses)
+//       if (allowedStatuses.includes(numericStatus)) {
+//         statusFilter = numericStatus;
+//       }
 //     }
 
-//     return successResponse(req, res, assessments, 200, success_messages.ASSESSMENT_STATUS_FETCH);
+//     const assessments = await customerAssessmentDao.getByStatusDirect(
+//       statusFilter,
+//       page,
+//       limit,
+//       searchQuery
+//     );
 
+//     if (!assessments || assessments.data.length === 0) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, "not found");
+//     }
+
+//     return successResponse(
+//       req,
+//       res,
+//       assessments,
+//       httpStatus.OK,
+//       success_messages.ASSESSMENT_STATUS_FETCH
+//     );
 //   } catch (error) {
-//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
+//     console.error("Error fetching assessments:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.ASSESSMENT_FETCH_FAILED
+//     );
 //   }
 // };
-
 
 exports.getAssessmentsByStatus = async (req, res) => {
   try {
     const { page = 1, limit = 10, searchQuery = "", status } = req.query;
-    console.log("------------------------------")
+
     // Default ACTIVE (1)
     let statusFilter = STATUS.ACTIVE;
 
-    // If status passed → convert to number & validate with config
     if (status !== undefined) {
       const numericStatus = Number(status);
       const allowedStatuses = Object.values(STATUS);
-      console.log("---------------------", allowedStatuses)
       if (allowedStatuses.includes(numericStatus)) {
         statusFilter = numericStatus;
       }
     }
 
-    const assessments = await customerAssessmentDao.getByStatusDirect(
+    const { data: assessments, pagination } = await customerAssessmentDao.getByStatusDirect(
       statusFilter,
       page,
       limit,
       searchQuery
     );
 
-    if (!assessments || assessments.data.length === 0) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, "not found");
+    if (!assessments || assessments.length === 0) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
+    const enrichedAssessments = await Promise.all(
+      assessments.map(async (assessment) => {
+        let user = null;
+        let details = null;
+
+        try {
+          user = await userDao.getById(assessment.user_id);
+        } catch (e) {
+          console.error("Error fetching user for assessment:", assessment._id, e);
+        }
+
+        try {
+          // Fetch CustomerAssessmentDetails using customer_assessment_id
+          details = await customerAssessmentDetailsDao.findOne({
+            customer_assessment_id: assessment._id
+          }).select("vin_number vin_image decoded");
+        } catch (e) {
+          console.error("Error fetching assessment details:", assessment._id, e);
+        }
+
+        return {
+          ...assessment.toObject(),
+          vin_number: details ? details.vin_number : null,
+          user: user
+            ? {
+              name: user.name,
+              email: user.email,
+              status: user.status,
+              phone_number: user.phone_number,
+            }
+            : null,
+        };
+      })
+    );
 
     return successResponse(
       req,
       res,
-      assessments,
+      { assessments: enrichedAssessments, pagination },
       httpStatus.OK,
       success_messages.ASSESSMENT_STATUS_FETCH
     );
