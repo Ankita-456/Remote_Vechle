@@ -4,7 +4,10 @@ const {
     vinImageUpload,
     signatureImageUpload,
 } = require("../../../utils/fileUpload");
-const { uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage } = require("../../../controllers/v1/user/customer_assessment_details");
+const {
+    instructionVin
+} = require("../../../utils/fileUpload");
+const { acceptTerms, uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage, updatePreferredLanguage, createVinInstruction, getVinInstructions, getTermsAndConditions, updatePermissions } = require("../../../controllers/v1/user/customer_assessment_details");
 
 //-------------------------------------- Customer-Assessment details----------------------------//
 
@@ -25,4 +28,11 @@ router.post(
     uploadAllVehicleImages
 );
 router.post("/signature/:assessmentId", signatureImageUpload.single('signature_image'), submitSignatureImage);
+router.put("/update-language/:assessmentId", updatePreferredLanguage);
+router.put("/terms-condition/:assessmentId", acceptTerms);
+router.get("/fetch-terms", getTermsAndConditions);
+router.post('/vin-instruction', instructionVin.array('images', 5), createVinInstruction);
+router.get("/vin-instruction", getVinInstructions);
+router.post("/update-permission/:assessmentId", updatePermissions);
+
 module.exports = router;

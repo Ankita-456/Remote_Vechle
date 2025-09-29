@@ -3,9 +3,9 @@ const router = express.Router();
 const { verifyInsuranceAdminToken } = require("../../../middleware/auth.middleware");
 const insuranceAdminAuthController = require("../../../controllers/v1/insurance_admin/insuranceAdminAuthController");
 const subAdminController = require("../../../controllers/v1/insurance_admin/subAdminController");
-const {
-    instructionVin
-} = require("../../../utils/fileUpload");
+// const {
+//     instructionVin
+// } = require("../../../utils/fileUpload");
 const insuranceAdminvalidate = require("../../../validator/insuranceAdminvalidate");
 const { validate } = require("../../../helpers/custom.validation");
 const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessmentsByStatus,
@@ -43,12 +43,11 @@ router.get("/fetch-list", getAllAssessments);
 router.get("/assessment_details/:id", getAssessmentById);
 router.get("/assessment_status", getAssessmentsByStatus);
 router.post("/review-submit/:assessmentId", submitReview);
-router.post("/update-language/:assessmentId", updatePreferredLanguage);
-router.post("/update-permission/:assessmentId", updatePermissions);
-router.post("/terms-condition/:assessmentId", acceptTerms);
-router.get("/fetch-terms", getTermsAndConditions);
-router.post('/vin-instruction', instructionVin.array('images', 5), createVinInstruction);
-router.get("/vin-instruction", getVinInstructions);
+// router.post("/update-permission/:assessmentId", updatePermissions);
+// router.post("/terms-condition/:assessmentId", acceptTerms);
+// router.get("/fetch-terms", getTermsAndConditions);
+// router.post('/vin-instruction', instructionVin.array('images', 5), createVinInstruction);
+// router.get("/vin-instruction", getVinInstructions);
 router.put("/status/:assessmentId", updateAssessmentStatus);
 router.put("/flag/:assessmentId", flagForReview);
 router.put("/action/:assessmentId", updateAssessmentActionOnly);
