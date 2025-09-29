@@ -198,6 +198,38 @@ const findById = async (id) => {
 };
 
 
+/**
+ * Updates only the 'action' field of a customer assessment.
+ * If action is "Resend", increments resend_count.
+ * @param {String} id - Assessment ID
+ * @param {String} action - Action value ("Accept", "Reject", "Resend")
+ * @returns {Object|null} Updated assessment or null if invalid action
+ */
+const updateAssessmentActionOnly = async (id, action) => {
+  try {
+    const allowedActions = ["Accept", "Reject", "Resend"];
+    if (!allowedActions.includes(action)) return null;
+
+    let updateData = { action };
+
+    if (action === "Resend") {
+      updateData.$inc = { resend_count: 1 };
+    }
+
+    const updatedAssessment = await CustomerAssessment.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true }
+    );
+
+    return updatedAssessment;
+  } catch (error) {
+    console.error("DAO Error - updateAssessmentActionOnly:", error);
+    throw error;
+  }
+};
+
+
 module.exports = {
   create,
   getById,
@@ -215,5 +247,6 @@ module.exports = {
   findByAction,
   updateFlag,
   updateStatus,
-  findById
+  findById,
+  updateAssessmentActionOnly
 };
