@@ -1,82 +1,29 @@
 const Joi = require("joi");
+const CONST_KEY = require('../utils/constantKey');
 
-const addTenantSchema = Joi.object({
-    companyName: Joi.string()
-        .min(2)
-        .max(100)
-        .required()
-        .messages({
-            "string.base": "Company name must be a text",
-            "string.empty": "Company name is required",
-            "string.min": "Company name must be at least 2 characters",
-            "string.max": "Company name must not exceed 100 characters",
-            "any.required": "Company name is required",
-        }),
-
-    companyAdminEmail: Joi.string()
-        .email()
-        .required()
-        .messages({
-            "string.base": "Admin email must be a valid string",
-            "string.empty": "Admin email is required",
-            "string.email": "Admin email must be a valid email address",
-            "any.required": "Admin email is required",
-        }),
-
+const addTenantSchema = {
+  body: Joi.object({
+    companyName: Joi.string().required(),
+    companyAdminEmail: Joi.string().required(),
     phoneNumber: Joi.string()
-        .pattern(/^\+?[0-9]{10,15}$/)
-        .required()
-        .messages({
-            "string.pattern.base":
-                "Phone number must be 10 to 15 digits and may start with +",
-            "string.empty": "Phone number is required",
-            "any.required": "Phone number is required",
-        }),
-
-
-    enableBranding: Joi.boolean()
-        .default(false)
-        .messages({
-            "boolean.base": "Enable branding must be true or false",
-        }),
-
-    footer: Joi.string().allow("").messages({
-        "string.base": "Footer must be a text",
-    }),
-
-    primaryColor: Joi.string()
-        .pattern(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-        .allow(null, "")
-        .messages({
-            "string.pattern.base":
-                "Primary color must be a valid HEX code (e.g., #1E90FF)",
-        }),
-
-    secondaryColor: Joi.string()
-        .pattern(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-        .allow(null, "")
-        .messages({
-            "string.pattern.base":
-                "Secondary color must be a valid HEX code (e.g., #FFA500)",
-        }),
-
-    status: Joi.string()
-        .valid("Active", "Suspend")
-        .default("Active")
-        .messages({
-            "any.only": "Status must be either Active or Inactive",
-        }),
-
-    textAlignment: Joi.string()
-        .valid("Left", "Right", "Center")
-        .default("Left")
-        .messages({
-            "any.only": "Text alignment must be Left, Right, or Center",
-        }),
-    defaultLanguages: Joi.string().optional(),
-    maxAgentLimit: Joi.number().optional(),
-    assessment_volume: Joi.number().optional(),
-});
+      .pattern(/^\+?[0-9]{10,15}$/)
+      .required()
+      .messages({
+        "string.pattern.base": "Phone number must be 10 to 15 digits and may start with +",
+        "string.empty": "Phone number is required",
+        "any.required": "Phone number is required",
+      }),
+    enableBranding: Joi.boolean().required(),
+    footer: Joi.string().allow("").optional(),
+    primaryColor: Joi.string().allow("").optional(),
+    secondaryColor: Joi.string().allow("").optional(),
+    textAlignment: Joi.string().allow("").optional(),
+    defaultLanguages: Joi.string().required().valid(CONST_KEY.TENANT_LANGUAGE.ENGLISH,
+        CONST_KEY.TENANT_LANGUAGE.RUSSIAN,CONST_KEY.TENANT_LANGUAGE.GREEK,CONST_KEY.TENANT_LANGUAGE.HIBRU),
+    maxAgentLimit: Joi.number().min(0).optional(),
+    assessment_volume: Joi.number().min(0).optional()
+  }),
+};
 
 module.exports = {
     addTenantSchema,

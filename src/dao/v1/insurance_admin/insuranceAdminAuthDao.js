@@ -1,4 +1,6 @@
 const User = require('../../../models/user');
+const Role = require('../../../models/role');
+const CONST_KEY = require('../../../utils/constantKey');
 
 module.exports.createInsuranceAdmin = async (data) => {
     try {
@@ -11,7 +13,19 @@ module.exports.createInsuranceAdmin = async (data) => {
 
 module.exports.findInsuranceAdminDetail = async (query) => {
     try {
-        return User.findOne(query).populate("role_id")
+        const excludedRoles = await Role.find({
+            role: { $in: [CONST_KEY.ROLE.SUPER_ADMIN, CONST_KEY.ROLE.USER] }
+        }).select("_id");
+
+        const excludedRoleIds = excludedRoles.map(r => r._id);
+        
+        return await User.findOne({
+            ...query,
+            role_id: { $nin: excludedRoleIds } // Exclude SUPER_ADMIN and USER roles
+        }).populate({
+            path: "role_id",
+            select: "_id role editable status"
+        });
     }
     catch (error) {
         console.error("Error find insurance admin:", error);
@@ -24,15 +38,6 @@ module.exports.updateInsuranceAdmin = async (where, updateData) => {
         return await User.updateOne(where, { $set: updateData });
     } catch (error) {
         console.error("Error update insurance admin:", error);
-        throw error;
-    }
-};
-
-exports.findInsuranceAdminDetail = async (filter) => {
-    try {
-        return User.findOne(filter);
-    } catch (error) {
-        console.error("Error find insurance admin:", error);
         throw error;
     }
 };

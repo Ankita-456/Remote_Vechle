@@ -35,6 +35,12 @@ const CONST_KEY = {
         MONTH: 'month',
         YEAR: 'year',
         CUSTOM : 'custom'
+    },
+    TENANT_LANGUAGE : {
+        ENGLISH : "en",
+        RUSSIAN : "ru",
+        GREEK : "gr",
+        HIBRU : "hb"
     }
 }
 

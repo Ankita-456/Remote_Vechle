@@ -16,6 +16,25 @@ module.exports = {
       Best regards,  
       Remote Vehicle Team
     `
-  })
+  }),
   
+    addTenant: (companyName,loginUrl,companyAdminEmail,randomPassword) => ({
+    emailSubject: "Remote Vehicle :Insurance Admin Account Created Request",
+    emailBody: `
+      Dear ${companyName},
+
+      Your Insurance Admin account has been created successfully.
+
+            Login URL: ${loginUrl}
+            Email: ${companyAdminEmail}
+            Password: ${randomPassword}
+
+      If you did not initiate this request, please disregard this email. 
+      or Please login and change your password immediately.
+
+      Best regards,  
+      Remote Vehicle Team
+    `
+  })
+
 };
