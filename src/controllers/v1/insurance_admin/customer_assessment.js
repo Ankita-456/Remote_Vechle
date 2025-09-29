@@ -6,7 +6,9 @@ const crypto = require("crypto");
 const axios = require("axios");
 const success_messages = require('../../../helpers/success_messages');
 const error_messages = require('../../../helpers/error_messages');
-const userDao = require("../../../dao/v1/user/userDao")
+const userDao = require("../../../dao/v1/user/userDao");
+const { STATUS } = require('../../../utils/constantKey');
+const CONST_KEY = require('../../../utils/constantKey');
 
 // Create assessment & send SMS link
 
@@ -100,7 +102,7 @@ exports.sendAssessmentLink = async (req, res) => {
       policy_number,
       preferred_language,
       license_plate,
-      assessment_status: "Pending",
+      status: CONST_KEY.STATUS.ACTIVE,
       expiresAt: assessmentExpiry,
     });
     // genrate link
@@ -118,7 +120,6 @@ exports.sendAssessmentLink = async (req, res) => {
     return errorResponse(req, res, 500, error_messages.ASSESSMENT_LINK_FAILED, error);
   }
 };
-
 
 // resend - assessment link
 exports.resendAssessmentLink = async (req, res) => {
@@ -300,7 +301,7 @@ exports.getAssessmentById = async (req, res) => {
     }
 
     // Fetch user details
-    let user = await userDao.getById(assessment.user_id); 
+    let user = await userDao.getById(assessment.user_id);
     if (!user) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
@@ -327,7 +328,7 @@ exports.getAssessmentById = async (req, res) => {
       req,
       res,
       {
-        ...assessment.toObject(), 
+        ...assessment.toObject(),
         user: {
           name: user.name,
           email: user.email,
@@ -349,80 +350,72 @@ exports.getAssessmentById = async (req, res) => {
   }
 }
 
-// exports.getAssessmentById = async (req, res) => {
+// Update- updateAssessmentStatus
+// exports.updateAssessmentStatus = async (req, res) => {
 //   try {
-//     const { id } = req.params;
+//     const { assessmentId } = req.params;
+//     const { assessment_status } = req.body;
 
-//     // Fetch the assessment
-//     let assessment = await customerAssessmentDao.getById(id);
-//     if (!assessment) {
-//       return errorResponse(
-//         req,
-//         res,
-//         httpStatus.NOT_FOUND,
-//         error_messages.ASSESSMENT_NOT_FOUND
-//       );
+//     if (!assessment_status) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_STATUS_REQUIRED);
+//     }
+//     const updatedAssessment = await customerAssessmentDao.updateById(assessmentId, { assessment_status });
+//     if (!updatedAssessment) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
 //     }
 
-//     // Update assessment_status dynamically
-//     if (assessment.review && assessment.review.trim() !== "") {
-//       assessment.assessment_status = "Completed";
-//     } else {
-//       assessment.assessment_status = "Pending";
-//     }
-
-//     // Shared link expiry check
-//     if (assessment.shared_link && assessment.expiresAt) {
-//       const now = new Date();
-//       const expiresAt = new Date(assessment.expiresAt);
-
-//       if (now.getTime() > expiresAt.getTime()) {
-//         assessment.assessment_status = "Expired";
-//       }
-//     }
-
-//     console.log("Link created at:", assessment.createdAt);
-//     console.log("Link expires at:", assessment.expiresAt);
-
-//     return successResponse(
-//       req,
-//       res,
-//       assessment,
-//       httpStatus.OK,
-//       success_messages.ASSESSMENT_DETAIL
-//     );
+//     return successResponse(req, res, updatedAssessment, 200, successMessages.ASSESSMENT_STATUS_UPDATED);
 //   } catch (error) {
-//     console.error("Error - getAssessmentById:", error);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       error_messages.ASSESSMENT_FETCH_FAILED,
-//       error
-//     );
+//     console.error("Error updating assessment status:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FAILED);
 //   }
 // };
 
-// Update- updateAssessmentStatus
+
 exports.updateAssessmentStatus = async (req, res) => {
   try {
-    const { assessmentId } = req.params;
-    const { assessment_status } = req.body;
+    const { assessmentId } = req.params; 
+    const { status } = req.body; 
 
-    if (!assessment_status) {
+    // Validate input
+    if (!assessmentId || status === undefined) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_STATUS_REQUIRED);
     }
-    const updatedAssessment = await customerAssessmentDao.updateById(assessmentId, { assessment_status });
+
+    const numericStatus = Number(status);
+    const allowedStatuses = Object.values(STATUS);
+
+    if (!allowedStatuses.includes(numericStatus)) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_STATUS_VALUE);
+    }
+
+    const updatedAssessment = await customerAssessmentDao.updateStatus(
+      assessmentId,
+      numericStatus
+    );
+
     if (!updatedAssessment) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
 
-    return successResponse(req, res, updatedAssessment, 200, successMessages.ASSESSMENT_STATUS_UPDATED);
+    return successResponse(
+      req,
+      res,
+      updatedAssessment,
+      httpStatus.OK,
+      success_messages.ASSESSMENT_STATUS_UPDATED
+    );
   } catch (error) {
     console.error("Error updating assessment status:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FAILED);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.ASSESSMENT_FAILED
+    );
   }
 };
+
 
 //Get- assessment-status
 // exports.getAssessmentsByStatus = async (req, res) => {
@@ -442,29 +435,44 @@ exports.updateAssessmentStatus = async (req, res) => {
 //   }
 // };
 
+
 exports.getAssessmentsByStatus = async (req, res) => {
   try {
-    const { assessment_status, page = 1, limit = 10, searchQuery = "" } = req.query;
+    const { page = 1, limit = 10, searchQuery = "", status } = req.query;
+    console.log("------------------------------")
+    // Default ACTIVE (1)
+    let statusFilter = STATUS.ACTIVE;
+
+    // If status passed → convert to number & validate with config
+    if (status !== undefined) {
+      const numericStatus = Number(status);
+      const allowedStatuses = Object.values(STATUS);
+      console.log("---------------------", allowedStatuses)
+      if (allowedStatuses.includes(numericStatus)) {
+        statusFilter = numericStatus;
+      }
+    }
 
     const assessments = await customerAssessmentDao.getByStatusDirect(
-      assessment_status,
+      statusFilter,
       page,
       limit,
       searchQuery
     );
 
     if (!assessments || assessments.data.length === 0) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+      return errorResponse(req, res, httpStatus.NOT_FOUND, "not found");
     }
 
     return successResponse(
       req,
       res,
       assessments,
-      200,
+      httpStatus.OK,
       success_messages.ASSESSMENT_STATUS_FETCH
     );
   } catch (error) {
+    console.error("Error fetching assessments:", error);
     return errorResponse(
       req,
       res,
@@ -473,6 +481,60 @@ exports.getAssessmentsByStatus = async (req, res) => {
     );
   }
 };
+
+exports.updateAssessmentAction = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    const { action } = req.body; // Accept / Reject
+
+    if (!assessmentId || !action) {
+      return errorResponse(req, res, 400, );
+    }
+
+    if (!["Accept", "Reject"].includes(action)) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_STATUS_REQUIRED);
+    }
+
+    // Find assessment first
+    const assessment = await customerAssessmentDao.findById(assessmentId);
+
+    if (!assessment) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+    }
+
+    // Check current status (Pending only allowed)
+    if (assessment.status !== STATUS.PENDING) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.STATUS_PENDING_ALLOWED);
+    }
+
+    // Map action → new status
+    let newStatus =
+      action === "Accept" ? STATUS.ACCEPTED : STATUS.REJECTED;
+
+    // Update status
+    const updatedAssessment = await customerAssessmentDao.updateStatus(
+      assessmentId,
+      newStatus
+    );
+
+    return successResponse(
+      req,
+      res,
+      updatedAssessment,
+      200,
+      success_messages.UPDATED_ACTION
+    );
+  } catch (error) {
+    console.error("Error in updateAssessmentAction:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.ASSESSMENT_FAILED
+    );
+  }
+};
+
 
 exports.getAssessmentsByAction = async (req, res) => {
   try {

@@ -4,6 +4,9 @@ const CONST_KEY = {
         ACTIVE: 1,
         DELETED: 2,
         SUSPENDED: 3,
+        PENDING: 4,
+        COMPLETED: 5,
+        EXPIRED: 6
     },
     ROLE: {
         SUPER_ADMIN: 'Super_Admin',
@@ -17,30 +20,30 @@ const CONST_KEY = {
         SUBADMIN_MANAGEMENT: 'Sub-Admin Management',
         HELP_SUPPORT: 'Help And Support'
     },
-    PRIVILEGE_TYPE : {
-        ADD : 'Add',
-        EDIT : 'Edit',
-        VIEW : 'View',
-        DELETE : 'Delete'
+    PRIVILEGE_TYPE: {
+        ADD: 'Add',
+        EDIT: 'Edit',
+        VIEW: 'View',
+        DELETE: 'Delete'
     },
-    ASSESSMENT_STATUS : {
+    ASSESSMENT_STATUS: {
         PENDING: 'Pending',
         COMPLETED: 'Completed',
         EXPIRED: 'Expired',
         FLAGGED_REVIEW: 'Flagged',
     },
-    ASSESSMENT_FILTER_SUPERADMIN : {
+    ASSESSMENT_FILTER_SUPERADMIN: {
         TODAY: 'today',
         WEEK: 'week',
         MONTH: 'month',
         YEAR: 'year',
-        CUSTOM : 'custom'
+        CUSTOM: 'custom'
     },
-    TENANT_LANGUAGE : {
-        ENGLISH : "en",
-        RUSSIAN : "ru",
-        GREEK : "gr",
-        HIBRU : "hb"
+    TENANT_LANGUAGE: {
+        ENGLISH: "en",
+        RUSSIAN: "ru",
+        GREEK: "gr",
+        HIBRU: "hb"
     }
 }
 

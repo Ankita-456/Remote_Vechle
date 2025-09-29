@@ -95,5 +95,7 @@ module.exports = {
   USER_CREATION_FAILED: "Failed to create user",
   VIN_IMAGE_REQUIRED: "VIN image file or URL is required",
   FLAGGED_FOR_REVIEW_FAILED: "Flagged for review failed",
-  VALID_ACTION_REQUIRED: "Valid action required accept/reject"
+  VALID_ACTION_REQUIRED: "Valid action required accept/reject",
+  INVALID_STATUS_VALUE:"Invalid status value",
+  STATUS_PENDING_ALLOWED: "Action allowed only when status is Pending"
 }
