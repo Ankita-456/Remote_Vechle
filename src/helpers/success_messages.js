@@ -51,5 +51,8 @@ module.exports = {
   LOGOUT_SUCCESSFULLY : "Logout Successfully!",
   PROFILE_GET_SUCCESSFULLY : "Profile get successfully",
   UPDATED_ACTION:"Updated action successfully!",
+  LANGUAGE_ADDED_CUSTOMMER_DETAILS:"CustomerAssessmentDetails created with language",
+ RECORD_ADDED: "VIN instruction created and details record added"
+    
 };
 

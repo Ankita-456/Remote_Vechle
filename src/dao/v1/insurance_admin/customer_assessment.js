@@ -165,7 +165,7 @@ const updateFlag = async (id, description) => {
         assessment_status: 'Flagged for Review',
         description: description
       },
-      { new: true } // updated document return kare
+      { new: true } 
     );
   } catch (error) {
     console.error("DAO Error - updateFlag:", error);

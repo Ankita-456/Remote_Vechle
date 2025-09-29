@@ -115,18 +115,16 @@ module.exports = {
     }
   },
 
-updateByAssessmentId: async (assessmentId, updateData) => {
+  updateByAssessmentId: async (assessmentId, updateData) => {
     try {
       // Ensure assessmentId is an ObjectId
       const objId = new mongoose.Types.ObjectId(assessmentId);
-console.log("==================",objId)
-    const updatedRecord = await CustomerAssessmentDetails.findOneAndUpdate(
-  { customer_assessment_id: assessmentId }, // pass string directly
-  { $set: updateData },
-  { new: true }
-);
-console.log("-----------------------",updatedRecord)
-
+      console.log("==================", objId)
+      const updatedRecord = await CustomerAssessmentDetails.findOneAndUpdate(
+        { customer_assessment_id: assessmentId },
+        { $set: updateData },
+        { new: true }
+      );
       return updatedRecord;
     } catch (error) {
       console.error("Error in CustomerAssessmentDetails.updateByAssessmentId:", error);
@@ -134,7 +132,7 @@ console.log("-----------------------",updatedRecord)
     }
   },
 
-    // Get details by assessment ID
+  // Get details by assessment ID
   getByAssessmentId: async (assessmentId) => {
     try {
       return await CustomerAssessmentDetails.findOne({

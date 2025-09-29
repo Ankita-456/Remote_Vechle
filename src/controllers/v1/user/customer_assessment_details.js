@@ -248,7 +248,7 @@ exports.updatePreferredLanguage = async (req, res) => {
     const { language } = req.body;
 
     if (!assessmentId || !language) {
-      return errorResponse(req, res, 400, "Assessment ID and language are required");
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
     }
 
     // Check if details record exists
@@ -257,7 +257,7 @@ exports.updatePreferredLanguage = async (req, res) => {
     // Create if not exists
     if (!details) {
       const assessment = await customerAssessmentDao.getById(assessmentId);
-      if (!assessment) return errorResponse(req, res, 404, "Assessment not found");
+      if (!assessment) return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
 
       details = await customerAssessmentDetailsDao.create({
         user_id: assessment.user_id,
@@ -265,16 +265,16 @@ exports.updatePreferredLanguage = async (req, res) => {
         language: language, // initial language
       });
 
-      return successResponse(req, res, details, 200, "CustomerAssessmentDetails created with language");
+      return successResponse(req, res, details,  httpStatus.OK, success_messages.LANGUAGE_ADDED_CUSTOMMER_DETAILS);
     }
 
     // Update existing details
     const updatedDetails = await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, { language });
 
-    return successResponse(req, res, updatedDetails, 200, "Language updated successfully");
+    return successResponse(req, res, updatedDetails, httpStatus.OK, success_messages.PREFERRED_LANGUAGE_UPDATED);
   } catch (error) {
     console.error("Error in updatePreferredLanguage:", error.message);
-    return errorResponse(req, res, 500, "Failed to update language", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.PREFERRED_LANGUAGE_UPDATE_FAILED);
   }
 };
 
@@ -289,7 +289,7 @@ exports.acceptTerms = async (req, res) => {
     if (!details) {
       // If details missing, create it first
       const assessment = await customerAssessmentDao.getById(assessmentId);
-      if (!assessment) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment not found");
+      if (!assessment) return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
 
       details = await customerAssessmentDetailsDao.create({
         user_id: assessment.user_id,
@@ -298,7 +298,7 @@ exports.acceptTerms = async (req, res) => {
         terms_accepted_at: new Date(),
       });
 
-      return successResponse(req, res, details, 200, "Terms accepted and details created");
+      return successResponse(req, res, details, httpStatus.OK, success_messages.TERMS_ACCEPTED);
     }
 
     // Update existing details
@@ -307,10 +307,10 @@ exports.acceptTerms = async (req, res) => {
       terms_accepted_at: new Date(),
     });
 
-    return successResponse(req, res, updatedDetails, 200, "Terms accepted successfully");
+    return successResponse(req, res, updatedDetails, httpStatus.OK, success_messages.TERMS_ACCEPTED);
   } catch (error) {
     console.error("Error accepting terms:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to accept terms", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TERMS_ACCEPT_FAILED);
   }
 };
 
@@ -321,7 +321,7 @@ exports.getTermsAndConditions = async (req, res) => {
 
     const details = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
     if (!details) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment details not found");
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_ID_REQUIRED);
     }
 
     return successResponse(
@@ -332,12 +332,12 @@ exports.getTermsAndConditions = async (req, res) => {
         terms_accepted: details.terms_accepted || false,
         terms_accepted_at: details.terms_accepted_at || null,
       },
-      200,
-      "Terms status fetched successfully"
+    httpStatus.OK,
+    success_messages.TERMS_ACCEPTED
     );
   } catch (error) {
     console.error("Error fetching terms status:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch terms status", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TERMS_ACCEPT_FAILED);
   }
 };
 
@@ -350,11 +350,11 @@ exports.createVinInstruction = async (req, res) => {
     const { title, description } = req.body;
 
     if (!assessmentId || !title || !description) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, "Assessment ID, title, and description are required");
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
     }
 
     if (!req.files || req.files.length === 0) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, "VIN images are required");
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
     }
 
     const images = req.files
@@ -365,7 +365,7 @@ exports.createVinInstruction = async (req, res) => {
 
     if (!details) {
       const assessment = await customerAssessmentDao.getById(assessmentId);
-      if (!assessment) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment not found");
+      if (!assessment) return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
 
       details = await customerAssessmentDetailsDao.create({
         user_id: assessment.user_id,
@@ -378,7 +378,7 @@ exports.createVinInstruction = async (req, res) => {
         }],
       });
 
-      return successResponse(req, res, details, httpStatus.CREATED, "VIN instruction created and details record added");
+      return successResponse(req, res, details, httpStatus.CREATED, success_messages.RECORD_ADDED);
     }
 
     // Append new VIN instruction
@@ -392,11 +392,11 @@ exports.createVinInstruction = async (req, res) => {
 
     await details.save();
 
-    return successResponse(req, res, details, httpStatus.CREATED, "VIN instruction added successfully");
+    return successResponse(req, res, details, httpStatus.CREATED, success_messages.VIN_INSTRUCTION_CREATED);
 
   } catch (error) {
     console.error("Error creating VIN instruction:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create VIN instruction", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_INSTRUCTION_FAILED);
   }
 };
 
@@ -406,13 +406,13 @@ exports.getVinInstructions = async (req, res) => {
     const instructions = await customerAssessmentDetailsDao.findAllVinInstructions();
 
     if (!instructions || instructions.length === 0) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, "No VIN instructions found");
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
 
-    return successResponse(req, res, instructions, httpStatus.OK, "VIN instructions fetched successfully");
+    return successResponse(req, res, instructions, httpStatus.OK, success_messages.VIN_INSTRUCTION_FETCH);
   } catch (error) {
     console.error("Error fetching VIN instructions:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch VIN instructions", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_INSTRUCTION_FAILED);
   }
 };
 
@@ -446,12 +446,12 @@ exports.updatePermissions = async (req, res) => {
     const updatedDetails = await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, updateData);
 
     if (!updatedDetails) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, "CustomerAssessmentDetails not found");
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
 
-    return successResponse(req, res, updatedDetails, 200, "Permissions updated successfully");
+    return successResponse(req, res, updatedDetails, httpStatus.OK, success_messages.PERMISSIONS_UPDATED);
   } catch (error) {
     console.error("Error updating permissions:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to update permissions", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.PERMISSIONS_UPDATE_FAILED);
   }
 };
