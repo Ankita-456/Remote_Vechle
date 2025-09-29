@@ -8,7 +8,12 @@ const {
 } = require("../../../utils/fileUpload");
 const insuranceAdminvalidate = require("../../../validator/insuranceAdminvalidate");
 const { validate } = require("../../../helpers/custom.validation");
-const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessmentsByStatus, submitReview, updatePreferredLanguage, updatePermissions, acceptTerms, getTermsAndConditions, createVinInstruction, getVinInstructions, updatePendingAssessmentAction, updateAssessmentStatus, resendAssessmentLink, flagForReview, updateAssessmentAction } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessmentsByStatus,
+    submitReview, updatePreferredLanguage, updatePermissions, acceptTerms,
+    getTermsAndConditions, createVinInstruction, getVinInstructions,
+    updateAssessmentStatus,
+    resendAssessmentLink, flagForReview,
+    updateAssessmentActionOnly } = require("../../../controllers/v1/insurance_admin/customer_assessment");
 
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
@@ -33,7 +38,7 @@ router.post('/deleteSubAdmin', verifyInsuranceAdminToken,
 
 // Customer-Assessment-related routes under /user
 router.post("/start-assessment", verifyInsuranceAdminToken, sendAssessmentLink);
-router.post("/resend-link",verifyInsuranceAdminToken, resendAssessmentLink);
+router.post("/resend-link", verifyInsuranceAdminToken, resendAssessmentLink);
 router.get("/fetch-list", getAllAssessments);
 router.get("/assessment_details/:id", getAssessmentById);
 router.get("/assessment_status", getAssessmentsByStatus);
@@ -44,8 +49,8 @@ router.post("/terms-condition/:assessmentId", acceptTerms);
 router.get("/fetch-terms", getTermsAndConditions);
 router.post('/vin-instruction', instructionVin.array('images', 5), createVinInstruction);
 router.get("/vin-instruction", getVinInstructions);
-
 router.put("/status/:assessmentId", updateAssessmentStatus);
 router.put("/flag/:assessmentId", flagForReview);
-router.put("/action",updateAssessmentAction)
+router.put("/action/:assessmentId", updateAssessmentActionOnly);
+
 module.exports = router;

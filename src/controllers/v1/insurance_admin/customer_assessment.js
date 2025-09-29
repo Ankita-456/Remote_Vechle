@@ -518,59 +518,54 @@ exports.getAssessmentsByStatus = async (req, res) => {
   }
 };
 
-exports.updateAssessmentAction = async (req, res) => {
+//update-action
+exports.updateAssessmentActionOnly = async (req, res) => {
   try {
     const { assessmentId } = req.params;
-    const { action } = req.body; // Accept / Reject
+    const { action } = req.body;
 
-    if (!assessmentId || !action) {
-      return errorResponse(req, res, 400,);
+    console.log("Inside try, assessmentId:", assessmentId, "action:", action);
+
+    // Validate input
+    if (!assessmentId || action === undefined) {
+      console.log("Validation failed: assessmentId or action missing");
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
     }
 
-    if (!["Accept", "Reject"].includes(action)) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_STATUS_REQUIRED);
+    // Allowed actions
+    const allowedActions = ["Accept", "Reject", "Resend"];
+    console.log("Validating action:", action, "Allowed:", allowedActions);
+
+    if (!allowedActions.includes(action)) {
+      console.log("Invalid action value");
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VALID_ACTION_REQUIRED);
     }
 
-    // Find assessment first
-    const assessment = await customerAssessmentDao.findById(assessmentId);
-
-    if (!assessment) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
-    }
-
-    // Check current status (Pending only allowed)
-    if (assessment.status !== STATUS.PENDING) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.STATUS_PENDING_ALLOWED);
-    }
-
-    // Map action → new status
-    let newStatus =
-      action === "Accept" ? STATUS.ACCEPTED : STATUS.REJECTED;
-
-    // Update status
-    const updatedAssessment = await customerAssessmentDao.updateStatus(
+    // Call DAO
+    const updatedAssessment = await customerAssessmentDao.updateAssessmentActionOnly(
       assessmentId,
-      newStatus
+      action
     );
+    console.log("DAO returned:", updatedAssessment);
+
+    if (!updatedAssessment) {
+      console.log("Assessment not found for id:", assessmentId);
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    }
 
     return successResponse(
       req,
       res,
       updatedAssessment,
-      200,
-      success_messages.UPDATED_ACTION
+      httpStatus.OK,
+      success_messages.ASSESSMENT_ACTION_UPDATED
     );
+
   } catch (error) {
-    console.error("Error in updateAssessmentAction:", error);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_FAILED
-    );
+    console.error("================= Controller Error:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.INTERNAL_SERVER_ERROR);
   }
 };
-
 
 exports.getAssessmentsByAction = async (req, res) => {
   try {
@@ -581,7 +576,7 @@ exports.getAssessmentsByAction = async (req, res) => {
     }
     const assessments = await customerAssessmentDao.findByAction(action);
 
-    return res.status(200).json({
+    return res(200).json({
       success: true,
       count: assessments.length,
       data: assessments

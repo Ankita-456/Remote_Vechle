@@ -78,7 +78,7 @@ module.exports = {
   DESCRIPTION_REQUIRED: "Description is required",
   FAILED_TO_FLAG: "Failed to flag",
   INVALID_STATUS: "Invalid status. Only ACTIVE or SUSPENDED allowed.",
-  ASSESSMENT_FAILED: "Assessment staatus failed",
+  ASSESSMENT_FAILED: "Assessment status failed",
   //INSURANCE_ADMIN_NOT_REGISTER: "Insurance Admin not register",
   //INSURANCE_ADMIN_NOT_AUTHORIZED: "Insurance Admin not authorized",
   //INVALID_PASSWORD: "Invalid Password",
