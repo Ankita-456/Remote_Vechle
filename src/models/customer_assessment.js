@@ -85,7 +85,10 @@ const customerAssessmentSchema = new mongoose.Schema({
     },
     expiresAt: {
         type: Date
-    } // new field for link expiry
+    },
+    license_plate: {
+        type: String,
+    },
 },
     {
         timestamps: true // Adds createdAt and updatedAt
