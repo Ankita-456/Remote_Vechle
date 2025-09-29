@@ -11,6 +11,7 @@ const jwt = require('jsonwebtoken');
 const { sendMail } = require("../../../utils/mail");
 const config = require("../../../config/config");
 const error_messages = require("../../../helpers/error_messages");
+const insuranceAdminDetailsDao = require("../../../dao/v1/insurance_admin/insuranceAdminDetailsDao");
 
 module.exports.insuranceAdminLogin = async (req, res) => {
     const { email, password } = req.body;
@@ -46,13 +47,15 @@ module.exports.insuranceAdminLogin = async (req, res) => {
         } else {
             await insuranceAdminAuthTokenDao.createAuthToken({ user_id: admin._id, token: token });
         }
+        const detail = await insuranceAdminDetailsDao.findByUserId(admin._id)
         const adminData = {
             _id: admin._id,
             role_id: admin.role_id,
             name: admin.name,
             email: admin.email,
             phone_number: admin.phone_number,
-            status: admin.status
+            status: admin.status,
+            detail : detail
         }
         return successResponse(req, res, { admin: adminData, token }, httpStatus.OK, SUCCESS_MESSAGE.LOGIN_SUCCESS);
 

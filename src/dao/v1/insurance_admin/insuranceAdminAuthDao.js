@@ -60,3 +60,53 @@ exports.updateUserPassword = async (userId, hashedPassword) => {
         throw error;
     }
 };
+
+exports.countInsuranceAdmin = async (query) => {
+    try {
+        const excludedRoles = await Role.find({
+            role: { $in: [CONST_KEY.ROLE.SUPER_ADMIN, CONST_KEY.ROLE.USER] }
+        }).select("_id");
+
+        const excludedRoleIds = excludedRoles.map(r => r._id);
+        
+        return await User.countDocuments({
+            ...query,
+            role_id: { $nin: excludedRoleIds } // Exclude SUPER_ADMIN and USER roles
+        }).populate({
+            path: "role_id",
+            select: "_id role editable status"
+        });
+    }
+    catch (error) {
+        console.error("Error find insurance admin:", error);
+        throw error;
+    }
+};
+
+exports.getInsuranceAdmin = async (filter, sortBy, order, page, limit) => {
+    try {
+        const sortOrder = order.toLowerCase() === "asc" ? 1 : -1;
+
+        // Fetch excluded roles
+        const excludedRoles = await Role.find({
+            role: { $in: [CONST_KEY.ROLE.SUPER_ADMIN, CONST_KEY.ROLE.USER] }
+        }).select("_id");
+
+        const excludedRoleIds = excludedRoles.map(r => r._id);
+
+        // Merge role exclusion into filter
+        const finalFilter = {
+            ...filter,
+            role_id: { $nin: excludedRoleIds }
+        };
+
+        return await User.find(finalFilter)
+            .select("-password")
+            .sort({ [sortBy]: sortOrder })
+            .skip((page - 1) * limit)
+            .limit(limit);
+    } catch (error) {
+        console.error("Error in getInsuranceAdmin DAO:", error);
+        throw error;
+    }
+};

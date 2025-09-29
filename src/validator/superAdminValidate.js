@@ -30,6 +30,7 @@ const updateTenantSchema = {
   body: Joi.object({
     tenantId : Joi.string().required(),
     companyName: Joi.string().optional(),
+    companyAdminEmail : Joi.string().optional(),
     phoneNumber: Joi.string()
       .pattern(/^\+?[0-9]{10,15}$/)
       .optional()
