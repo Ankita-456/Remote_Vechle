@@ -357,23 +357,54 @@ exports.updateAssessmentStatus = async (req, res) => {
 };
 
 //Get- assessment-status
+// exports.getAssessmentsByStatus = async (req, res) => {
+//   try {
+//     const { assessment_status } = req.body;
+
+//     const assessments = await customerAssessmentDao.getByStatusDirect(assessment_status);
+
+//     if (!assessments || assessments.length === 0) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+//     }
+
+//     return successResponse(req, res, assessments, 200, success_messages.ASSESSMENT_STATUS_FETCH);
+
+//   } catch (error) {
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
+//   }
+// };
+
 exports.getAssessmentsByStatus = async (req, res) => {
   try {
-    const { assessment_status } = req.body;
+    const { assessment_status, page = 1, limit = 10, searchQuery = "" } = req.query;
 
-    const assessments = await customerAssessmentDao.getByStatusDirect(assessment_status);
+    const assessments = await customerAssessmentDao.getByStatusDirect(
+      assessment_status,
+      page,
+      limit,
+      searchQuery
+    );
 
-    if (!assessments || assessments.length === 0) {
+    if (!assessments || assessments.data.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
 
-    return successResponse(req, res, assessments, 200, success_messages.ASSESSMENT_STATUS_FETCH);
-
+    return successResponse(
+      req,
+      res,
+      assessments,
+      200,
+      success_messages.ASSESSMENT_STATUS_FETCH
+    );
   } catch (error) {
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.ASSESSMENT_FETCH_FAILED
+    );
   }
 };
-
 
 exports.getAssessmentsByAction = async (req, res) => {
   try {
