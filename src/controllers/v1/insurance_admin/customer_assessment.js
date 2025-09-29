@@ -66,7 +66,7 @@ const userDao = require("../../../dao/v1/user/userDao")
 
 exports.sendAssessmentLink = async (req, res) => {
   try {
-    const { name, phone_number, email, policy_number, preferred_language } = req.body;
+    const { name, phone_number, email, policy_number, preferred_language, license_plate } = req.body;
     const adminId = req.insurance_admin?._id || null;
 
     const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
@@ -97,6 +97,7 @@ exports.sendAssessmentLink = async (req, res) => {
       insurance_admin_id: adminId,
       policy_number,
       preferred_language,
+      license_plate,
       status: "Pending",
       expiresAt: assessmentExpiry,
     });
