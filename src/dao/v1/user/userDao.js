@@ -123,3 +123,12 @@ exports.updateTenantStatus = async (id, status, updatedBy) => {
         { new: true }
     );
 };
+
+exports.getById = async (id) => {
+  try {
+    return await User.findById(id);
+  } catch (error) {
+    console.error("DAO Error - getById:", error);
+    throw error;
+  }
+};
