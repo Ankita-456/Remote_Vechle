@@ -8,7 +8,7 @@ const {
 } = require("../../../utils/fileUpload");
 const insuranceAdminvalidate = require("../../../validator/insuranceAdminvalidate");
 const { validate } = require("../../../helpers/custom.validation");
-const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessmentsByStatus, submitReview, updatePreferredLanguage, updatePermissions, acceptTerms, getTermsAndConditions, createVinInstruction, getVinInstructions, updatePendingAssessmentAction, updateAssessmentStatus, resendAssessmentLink, flagForReview } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessmentsByStatus, submitReview, updatePreferredLanguage, updatePermissions, acceptTerms, getTermsAndConditions, createVinInstruction, getVinInstructions, updatePendingAssessmentAction, updateAssessmentStatus, resendAssessmentLink, flagForReview, updateAssessmentAction } = require("../../../controllers/v1/insurance_admin/customer_assessment");
 
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
@@ -47,5 +47,5 @@ router.get("/vin-instruction", getVinInstructions);
 
 router.put("/status/:assessmentId", updateAssessmentStatus);
 router.put("/flag/:assessmentId", flagForReview);
-router.put("/action",updateAssessmentStatus)
+router.put("/action",updateAssessmentAction)
 module.exports = router;
