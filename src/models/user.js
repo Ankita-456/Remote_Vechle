@@ -13,6 +13,9 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
     },
+    country_code : {
+      type: String,
+    },
     phone_number: {
       type: String,
     },
@@ -28,7 +31,7 @@ const userSchema = new mongoose.Schema(
     customer_note:{
       type:String
     },
-    Customer_id:{
+    customer_id:{
       type:String
     },
     status: {

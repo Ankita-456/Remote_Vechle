@@ -8,7 +8,10 @@ const crypto = require("crypto");
 const userDao = require("../../../dao/v1/user/userDao");
 const insuranceDao = require("../../../dao/v1/insurance_admin/insuranceAdminDetailsDao");
 const { sendMail } = require("../../../utils/mail");
-
+const insuranceAdminAuthDao = require("../../../dao/v1/insurance_admin/insuranceAdminAuthDao");
+const roleDao = require("../../../dao/v1/common/roleDao");
+const config = require("../../../config/config");
+const emailTemplate = require("../../../utils/emailTemplate");
 //-------------------create_tenants-------------------------------//
 
 exports.createTenant = async (req, res) => {
@@ -24,15 +27,15 @@ exports.createTenant = async (req, res) => {
             primaryColor,
             secondaryColor,
             textAlignment,
-            role_id,
-            customer_id,
-            created_by
         } = req.body;
 
-        // Check if email exists
-        const existingUser = await userDao.findByEmail(companyAdminEmail);
-        if (existingUser) {
-            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.EMAIL_ALREADY_EXISTS);
+        const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
+            email: companyAdminEmail, status: { $ne: CONST_KEY.STATUS.DELETED },
+        });
+        if (admin && (admin.role_id.role != CONST_KEY.ROLE.SUPER_ADMIN &&
+            admin.role_id.role != CONST_KEY.ROLE.USER)
+        ) {
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ALREADY_REGISTER);
         }
 
         // Generate random password
@@ -40,57 +43,52 @@ exports.createTenant = async (req, res) => {
         const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
         // Get uploaded logo
-        const uploadedLogo = req.file
+        /*const uploadedLogo = req.file
             ? `${req.protocol}://${req.get("host")}/uploads/logoUpload/${req.file.filename}`
-            : null;
-
+            : null; */
+        const roleData = await roleDao.findRole({role : CONST_KEY.ROLE.INSURENCE_ADMIN,
+            editable : false
+        })
         // Create user with hashed password
         const savedUser = await userDao.createUser({
-            role_id,
+            role_id : roleData._id,
             name: companyName,
             email: companyAdminEmail,
             phone_number: phoneNumber,
-            Customer_id: customer_id,
-            created_by,
+            created_by : req.super_admin._id,
             password: hashedPassword,
-            status: CONST_KEY.STATUS.ACTIVE
+            //status: CONST_KEY.STATUS.ACTIVE
         });
+         let file = req.file
+        const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : ""
 
         // Create insurance admin detail
         const newInsuranceAdminDetail = await insuranceDao.createInsuranceAdminDetail({
             user_id: savedUser._id,
-            language: defaultLanguages,
+            language:  [defaultLanguages],
             agent_limit: maxAgentLimit,
             branding: enableBranding,
             footer,
-            logo: uploadedLogo,
+            logo: image,
             primary_color: primaryColor,
             secondary_color: secondaryColor,
             text_allignment: textAlignment,
             status: CONST_KEY.STATUS.ACTIVE,
-            updated_by: created_by
+            updated_by: req.super_admin._id
         });
 
         // Send email to tenant with login details
         const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`; // URL for Insurance Admin login
-        const emailText = `
-            Hello ${companyName},
+       const { emailSubject, emailBody } = emailTemplate.addTenant(companyName,loginUrl,companyAdminEmail,randomPassword);
 
-            Your Insurance Admin account has been created successfully.
-
-            Login URL: ${loginUrl}
-            Email: ${companyAdminEmail}
-            Password: ${randomPassword}
-
-            Please login and change your password immediately.
-        `;
-
-        sendMail(companyAdminEmail, "Your Insurance Admin Account Created", emailText)
+        sendMail(companyAdminEmail, emailSubject, emailBody)
             .catch(err => console.error("Error sending tenant email:", err));
 
         // Merge data for response
+        const { password, ...userWithoutPassword } = savedUser._doc;
+
         const tenant = {
-            ...savedUser._doc,
+            ...userWithoutPassword ,
             insurance_detail: { ...newInsuranceAdminDetail._doc },
         };
         return successResponse(req, res, tenant, httpStatus.OK, success_messages.TEANENT_CREATED);
@@ -323,7 +321,7 @@ exports.getTenantById = async (req, res) => {
 exports.tenantStatusUpdate = async (req, res) => {
     try {
         const { tenantId } = req.params;
-        console.log("tenantId",tenantId)
+        console.log("tenantId", tenantId)
         const { status } = req.body;
 
         // Validate input

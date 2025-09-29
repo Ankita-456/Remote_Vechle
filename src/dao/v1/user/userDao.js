@@ -13,6 +13,7 @@ exports.findByEmail = async (email) => {
 
 exports.createUser = async (userData) => {
     try {
+        console.log('userData ',userData)
         const user = new User(userData);
         return await user.save();
     } catch (error) {
