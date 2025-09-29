@@ -70,23 +70,18 @@ const save = async (instance) => {
   }
 };
 
-const getByStatusDirect = async (assessment_status, page = 1, limit = 10, searchQuery = "") => {
+const getByStatusDirect = async (status, page, limit, searchQuery) => {
   try {
-    const query = {};
-
-    // status filter (single key)
-    if (assessment_status) {
-      query.assessment_status = assessment_status;
-    }
-
+    const query = { status };
     // search filter (optional)
-    if (searchQuery && searchQuery.trim() !== "") {
+    if (searchQuery) {
       query.$or = [
+        { name: { $regex: searchQuery, $options: "i" } },
+        { email: { $regex: searchQuery, $options: "i" } },
         { policy_number: { $regex: searchQuery, $options: "i" } },
-        { shared_link: { $regex: searchQuery, $options: "i" } },
       ];
     }
-    // pagination
+
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
@@ -95,13 +90,13 @@ const getByStatusDirect = async (assessment_status, page = 1, limit = 10, search
     ]);
 
     return {
-      total,
-      page: Number(page),
-      limit: Number(limit),
       data,
+      total,
+      currentPage: Number(page),
+      totalPages: Math.ceil(total / limit),
     };
-  } catch (error) {
-    throw error;
+  } catch (err) {
+    throw err;
   }
 };
 
@@ -151,15 +146,15 @@ const findLatestByUserId = async (userId) => {
   }
 };
 
-  const findByAction= async (action) => {
-    try{
+const findByAction = async (action) => {
+  try {
     return await CustomerAssessment.find({ action });
-    }catch(error){
-      throw error;
-    }
-  };
+  } catch (error) {
+    throw error;
+  }
+};
 
-  const updateFlag = async (id, description) => {
+const updateFlag = async (id, description) => {
   try {
     return await CustomerAssessment.findByIdAndUpdate(
       id,
@@ -174,6 +169,21 @@ const findLatestByUserId = async (userId) => {
     throw error;
   }
 };
+
+// customerAssessmentDao.js
+const updateStatus = async (id, status) => {
+  return await Assessment.findByIdAndUpdate(
+    id,
+    { status },
+    { new: true }
+  );
+};
+
+// customerAssessmentDao.js
+const findById = async (id) => {
+  return await Assessment.findById(id);
+};
+
 
 module.exports = {
   create,
@@ -190,5 +200,7 @@ module.exports = {
   getByStatusDirect,
   findLatestByUserId,
   findByAction,
-  updateFlag
+  updateFlag,
+  updateStatus,
+  findById
 };

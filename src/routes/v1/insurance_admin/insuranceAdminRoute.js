@@ -47,5 +47,5 @@ router.get("/vin-instruction", getVinInstructions);
 
 router.put("/status/:assessmentId", updateAssessmentStatus);
 router.put("/flag/:assessmentId", flagForReview);
-
+router.put("/action",updateAssessmentStatus)
 module.exports = router;
