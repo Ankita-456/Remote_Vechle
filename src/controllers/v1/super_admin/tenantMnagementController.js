@@ -59,7 +59,7 @@ exports.createTenant = async (req, res) => {
             password: hashedPassword,
             //status: CONST_KEY.STATUS.ACTIVE
         });
-         let file = req.file
+        let file = req.file
         const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : ""
 
         // Create insurance admin detail
@@ -98,85 +98,12 @@ exports.createTenant = async (req, res) => {
     }
 };
 
-/*exports.createTenant = async (req, res) => {
-    try {
-        const {
-            companyName,
-            companyAdminEmail,
-            phoneNumber,
-            defaultLanguages,
-            maxAgentLimit,
-            enableBranding,
-            footer,
-            primaryColor,
-            secondaryColor,
-            textAlignment,
-            role_id,
-            customer_id,
-            created_by
-        } = req.body;
-        // Check if email exists
-        const existingUser = await userDao.findByEmail(companyAdminEmail);
-        if (existingUser) {
-            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.EMAIL_ALREADY_EXISTS);
-        }
-
-        // Generate random password
-        const randomPassword = crypto.randomBytes(6).toString("hex"); // e.g. "a1b2c3d4e5f6"
-        const hashedPassword = await bcrypt.hash(randomPassword, 10);
-
-        // Get uploaded logo
-        const uploadedLogo = req.file
-            ? `${req.protocol}://${req.get("host")}/uploads/logoUpload/${req.file.filename}`
-            : null;
-
-        // Create user with random password
-        const savedUser = await userDao.createUser({
-            role_id,
-            name: companyName,
-            email: companyAdminEmail,
-            phone_number: phoneNumber,
-            Customer_id: customer_id,
-            created_by,
-            password: hashedPassword,  // save hashed password
-            status: CONST_KEY.STATUS.ACTIVE
-        });
-
-        // Create insurance admin detail
-        const newInsuranceAdminDetail = await insuranceDao.createInsuranceAdminDetail({
-            user_id: savedUser._id,
-            language: defaultLanguages,
-            agent_limit: maxAgentLimit,
-            branding: enableBranding,
-            footer,
-            logo: uploadedLogo,
-            primary_color: primaryColor,
-            secondary_color: secondaryColor,
-            text_allignment: textAlignment,
-            status: CONST_KEY.STATUS.ACTIVE,
-            updated_by: created_by
-        });
-
-        // Merge data for response
-        const tenant = {
-            ...savedUser._doc,
-            insurance_detail: { ...newInsuranceAdminDetail._doc },
-        };
-
-        return successResponse(req, res, tenant, httpStatus.OK, success_messages.TEANENT_CREATED);
-
-    } catch (error) {
-        console.error("Error creating tenant:", error);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_CREATE_FAILED);
-    }
-};*/
-
 //-------------------update_tenants-------------------------------//
 
 exports.updateTenants = async (req, res) => {
     try {
-        const { tenantId } = req.params;  // tenantId = User._id
         const {
+            tenantId,
             companyName,
             phoneNumber,
             defaultLanguages,
@@ -185,39 +112,44 @@ exports.updateTenants = async (req, res) => {
             footer,
             primaryColor,
             secondaryColor,
-            textAlignment,
-            updated_by
+            textAlignment
         } = req.body;
 
         // Check if user exists
-        const existingUser = await userDao.findById(tenantId);
+        //const existingUser = await userDao.findById(tenantId);
+        const existingUser = await insuranceDao.getTenantDetail({
+            user_id  : tenantId , status : CONST_KEY.STATUS.ACTIVE
+        })
         if (!existingUser) {
             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
         }
 
         // Get uploaded logo
-        const uploadedLogo = req.file
+       /* const uploadedLogo = req.file
             ? `${req.protocol}://${req.get("host")}/uploads/logoUpload/${req.file.filename}`
-            : undefined; // don't overwrite if not uploaded
+            : undefined; */// don't overwrite if not uploaded
+        let file = req.file
+        const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : null
 
         // Update User
-        const updatedUser = await userDao.updateUser(tenantId, {
-            name: companyName || existingUser.name,
-            phone_number: phoneNumber || existingUser.phone_number
+        const updatedUser = await insuranceAdminAuthDao.updateInsuranceAdmin({_id: tenantId}, {
+            name: companyName || existingUser.user_id.name,
+            phone_number: phoneNumber || existingUser.user_id.phone_number,
+             updated_by : req.super_admin._id,
         });
 
         // Update InsuranceAdminDetail
         const insuranceUpdateData = {
-            language: defaultLanguages,
-            agent_limit: maxAgentLimit,
-            branding: enableBranding,
-            footer,
-            primary_color: primaryColor,
-            secondary_color: secondaryColor,
-            text_allignment: textAlignment,
-            updated_by
+            language: defaultLanguages || existingUser.language,
+            agent_limit: maxAgentLimit || existingUser.agent_limit,
+            branding: enableBranding || existingUser.branding,
+            footer: footer || existingUser.footer,
+            primary_color: primaryColor || existingUser.primary_color,
+            secondary_color: secondaryColor|| existingUser.secondary_color,
+            text_allignment: textAlignment|| existingUser.text_allignment,
+            updated_by : req.super_admin._id,
         };
-        if (uploadedLogo) insuranceUpdateData.logo = uploadedLogo;
+        if (image) insuranceUpdateData.logo = image;
 
         const updatedInsuranceDetail = await insuranceDao.updateInsuranceAdminDetail(tenantId, insuranceUpdateData);
 
@@ -295,20 +227,15 @@ exports.getTenantById = async (req, res) => {
     try {
         const { tenantId } = req.params;
 
-        const user = await userDao.findById(tenantId);
+        const user = await insuranceDao.getTenantDetail({user_id :tenantId ,status : CONST_KEY.STATUS.ACTIVE });
         if (!user) {
             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
         }
-
-        // Fetch insurance detail from DAO
-        const insuranceDetail = await insuranceDao.findByUserId(tenantId);
-
-        const tenant = {
-            ...user._doc,
-            insurance_detail: insuranceDetail ? { ...insuranceDetail._doc } : null
-        };
-
-        return successResponse(req, res, tenant, httpStatus.OK, success_messages.TENANT_DETAIL);
+        if (user.user_id) {
+            const { password, ...userWithoutPassword } = user.user_id._doc || user.user_id;
+            user.user_id = userWithoutPassword;
+        }
+        return successResponse(req, res, user, httpStatus.OK, success_messages.TENANT_DETAIL);
 
     } catch (error) {
         console.error("Error fetching tenant by ID:", error);
@@ -320,30 +247,18 @@ exports.getTenantById = async (req, res) => {
 
 exports.tenantStatusUpdate = async (req, res) => {
     try {
-        const { tenantId } = req.params;
-        console.log("tenantId", tenantId)
-        const { status } = req.body;
+        const {tenantId, status } = req.body;
 
-        // Validate input
-        if (!tenantId) {
-            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.TENANT_ID_REQUIRED);
-        }
-        if (status === undefined || status === null) {
-            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.STATUS_REQUIRED);
-        }
-
-        // Only allow ACTIVE or SUSPENDED
-        const allowedStatuses = [CONST_KEY.STATUS.ACTIVE, CONST_KEY.STATUS.SUSPENDED];
-        if (!allowedStatuses.includes(status)) {
-            return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_STATUS);
+        const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
+            _id: tenantId
+        });
+        if(!admin){
+            return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
         }
 
         // Update tenant status via DAO
-        const updatedTenant = await userDao.updateTenantStatus(tenantId, status, req.user?._id);
-
-        if (!updatedTenant) {
-            return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.TENANT_NOT_FOUND);
-        }
+        const updatedTenant = await insuranceAdminAuthDao.updateInsuranceAdmin({
+            _id : tenantId },{status :status});
 
         return successResponse(
             req,
@@ -364,12 +279,14 @@ exports.tenantStatusUpdate = async (req, res) => {
 exports.deleteTenants = async (req, res) => {
     try {
         const { tenantId } = req.params;
-
-        const deletedTenant = await userDao.softDeleteUser(tenantId);
-        if (!deletedTenant) {
+        const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
+            _id: tenantId
+        });
+        if(!admin){
             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
         }
-
+        const deletedTenant = await insuranceAdminAuthDao.updateInsuranceAdmin({
+            _id : tenantId },{status : CONST_KEY.STATUS.DELETED});
         return successResponse(
             req,
             res,

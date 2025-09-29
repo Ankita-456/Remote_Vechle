@@ -40,3 +40,13 @@ exports.findByUserId = async (userId) => {
         throw error;
     }
 };
+
+
+exports.getTenantDetail = async (query) => {
+    try {
+        return await InsuranceAdminDetail.findOne(query).populate("user_id");
+    } catch (error) {
+        console.error("Error in findByUserId DAO:", error);
+        throw error;
+    }
+};

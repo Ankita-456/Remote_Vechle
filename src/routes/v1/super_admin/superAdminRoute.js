@@ -34,11 +34,13 @@ router.get('/getDashboardTenantList', verifySuperAdminToken,
 
 router.post("/tenants-add",verifySuperAdminToken, uploadLogo.single("upload_logo"),
 validate(superAdminValidate.addTenantSchema), createTenant);
-router.put("/update-tenants/:tenantId", uploadLogo.single("upload_logo"), updateTenants);
-router.get("/tenant-list", getTenants);
-router.get("/tenant-detail/:tenantId", getTenantById);
-router.put("/update-status/:tenantId", tenantStatusUpdate);
-router.delete("/tenant-delete/:tenantId", deleteTenants);
+router.put("/update-tenants", verifySuperAdminToken,uploadLogo.single("upload_logo"),
+validate(superAdminValidate.updateTenantSchema), updateTenants);
+router.get("/tenant-list",verifySuperAdminToken, getTenants);
+router.get("/tenant-detail/:tenantId",verifySuperAdminToken, getTenantById);
+router.put("/tenant-update-status",verifySuperAdminToken,
+     validate(superAdminValidate.updateTenantStatus), tenantStatusUpdate);
+router.delete("/tenant-delete/:tenantId",verifySuperAdminToken, deleteTenants);
 
 
 module.exports = router;
