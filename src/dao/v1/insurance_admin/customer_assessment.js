@@ -69,15 +69,41 @@ const save = async (instance) => {
     throw error;
   }
 };
-const getByStatusDirect = async (status) => {
-  let query = {};
-  if (status !== undefined) {
-    query.assessment_status = status; // filter only if status is provided
+
+const getByStatusDirect = async (assessment_status, page = 1, limit = 10, searchQuery = "") => {
+  try {
+    const query = {};
+
+    // status filter (single key)
+    if (assessment_status) {
+      query.assessment_status = assessment_status;
+    }
+
+    // search filter (optional)
+    if (searchQuery && searchQuery.trim() !== "") {
+      query.$or = [
+        { policy_number: { $regex: searchQuery, $options: "i" } },
+        { shared_link: { $regex: searchQuery, $options: "i" } },
+      ];
+    }
+    // pagination
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      CustomerAssessment.find(query).skip(skip).limit(Number(limit)),
+      CustomerAssessment.countDocuments(query),
+    ]);
+
+    return {
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      data,
+    };
+  } catch (error) {
+    throw error;
   }
-
-  return await CustomerAssessment.find(query); // fetch all if query is empty
 };
-
 
 const findByEmail = async (email) => {
   try {
