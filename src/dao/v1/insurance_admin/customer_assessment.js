@@ -19,29 +19,42 @@ const getById = async (id) => {
   }
 };
 
-const getAll = async ({ page = 1, limit = 10, sortBy = "createdAt", sortOrder = "desc", search = "" }) => {
+const getAll = async ({ page = 1, limit = 10, searchQuery = "" }) => {
   try {
-    const query = {
-      $or: [
-        { "customer.name": { $regex: search, $options: "i" } },
-        { "customer.phone": { $regex: search, $options: "i" } },
-        { policy_number: { $regex: search, $options: "i" } }
-      ]
-    };
+    const query = {};
 
+    if (searchQuery) {
+      query.$or = [
+        { review: { $regex: searchQuery, $options: "i" } },
+        { shared_link: { $regex: searchQuery, $options: "i" } },
+      ];
+    }
     const assessments = await CustomerAssessment.find(query)
-      .sort({ [sortBy]: sortOrder === "desc" ? -1 : 1 })
       .skip((page - 1) * limit)
-      .limit(parseInt(limit));
+      .limit(parseInt(limit))
+      .sort({ createdAt: -1 });
 
-    const total = await CustomerAssessment.countDocuments(query);
+    const totalItems = await CustomerAssessment.countDocuments(query);
+    const totalPages = Math.ceil(totalItems / limit);
 
-    return { assessments, total, page: parseInt(page), pages: Math.ceil(total / limit) };
+    return {
+      data: assessments,
+      pagination: {
+        totalItems,
+        totalPages,
+        currentPage: page,
+      },
+    };
   } catch (error) {
-    console.error("DAO Error - getAll:", error);
+    console.error("Error in customerAssessmentDao.getAll:", error);
     throw error;
   }
 };
+
+exports.getById = async (id) => {
+  return CustomerAssessment.findById(id);
+};
+
 
 const updateById = async (id, updateData) => {
   try {

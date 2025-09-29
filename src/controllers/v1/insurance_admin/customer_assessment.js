@@ -9,6 +9,7 @@ const error_messages = require('../../../helpers/error_messages');
 const userDao = require("../../../dao/v1/user/userDao");
 const { STATUS } = require('../../../utils/constantKey');
 const CONST_KEY = require('../../../utils/constantKey');
+const { console } = require('inspector');
 
 // Create assessment & send SMS link
 
@@ -228,21 +229,47 @@ exports.updatePreferredLanguage = async (req, res) => {
 // Get all assessments
 exports.getAllAssessments = async (req, res) => {
   try {
-    const { page, limit, sortBy, sortOrder, search } = req.query;
-    const result = await customerAssessmentDao.getAll({
-      page,
-      limit,
-      sortBy,
-      sortOrder,
-      search,
-    });
+    const { page = 1, limit = 10, searchQuery = "" } = req.query;
 
-    return successResponse(req, res, result, 200, success_messages.ASSESSMENT_LIST);
+    const { data: assessments, pagination } = await customerAssessmentDao.getAll({ page, limit, searchQuery });
+
+    if (!assessments || assessments.length === 0) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+    }
+
+    const enrichedAssessments = await Promise.all(
+      assessments.map(async (assessment) => {
+        let user = null;
+        try {
+          user = await userDao.getById(assessment.user_id);
+        } catch (e) {
+          console.error("Error fetching user for assessment:", assessment._id, e);
+        }
+
+        return {
+          ...assessment.toObject(),
+          user: user
+            ? { name: user.name, email: user.email, status: user.status }
+            : null,
+        };
+      })
+    );
+
+    return successResponse(
+      req,
+      res,
+      { assessments: enrichedAssessments, pagination },
+      httpStatus.OK,
+      success_messages.ASSESSMENT_LIST
+    );
   } catch (error) {
-    return errorResponse(req, res,
+    console.error("Error - getAllAssessments:", error);
+    return errorResponse(
+      req,
+      res,
       httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_FETCH_FAILED,
-      error_messages
+      error_messages.ASSESSMENT_FAILED,
+      error
     );
   }
 };
@@ -374,8 +401,8 @@ exports.getAssessmentById = async (req, res) => {
 
 exports.updateAssessmentStatus = async (req, res) => {
   try {
-    const { assessmentId } = req.params; 
-    const { status } = req.body; 
+    const { assessmentId } = req.params;
+    const { status } = req.body;
 
     // Validate input
     if (!assessmentId || status === undefined) {
@@ -488,7 +515,7 @@ exports.updateAssessmentAction = async (req, res) => {
     const { action } = req.body; // Accept / Reject
 
     if (!assessmentId || !action) {
-      return errorResponse(req, res, 400, );
+      return errorResponse(req, res, 400,);
     }
 
     if (!["Accept", "Reject"].includes(action)) {
