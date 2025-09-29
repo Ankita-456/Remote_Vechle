@@ -55,16 +55,6 @@ exports.getById = async (id) => {
   return CustomerAssessment.findById(id);
 };
 
-
-const updateById = async (id, updateData) => {
-  try {
-    return await CustomerAssessment.findByIdAndUpdate(id, updateData, { new: true });
-  } catch (error) {
-    console.error("DAO Error - updateById:", error);
-    throw error;
-  }
-};
-
 const deleteById = async (id) => {
   try {
     return await CustomerAssessment.findByIdAndDelete(id);
@@ -198,13 +188,6 @@ const findById = async (id) => {
 };
 
 
-/**
- * Updates only the 'action' field of a customer assessment.
- * If action is "Resend", increments resend_count.
- * @param {String} id - Assessment ID
- * @param {String} action - Action value ("Accept", "Reject", "Resend")
- * @returns {Object|null} Updated assessment or null if invalid action
- */
 const updateAssessmentActionOnly = async (id, action) => {
   try {
     const allowedActions = ["Accept", "Reject", "Resend"];
@@ -234,7 +217,6 @@ module.exports = {
   create,
   getById,
   getAll,
-  updateById,
   deleteById,
   save,
   getByStatusDirect,

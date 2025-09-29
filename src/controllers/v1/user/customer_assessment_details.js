@@ -240,3 +240,218 @@ exports.submitSignatureImage = async (req, res) => {
     );
   }
 };
+
+// update- lanuage
+exports.updatePreferredLanguage = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    const { language } = req.body;
+
+    if (!assessmentId || !language) {
+      return errorResponse(req, res, 400, "Assessment ID and language are required");
+    }
+
+    // Check if details record exists
+    let details = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
+
+    // Create if not exists
+    if (!details) {
+      const assessment = await customerAssessmentDao.getById(assessmentId);
+      if (!assessment) return errorResponse(req, res, 404, "Assessment not found");
+
+      details = await customerAssessmentDetailsDao.create({
+        user_id: assessment.user_id,
+        customer_assessment_id: assessment._id,
+        language: language, // initial language
+      });
+
+      return successResponse(req, res, details, 200, "CustomerAssessmentDetails created with language");
+    }
+
+    // Update existing details
+    const updatedDetails = await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, { language });
+
+    return successResponse(req, res, updatedDetails, 200, "Language updated successfully");
+  } catch (error) {
+    console.error("Error in updatePreferredLanguage:", error.message);
+    return errorResponse(req, res, 500, "Failed to update language", error);
+  }
+};
+
+// ----------------- TERMS APIs ------------------
+
+// Accept terms & update in details
+exports.acceptTerms = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+
+    let details = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
+    if (!details) {
+      // If details missing, create it first
+      const assessment = await customerAssessmentDao.getById(assessmentId);
+      if (!assessment) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment not found");
+
+      details = await customerAssessmentDetailsDao.create({
+        user_id: assessment.user_id,
+        customer_assessment_id: assessment._id,
+        terms_accepted: true,
+        terms_accepted_at: new Date(),
+      });
+
+      return successResponse(req, res, details, 200, "Terms accepted and details created");
+    }
+
+    // Update existing details
+    const updatedDetails = await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, {
+      terms_accepted: true,
+      terms_accepted_at: new Date(),
+    });
+
+    return successResponse(req, res, updatedDetails, 200, "Terms accepted successfully");
+  } catch (error) {
+    console.error("Error accepting terms:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to accept terms", error);
+  }
+};
+
+// Get terms & conditions status
+exports.getTermsAndConditions = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+
+    const details = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
+    if (!details) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment details not found");
+    }
+
+    return successResponse(
+      req,
+      res,
+      {
+        assessmentId: details.customer_assessment_id,
+        terms_accepted: details.terms_accepted || false,
+        terms_accepted_at: details.terms_accepted_at || null,
+      },
+      200,
+      "Terms status fetched successfully"
+    );
+  } catch (error) {
+    console.error("Error fetching terms status:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch terms status", error);
+  }
+};
+
+// ----------------- VIN INSTRUCTION APIs ------------------
+
+// Create VIN instruction (stored in CustomerAssessmentDetails)
+exports.createVinInstruction = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    const { title, description } = req.body;
+
+    if (!assessmentId || !title || !description) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, "Assessment ID, title, and description are required");
+    }
+
+    if (!req.files || req.files.length === 0) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, "VIN images are required");
+    }
+
+    const images = req.files
+      .map(file => `${req.protocol}://${req.get("host")}/uploads/vinInstruction/${file.filename}`)
+      .join(',');
+
+    let details = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
+
+    if (!details) {
+      const assessment = await customerAssessmentDao.getById(assessmentId);
+      if (!assessment) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment not found");
+
+      details = await customerAssessmentDetailsDao.create({
+        user_id: assessment.user_id,
+        customer_assessment_id: assessment._id,
+        vin_instruction: [{
+          title,
+          description,
+          images,
+          createdAt: new Date(),
+        }],
+      });
+
+      return successResponse(req, res, details, httpStatus.CREATED, "VIN instruction created and details record added");
+    }
+
+    // Append new VIN instruction
+    details.vin_instruction = details.vin_instruction || [];
+    details.vin_instruction.push({
+      title,
+      description,
+      images,
+      createdAt: new Date(),
+    });
+
+    await details.save();
+
+    return successResponse(req, res, details, httpStatus.CREATED, "VIN instruction added successfully");
+
+  } catch (error) {
+    console.error("Error creating VIN instruction:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to create VIN instruction", error);
+  }
+};
+
+// Get all VIN instructions
+exports.getVinInstructions = async (req, res) => {
+  try {
+    const instructions = await customerAssessmentDetailsDao.findAllVinInstructions();
+
+    if (!instructions || instructions.length === 0) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, "No VIN instructions found");
+    }
+
+    return successResponse(req, res, instructions, httpStatus.OK, "VIN instructions fetched successfully");
+  } catch (error) {
+    console.error("Error fetching VIN instructions:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch VIN instructions", error);
+  }
+};
+
+//update permission
+exports.updatePermissions = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    const { location_permission, camera_permission, location_coordinates } = req.body;
+
+    if (!assessmentId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, "Invalid assessment ID");
+    }
+
+    const updateData = {};
+
+    if (typeof location_permission === "boolean") {
+      updateData.location_permission = location_permission;
+    }
+    if (typeof camera_permission === "boolean") {
+      updateData.camera_permission = camera_permission;
+    }
+    if (
+      location_coordinates &&
+      typeof location_coordinates.latitude === "number" &&
+      typeof location_coordinates.longitude === "number"
+    ) {
+      updateData.location_coordinates = location_coordinates;
+    }
+
+    // Find and update in CustomerAssessmentDetails
+    const updatedDetails = await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, updateData);
+
+    if (!updatedDetails) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, "CustomerAssessmentDetails not found");
+    }
+
+    return successResponse(req, res, updatedDetails, 200, "Permissions updated successfully");
+  } catch (error) {
+    console.error("Error updating permissions:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Failed to update permissions", error);
+  }
+};

@@ -50,7 +50,22 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     },
     status: {
         type: Number,
-    }
+    },
+    language: {
+        type: String,
+        enum: ["English", "Greek", "Russian", "Hebrew"],
+        default: "English"
+    },
+    terms_content: {
+        type: String,
+    },
+    terms_accepted: {
+        type: Boolean,
+        default: false,
+    },
+    terms_accepted_at: {
+        type: Date,
+    },
 }, {
     timestamps: true // includes createdAt and updatedAt
 });
