@@ -7,6 +7,7 @@ const crypto = require("crypto");
 const customerAssessmentDao = require('../../../dao/v1/insurance_admin/customer_assessment');
 const error_messages = require("../../../helpers/error_messages");
 const { default: mongoose } = require("mongoose");
+const CONST_KEY = require("../../../utils/constantKey");
 
 // Vin Details - uploded
 exports.uploadVINDetails = async (req, res) => {
@@ -194,6 +195,54 @@ exports.uploadAllVehicleImages = async (req, res) => {
 };
 
 // Upload signature image
+// exports.submitSignatureImage = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+
+//     if (!req.file) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.SIGNATURE_REQUIRED);
+//     }
+
+//     const signatureUrl = `${req.protocol}://${req.get('host')}/uploads/signatures/${req.file.filename}`;
+
+//     const assessmentDetail = await customerAssessmentDetailsDao.findOneByAssessmentId(assessmentId);
+
+//     if (!assessmentDetail) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_DETAIL_NOT_FOUND);
+//     }
+
+//     // Update signature image
+//     assessmentDetail.signature_image = signatureUrl;
+//     await assessmentDetail.save();
+
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         _id: assessmentDetail._id,
+//         customer_assessment_id: assessmentDetail.customer_assessment_id,
+//         signature_image: assessmentDetail.signature_image,
+//         status: assessmentDetail.status,
+//         createdAt: assessmentDetail.createdAt,
+//         updatedAt: assessmentDetail.updatedAt
+//       },
+//       200,
+//       success_messages.SIGNATURE_UPLOADED
+//     );
+
+//   } catch (error) {
+//     console.error("Error - submitSignatureImage:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.SIGNATURE_FAILED,
+//       error_messages
+//     );
+//   }
+// };
+
+
 exports.submitSignatureImage = async (req, res) => {
   try {
     const { assessmentId } = req.params;
@@ -210,8 +259,9 @@ exports.submitSignatureImage = async (req, res) => {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_DETAIL_NOT_FOUND);
     }
 
-    // Update signature image
+    // Update signature image and status
     assessmentDetail.signature_image = signatureUrl;
+    assessmentDetail.status = CONST_KEY.STATUS.SUBMITTED; // status = 7
     await assessmentDetail.save();
 
     return successResponse(
@@ -235,8 +285,7 @@ exports.submitSignatureImage = async (req, res) => {
       req,
       res,
       httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.SIGNATURE_FAILED,
-      error_messages
+      error_messages.SIGNATURE_FAILED
     );
   }
 };
@@ -265,7 +314,7 @@ exports.updatePreferredLanguage = async (req, res) => {
         preferred_language: preferred_language, // initial language
       });
 
-      return successResponse(req, res, details,  httpStatus.OK, success_messages.LANGUAGE_ADDED_CUSTOMMER_DETAILS);
+      return successResponse(req, res, details, httpStatus.OK, success_messages.LANGUAGE_ADDED_CUSTOMMER_DETAILS);
     }
 
     // Update existing details
@@ -331,8 +380,8 @@ exports.getTermsAndConditions = async (req, res) => {
         terms_accepted: details.terms_accepted || false,
         terms_accepted_at: details.terms_accepted_at || null,
       },
-    httpStatus.OK,
-    success_messages.TERMS_ACCEPTED
+      httpStatus.OK,
+      success_messages.TERMS_ACCEPTED
     );
   } catch (error) {
     console.error("Error fetching terms status:", error);
@@ -349,7 +398,7 @@ exports.createVinInstruction = async (req, res) => {
     console.log("======== createVinInstruction called ========");
 
     const { assessmentId } = req.params;
-    const { title, description } = req.body;
+    const { title, description, latitude, longitude } = req.body;
     console.log("Request body:", req.body);
 
     // Validation
@@ -375,15 +424,24 @@ exports.createVinInstruction = async (req, res) => {
         title,
         description,
         image,
+        location_coordinates: {
+          latitude: latitude ? Number(latitude) : undefined,
+          longitude: longitude ? Number(longitude) : undefined,
+        },
       });
 
       console.log("Created new details:", details);
       return successResponse(req, res, details, httpStatus.CREATED, success_messages.RECORD_ADDED);
     }
 
+    // If details exist, update the existing record
     details.title = title;
     details.description = description;
     details.image = image;
+    details.location_coordinates = {
+      latitude: latitude ? Number(latitude) : details.location_coordinates?.latitude,
+      longitude: longitude ? Number(longitude) : details.location_coordinates?.longitude,
+    };
 
     await details.save();
 
@@ -395,6 +453,7 @@ exports.createVinInstruction = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_INSTRUCTION_FAILED);
   }
 };
+
 
 // Get all VIN instructions
 exports.getVinInstructions = async (req, res) => {
