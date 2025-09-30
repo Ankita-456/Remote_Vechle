@@ -6,15 +6,6 @@ const customerAssessmentSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "user",
     },
-    /*customer_name: {
-        type: String,
-    },
-    customer_phone: {
-        type: String,
-    },
-    customer_email: {
-        type: String
-    },*/
     shared_link: {
         type: String,
     },

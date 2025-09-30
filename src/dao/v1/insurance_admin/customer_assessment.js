@@ -51,6 +51,7 @@ const getAll = async ({ page = 1, limit = 10, searchQuery = "" }) => {
   }
 };
 
+
 exports.getById = async (id) => {
   return CustomerAssessment.findById(id);
 };
@@ -73,9 +74,10 @@ const save = async (instance) => {
   }
 };
 
-const getByStatusDirect = async (status, page, limit, searchQuery) => {
+const getByStatusDirect = async (status, page, limit, searchQuery,insurance_admin_id) => {
   try {
     const query = { status };
+     query.insurance_admin_id = insurance_admin_id;
     // search filter (optional)
     if (searchQuery) {
       query.$or = [
@@ -84,7 +86,7 @@ const getByStatusDirect = async (status, page, limit, searchQuery) => {
         { policy_number: { $regex: searchQuery, $options: "i" } },
       ];
     }
-
+    console.log("query ",query)
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
@@ -99,6 +101,7 @@ const getByStatusDirect = async (status, page, limit, searchQuery) => {
       totalPages: Math.ceil(total / limit),
     };
   } catch (err) {
+    console.log('err  ',err)
     throw err;
   }
 };
@@ -224,7 +227,6 @@ module.exports = {
   findAll,
   updateAssessmentAction,
   updateAssessment,
-  getByStatusDirect,
   findLatestByUserId,
   findByAction,
   updateFlag,

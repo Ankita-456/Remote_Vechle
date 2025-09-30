@@ -9,7 +9,6 @@ const error_messages = require('../../../helpers/error_messages');
 const userDao = require("../../../dao/v1/user/userDao");
 const { STATUS } = require('../../../utils/constantKey');
 const CONST_KEY = require('../../../utils/constantKey');
-const { console } = require('inspector');
 const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_assessment_details");
 
 // Create assessment & send SMS link
@@ -215,6 +214,7 @@ exports.getAllAssessments = async (req, res) => {
 
 exports.getAssessmentById = async (req, res) => {
   try {
+    console.log("getAssessmentById")
     const { id } = req.params;
     let assessment = await customerAssessmentDao.getById(id);
     if (!assessment) {
@@ -342,58 +342,10 @@ exports.updateAssessmentStatus = async (req, res) => {
   }
 };
 
-
-//Get- assessment-status
-// exports.getAssessmentsByStatus = async (req, res) => {
-//   try {
-//     const { page = 1, limit = 10, searchQuery = "", status } = req.query;
-//     console.log("------------------------------")
-//     // Default ACTIVE (1)
-//     let statusFilter = STATUS.ACTIVE;
-
-//     // If status passed → convert to number & validate with config
-//     if (status !== undefined) {
-//       const numericStatus = Number(status);
-//       const allowedStatuses = Object.values(STATUS);
-//       console.log("---------------------", allowedStatuses)
-//       if (allowedStatuses.includes(numericStatus)) {
-//         statusFilter = numericStatus;
-//       }
-//     }
-
-//     const assessments = await customerAssessmentDao.getByStatusDirect(
-//       statusFilter,
-//       page,
-//       limit,
-//       searchQuery
-//     );
-
-//     if (!assessments || assessments.data.length === 0) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, "not found");
-//     }
-
-//     return successResponse(
-//       req,
-//       res,
-//       assessments,
-//       httpStatus.OK,
-//       success_messages.ASSESSMENT_STATUS_FETCH
-//     );
-//   } catch (error) {
-//     console.error("Error fetching assessments:", error);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       error_messages.ASSESSMENT_FETCH_FAILED
-//     );
-//   }
-// };
-
 exports.getAssessmentsByStatus = async (req, res) => {
   try {
     const { page = 1, limit = 10, searchQuery = "", status } = req.query;
-
+    const insurance_admin_id = req.insurance_admin._id
     // Default ACTIVE (1)
     let statusFilter = STATUS.ACTIVE;
 
@@ -404,52 +356,55 @@ exports.getAssessmentsByStatus = async (req, res) => {
         statusFilter = numericStatus;
       }
     }
-
+    console.log("************111111111111")
     const { data: assessments, pagination } = await customerAssessmentDao.getByStatusDirect(
       statusFilter,
       page,
       limit,
-      searchQuery
+      searchQuery,
+      insurance_admin_id
     );
+    /*console.log("************12122 ",assessments.length)
+        if (!assessments || assessments.length == 0) {
+          console.log("************1234 ",assessments.length)
+          return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+        } */
+    let user = null;
+    let details = null;
+    let enrichedAssessments
+    if (assessments && assessments.length > 0) {
+      enrichedAssessments = await Promise.all(
+        assessments.map(async (assessment) => {
+          try {
+            user = await userDao.getById(assessment.user_id);
+          } catch (e) {
+            console.error("Error fetching user for assessment:", assessment._id, e);
+          }
 
-    if (!assessments || assessments.length === 0) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+          try {
+            // Fetch CustomerAssessmentDetails using customer_assessment_id
+            details = await customerAssessmentDetailsDao.findOne({
+              customer_assessment_id: assessment._id
+            }).select("vin_number vin_image decoded");
+          } catch (e) {
+            console.error("Error fetching assessment details:", assessment._id, e);
+          }
+
+          return {
+            ...assessment.toObject(),
+            vin_number: details ? details.vin_number : null,
+            user: user
+              ? {
+                name: user.name,
+                email: user.email,
+                status: user.status,
+                phone_number: user.phone_number,
+              }
+              : null,
+          };
+        })
+      );
     }
-    const enrichedAssessments = await Promise.all(
-      assessments.map(async (assessment) => {
-        let user = null;
-        let details = null;
-
-        try {
-          user = await userDao.getById(assessment.user_id);
-        } catch (e) {
-          console.error("Error fetching user for assessment:", assessment._id, e);
-        }
-
-        try {
-          // Fetch CustomerAssessmentDetails using customer_assessment_id
-          details = await customerAssessmentDetailsDao.findOne({
-            customer_assessment_id: assessment._id
-          }).select("vin_number vin_image decoded");
-        } catch (e) {
-          console.error("Error fetching assessment details:", assessment._id, e);
-        }
-
-        return {
-          ...assessment.toObject(),
-          vin_number: details ? details.vin_number : null,
-          user: user
-            ? {
-              name: user.name,
-              email: user.email,
-              status: user.status,
-              phone_number: user.phone_number,
-            }
-            : null,
-        };
-      })
-    );
-
     return successResponse(
       req,
       res,
@@ -458,12 +413,12 @@ exports.getAssessmentsByStatus = async (req, res) => {
       success_messages.ASSESSMENT_STATUS_FETCH
     );
   } catch (error) {
-    console.error("Error fetching assessments:", error);
+    console.log("Error fetching assessments:", error);
     return errorResponse(
       req,
       res,
       httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_FETCH_FAILED
+      error_messages.ASSESSMENT_LINK_FAILED
     );
   }
 };
