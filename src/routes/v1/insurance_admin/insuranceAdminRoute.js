@@ -13,7 +13,8 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     getTermsAndConditions, createVinInstruction, getVinInstructions,
     updateAssessmentStatus,
     resendAssessmentLink, flagForReview,
-    updateAssessmentActionOnly } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+    updateAssessmentActionOnly,
+    getSubmittedAssessmentWithDetails } = require("../../../controllers/v1/insurance_admin/customer_assessment");
 
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
@@ -40,8 +41,8 @@ router.post('/deleteSubAdmin', verifyInsuranceAdminToken,
 router.post("/start-assessment", verifyInsuranceAdminToken, sendAssessmentLink);
 router.post("/resend-link", verifyInsuranceAdminToken, resendAssessmentLink);
 //router.get("/fetch-list", getAllAssessments);
-router.get("/assessment_details/:id",verifyInsuranceAdminToken, getAssessmentById);
-router.get("/assessment_status",verifyInsuranceAdminToken, getAssessmentsByStatus);
+router.get("/assessment_details/:id", getAssessmentById);
+router.get("/assessment_status", verifyInsuranceAdminToken, getAssessmentsByStatus);
 // router.post("/review-submit/:assessmentId", submitReview);
 // router.post("/update-permission/:assessmentId", updatePermissions);
 // router.post("/terms-condition/:assessmentId", acceptTerms);
@@ -51,5 +52,5 @@ router.get("/assessment_status",verifyInsuranceAdminToken, getAssessmentsByStatu
 router.put("/status/:assessmentId", updateAssessmentStatus);
 router.put("/flag/:assessmentId", flagForReview);
 router.put("/action/:assessmentId", updateAssessmentActionOnly);
-
+router.get("/submit/:id", getSubmittedAssessmentWithDetails)
 module.exports = router;

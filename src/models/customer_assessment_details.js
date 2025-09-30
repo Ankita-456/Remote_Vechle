@@ -81,9 +81,17 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     description: {
         type: String
     },
-    image:{
+    image: {
         type: String
-    }
+    },
+    location_coordinates: {
+        latitude: {
+            type: Number
+        },
+        longitude: {
+            type: Number
+        },
+    },
 }, {
     timestamps: true // includes createdAt and updatedAt
 });
