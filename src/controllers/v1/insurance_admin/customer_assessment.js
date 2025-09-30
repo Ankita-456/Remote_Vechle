@@ -347,8 +347,8 @@ exports.getAssessmentsByStatus = async (req, res) => {
     const { page = 1, limit = 10, searchQuery = "", status } = req.query;
     const insurance_admin_id = req.insurance_admin._id
     // Default ACTIVE (1)
-    let statusFilter = STATUS.ACTIVE;
-
+    //let statusFilter = STATUS.ACTIVE;
+    let statusFilter
     if (status !== undefined) {
       const numericStatus = Number(status);
       const allowedStatuses = Object.values(STATUS);
@@ -356,7 +356,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
         statusFilter = numericStatus;
       }
     }
-    console.log("************111111111111")
+
     const { data: assessments, pagination } = await customerAssessmentDao.getByStatusDirect(
       statusFilter,
       page,
@@ -364,11 +364,9 @@ exports.getAssessmentsByStatus = async (req, res) => {
       searchQuery,
       insurance_admin_id
     );
-    /*console.log("************12122 ",assessments.length)
-        if (!assessments || assessments.length == 0) {
-          console.log("************1234 ",assessments.length)
-          return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
-        } */
+        //console.log("************111111111111",assessments)
+        //console.log("************pagination",pagination)
+
     let user = null;
     let details = null;
     let enrichedAssessments
@@ -385,7 +383,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
             // Fetch CustomerAssessmentDetails using customer_assessment_id
             details = await customerAssessmentDetailsDao.findOne({
               customer_assessment_id: assessment._id
-            }).select("vin_number vin_image decoded");
+            })//.select("vin_number vin_image decoded");
           } catch (e) {
             console.error("Error fetching assessment details:", assessment._id, e);
           }

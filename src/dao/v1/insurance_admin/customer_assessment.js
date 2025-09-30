@@ -74,10 +74,13 @@ const save = async (instance) => {
   }
 };
 
-const getByStatusDirect = async (status, page, limit, searchQuery,insurance_admin_id) => {
+const getByStatusDirect = async (status, page, limit, searchQuery, insurance_admin_id) => {
   try {
-    const query = { status };
-     query.insurance_admin_id = insurance_admin_id;
+    const query = {};
+    query.insurance_admin_id = insurance_admin_id;
+    if (status != undefined) {
+      query.status = status
+    }
     // search filter (optional)
     if (searchQuery) {
       query.$or = [
@@ -86,7 +89,7 @@ const getByStatusDirect = async (status, page, limit, searchQuery,insurance_admi
         { policy_number: { $regex: searchQuery, $options: "i" } },
       ];
     }
-    console.log("query ",query)
+    console.log("query ", query)
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
@@ -96,12 +99,15 @@ const getByStatusDirect = async (status, page, limit, searchQuery,insurance_admi
 
     return {
       data,
-      total,
-      currentPage: Number(page),
-      totalPages: Math.ceil(total / limit),
+      pagination: {
+        total,
+        currentPage: Number(page),
+        totalPages: Math.ceil(total / limit),
+      }
+
     };
   } catch (err) {
-    console.log('err  ',err)
+    console.log('err  ', err)
     throw err;
   }
 };
@@ -168,7 +174,7 @@ const updateFlag = async (id, description) => {
         assessment_status: 'Flagged for Review',
         description: description
       },
-      { new: true } 
+      { new: true }
     );
   } catch (error) {
     console.error("DAO Error - updateFlag:", error);
