@@ -93,7 +93,7 @@ const getByStatusDirect = async (status, page, limit, searchQuery, insurance_adm
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
-      CustomerAssessment.find(query).skip(skip).limit(Number(limit)),
+      CustomerAssessment.find(query).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
       CustomerAssessment.countDocuments(query),
     ]);
 

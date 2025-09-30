@@ -367,12 +367,14 @@ exports.getAssessmentsByStatus = async (req, res) => {
         //console.log("************111111111111",assessments)
         //console.log("************pagination",pagination)
 
-    let user = null;
-    let details = null;
+    
     let enrichedAssessments
     if (assessments && assessments.length > 0) {
+      
       enrichedAssessments = await Promise.all(
         assessments.map(async (assessment) => {
+          let user = null;
+          let details = null;
           try {
             user = await userDao.getById(assessment.user_id);
           } catch (e) {
@@ -393,6 +395,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
             vin_number: details ? details.vin_number : null,
             user: user
               ? {
+                _id : user._id,
                 name: user.name,
                 email: user.email,
                 status: user.status,
