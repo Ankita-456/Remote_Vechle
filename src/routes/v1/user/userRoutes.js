@@ -31,7 +31,7 @@ router.post("/signature/:assessmentId", signatureImageUpload.single('signature_i
 router.put("/update-language/:assessmentId", updatePreferredLanguage);
 router.put("/terms-condition/:assessmentId", acceptTerms);
 router.get("/fetch-terms", getTermsAndConditions);
-router.post('/vin-instruction', instructionVin.array('images', 5), createVinInstruction);
+router.put('/vin-instruction/:assessmentId', instructionVin.array('images', 5), createVinInstruction);
 router.get("/vin-instruction", getVinInstructions);
 router.post("/update-permission/:assessmentId", updatePermissions);
 router.post("/review-submit/:assessmentId", submitReview);

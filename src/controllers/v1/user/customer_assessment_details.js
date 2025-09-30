@@ -343,11 +343,16 @@ exports.getTermsAndConditions = async (req, res) => {
 // ----------------- VIN INSTRUCTION APIs ------------------
 
 // Create VIN instruction (stored in CustomerAssessmentDetails)
+
 exports.createVinInstruction = async (req, res) => {
   try {
+    console.log("======== createVinInstruction called ========");
+
     const { assessmentId } = req.params;
     const { title, description } = req.body;
+    console.log("Request body:", req.body);
 
+    // Validation
     if (!assessmentId || !title || !description) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
     }
@@ -356,12 +361,10 @@ exports.createVinInstruction = async (req, res) => {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
     }
 
-    const images = req.files
-      .map(file => `${req.protocol}://${req.get("host")}/uploads/vinInstruction/${file.filename}`)
-      .join(',');
+    const image = `${req.protocol}://${req.get("host")}/uploads/vinInstruction/${req.files[0].filename}`;
+    console.log("Uploaded image:", image);
 
     let details = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
-
     if (!details) {
       const assessment = await customerAssessmentDao.getById(assessmentId);
       if (!assessment) return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
@@ -369,28 +372,22 @@ exports.createVinInstruction = async (req, res) => {
       details = await customerAssessmentDetailsDao.create({
         user_id: assessment.user_id,
         customer_assessment_id: assessment._id,
-        vin_instruction: [{
-          title,
-          description,
-          images,
-          createdAt: new Date(),
-        }],
+        title,
+        description,
+        image,
       });
 
+      console.log("Created new details:", details);
       return successResponse(req, res, details, httpStatus.CREATED, success_messages.RECORD_ADDED);
     }
 
-    // Append new VIN instruction
-    details.vin_instruction = details.vin_instruction || [];
-    details.vin_instruction.push({
-      title,
-      description,
-      images,
-      createdAt: new Date(),
-    });
+    details.title = title;
+    details.description = description;
+    details.image = image;
 
     await details.save();
 
+    console.log("Updated details after adding VIN instruction:", JSON.stringify(details, null, 2));
     return successResponse(req, res, details, httpStatus.CREATED, success_messages.VIN_INSTRUCTION_CREATED);
 
   } catch (error) {
@@ -454,7 +451,6 @@ exports.updatePermissions = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.PERMISSIONS_UPDATE_FAILED);
   }
 };
-
 
 // Submit reviews
 exports.submitReview = async (req, res) => {

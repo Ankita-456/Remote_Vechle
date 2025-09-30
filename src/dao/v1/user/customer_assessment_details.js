@@ -143,5 +143,21 @@ module.exports = {
       throw error;
     }
   },
+
+    findAllVinInstructions: async () => {
+    try {
+      const instructions = await CustomerAssessmentDetails.find({
+        $or: [
+          { title: { $exists: true, $ne: "" } },
+          { description: { $exists: true, $ne: "" } }
+        ]
+      }).select("title description image customer_assessment_id"); // pick only necessary fields
+
+      return instructions;
+    } catch (error) {
+      console.error("DAO error in findAllVinInstructions:", error);
+      throw error;
+    }
+  },
 }
 

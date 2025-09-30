@@ -49,7 +49,7 @@ exports.sendAssessmentLink = async (req, res) => {
       policy_number,
       preferred_language,
       license_plate,
-      status: CONST_KEY.STATUS.ACTIVE,
+      status: CONST_KEY.STATUS.PENDING,
       expiresAt: assessmentExpiry,
     });
     // genrate link

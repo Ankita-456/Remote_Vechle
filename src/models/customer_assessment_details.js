@@ -75,6 +75,15 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
         min: 1,
         max: 5
     },
+    title: {
+        type: String
+    },
+    description: {
+        type: String
+    },
+    image:{
+        type: String
+    }
 }, {
     timestamps: true // includes createdAt and updatedAt
 });
