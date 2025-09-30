@@ -32,6 +32,7 @@ exports.createTenant = async (req, res) => {
         const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
             email: companyAdminEmail, status: { $ne: CONST_KEY.STATUS.DELETED },
         });
+
         if (admin && (admin.role_id.role != CONST_KEY.ROLE.SUPER_ADMIN &&
             admin.role_id.role != CONST_KEY.ROLE.USER)
         ) {

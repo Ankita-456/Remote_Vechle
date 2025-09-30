@@ -39,9 +39,9 @@ router.post('/deleteSubAdmin', verifyInsuranceAdminToken,
 // Customer-Assessment-related routes under /user
 router.post("/start-assessment", verifyInsuranceAdminToken, sendAssessmentLink);
 router.post("/resend-link", verifyInsuranceAdminToken, resendAssessmentLink);
-router.get("/fetch-list", getAllAssessments);
-router.get("/assessment_details/:id", getAssessmentById);
-router.get("/assessment_status", getAssessmentsByStatus);
+//router.get("/fetch-list", getAllAssessments);
+router.get("/assessment_details/:id",verifyInsuranceAdminToken, getAssessmentById);
+router.get("/assessment_status",verifyInsuranceAdminToken, getAssessmentsByStatus);
 // router.post("/review-submit/:assessmentId", submitReview);
 // router.post("/update-permission/:assessmentId", updatePermissions);
 // router.post("/terms-condition/:assessmentId", acceptTerms);
