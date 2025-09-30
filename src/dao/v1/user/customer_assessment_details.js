@@ -13,6 +13,7 @@ module.exports = {
 
   findOne: async (query) => {
     try {
+      //console.log("query ************* ",query)
       return await CustomerAssessmentDetails.findOne(query);
     } catch (error) {
       console.error("Error in findOne:", error);
