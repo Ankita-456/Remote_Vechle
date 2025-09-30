@@ -245,9 +245,9 @@ exports.submitSignatureImage = async (req, res) => {
 exports.updatePreferredLanguage = async (req, res) => {
   try {
     const { assessmentId } = req.params;
-    const { language } = req.body;
+    const { preferred_language } = req.body;
 
-    if (!assessmentId || !language) {
+    if (!assessmentId || !preferred_language) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
     }
 
@@ -262,18 +262,17 @@ exports.updatePreferredLanguage = async (req, res) => {
       details = await customerAssessmentDetailsDao.create({
         user_id: assessment.user_id,
         customer_assessment_id: assessment._id,
-        language: language, // initial language
+        preferred_language: preferred_language, // initial language
       });
 
       return successResponse(req, res, details,  httpStatus.OK, success_messages.LANGUAGE_ADDED_CUSTOMMER_DETAILS);
     }
 
     // Update existing details
-    const updatedDetails = await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, { language });
+    const updatedDetails = await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, { preferred_language });
 
     return successResponse(req, res, updatedDetails, httpStatus.OK, success_messages.PREFERRED_LANGUAGE_UPDATED);
   } catch (error) {
-    console.error("Error in updatePreferredLanguage:", error.message);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.PREFERRED_LANGUAGE_UPDATE_FAILED);
   }
 };

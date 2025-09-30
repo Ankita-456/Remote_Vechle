@@ -51,7 +51,7 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     status: {
         type: Number,
     },
-    language: {
+    preferred_language: {
         type: String,
         enum: ["English", "Greek", "Russian", "Hebrew"],
         default: "English"
