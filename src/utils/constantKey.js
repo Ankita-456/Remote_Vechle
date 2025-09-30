@@ -6,7 +6,8 @@ const CONST_KEY = {
         SUSPENDED: 3,
         PENDING: 4,
         COMPLETED: 5,
-        EXPIRED: 6
+        EXPIRED: 6,
+        SUBMITTED: 7
     },
     ROLE: {
         SUPER_ADMIN: 'Super_Admin',

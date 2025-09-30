@@ -47,14 +47,14 @@ const customerAssessmentSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
-    location_coordinates: {
-        latitude: {
-            type: Number
-        },
-        longitude: {
-            type: Number
-        },
-    },
+    // location_coordinates: {
+    //     latitude: {
+    //         type: Number
+    //     },
+    //     longitude: {
+    //         type: Number
+    //     },
+    // },
     terms_content: {
         type: String,
     },
