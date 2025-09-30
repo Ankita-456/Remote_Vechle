@@ -66,6 +66,15 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     terms_accepted_at: {
         type: Date,
     },
+    review: {
+        type: String,
+        default: ""
+    },
+    rating: {
+        type: Number,
+        min: 1,
+        max: 5
+    },
 }, {
     timestamps: true // includes createdAt and updatedAt
 });

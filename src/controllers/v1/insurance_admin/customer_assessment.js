@@ -539,48 +539,48 @@ exports.getAssessmentsByAction = async (req, res) => {
   }
 };
 
-// Submit reviews
-exports.submitReview = async (req, res) => {
-  try {
-    const { assessmentId } = req.params;
-    const { review, rating } = req.body;
+// // Submit reviews
+// exports.submitReview = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+//     const { review, rating } = req.body;
 
-    if (!assessmentId) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
-    }
+//     if (!assessmentId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
+//     }
 
-    if (!review || typeof review !== "string") {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REVIEW_REQUIRED);
-    }
+//     if (!review || typeof review !== "string") {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REVIEW_REQUIRED);
+//     }
 
-    if (!rating || isNaN(rating) || rating < 1 || rating > 5) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.RATING_INVALID);
-    }
+//     if (!rating || isNaN(rating) || rating < 1 || rating > 5) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.RATING_INVALID);
+//     }
 
-    const assessment = await customerAssessmentDao.getById(assessmentId);
-    if (!assessment) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
-    }
+//     const assessment = await customerAssessmentDao.getById(assessmentId);
+//     if (!assessment) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+//     }
 
-    assessment.review = review;
-    assessment.rating = Number(rating);
-    assessment.assessment_status = "Completed";
+//     assessment.review = review;
+//     assessment.rating = Number(rating);
+//     assessment.assessment_status = "Completed";
 
-    await customerAssessmentDao.save(assessment);
-    const responseData = {
-      _id: assessment._id,
-      customer_name: assessment.customer_name,
-      review: assessment.review,
-      rating: assessment.rating,
-      assessment_status: assessment.assessment_status,
-    };
+//     await customerAssessmentDao.save(assessment);
+//     const responseData = {
+//       _id: assessment._id,
+//       customer_name: assessment.customer_name,
+//       review: assessment.review,
+//       rating: assessment.rating,
+//       assessment_status: assessment.assessment_status,
+//     };
 
-    return successResponse(req, res, responseData, httpStatus.OK, success_messages.REVIEW_SUBMITTED);
-  } catch (error) {
-    console.error("Error - submitReview:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.REVIEW_SUBMIT_FAILED);
-  }
-};
+//     return successResponse(req, res, responseData, httpStatus.OK, success_messages.REVIEW_SUBMITTED);
+//   } catch (error) {
+//     console.error("Error - submitReview:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.REVIEW_SUBMIT_FAILED);
+//   }
+// };
 
 
 exports.flagForReview = async (req, res) => {

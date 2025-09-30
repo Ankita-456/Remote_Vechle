@@ -42,7 +42,7 @@ router.post("/resend-link", verifyInsuranceAdminToken, resendAssessmentLink);
 router.get("/fetch-list", getAllAssessments);
 router.get("/assessment_details/:id", getAssessmentById);
 router.get("/assessment_status", getAssessmentsByStatus);
-router.post("/review-submit/:assessmentId", submitReview);
+// router.post("/review-submit/:assessmentId", submitReview);
 // router.post("/update-permission/:assessmentId", updatePermissions);
 // router.post("/terms-condition/:assessmentId", acceptTerms);
 // router.get("/fetch-terms", getTermsAndConditions);

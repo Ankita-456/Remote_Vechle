@@ -454,3 +454,56 @@ exports.updatePermissions = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.PERMISSIONS_UPDATE_FAILED);
   }
 };
+
+
+// Submit reviews
+exports.submitReview = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    const { review, rating } = req.body;
+
+    // Validate input
+    if (!assessmentId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
+    }
+    if (!review || typeof review !== "string") {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REVIEW_REQUIRED);
+    }
+    if (!rating || isNaN(rating) || rating < 1 || rating > 5) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.RATING_INVALID);
+    }
+
+    // Check assessment details exist
+    let assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
+    if (!assessmentDetails) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    }
+
+    // Update review + rating
+    const updatedDetails = await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, {
+      review,
+      rating: Number(rating),
+      status: 5,
+    });
+
+    // Prepare response
+    const responseData = {
+      _id: updatedDetails._id,
+      review: updatedDetails.review,
+      rating: updatedDetails.rating,
+      status: updatedDetails.status,
+    };
+
+    return successResponse(req, res, responseData, httpStatus.OK, success_messages.REVIEW_SUBMITTED);
+
+  } catch (error) {
+    console.error("Error - submitReview:", error.message);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.REVIEW_SUBMIT_FAILED,
+      error
+    );
+  }
+};
