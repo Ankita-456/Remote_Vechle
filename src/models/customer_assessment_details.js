@@ -41,12 +41,14 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
         type: String
     },
     decoded: {
-        vin_number: String,
+        // vin_number: String,
         make: String,
         model: String,
         year: String,
         engine: String,
-        body: String
+        body: String,
+        color: String,
+        gearbox_type: Number
     },
     status: {
         type: Number,
@@ -92,6 +94,23 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
             type: Number
         },
     },
+    damage_analysis: [
+        {
+            image_url: { type: String },
+            side_of_image: { type: String },
+            overlaps: [
+                {
+                    damage: { type: String },
+                    part: { type: String },
+                    ai_message: { type: String }
+                }
+            ],
+            annotated_image_url: { type: String },
+            customer_assessment_id: { type: String },
+            message: { type: String }
+        }
+    ],
+
 }, {
     timestamps: true // includes createdAt and updatedAt
 });

@@ -7,7 +7,7 @@ const {
 const {
     instructionVin
 } = require("../../../utils/fileUpload");
-const { acceptTerms, uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage, updatePreferredLanguage, createVinInstruction, getVinInstructions, getTermsAndConditions, updatePermissions, submitReview } = require("../../../controllers/v1/user/customer_assessment_details");
+const { acceptTerms, uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage, updatePreferredLanguage, createVinInstruction, getVinInstructions, getTermsAndConditions, updatePermissions, submitReview, detectVehicleDamage } = require("../../../controllers/v1/user/customer_assessment_details");
 
 //-------------------------------------- Customer-Assessment details----------------------------//
 
@@ -27,6 +27,8 @@ router.post(
     ]),
     uploadAllVehicleImages
 );
+router.post("/damage-images/:assessmentId", detectVehicleDamage)
+
 router.post("/signature/:assessmentId", signatureImageUpload.single('signature_image'), submitSignatureImage);
 router.put("/update-language/:assessmentId", updatePreferredLanguage);
 router.put("/terms-condition/:assessmentId", acceptTerms);

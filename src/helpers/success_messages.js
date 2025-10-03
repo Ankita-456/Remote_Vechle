@@ -27,7 +27,7 @@ module.exports = {
   VIN_INSTRUCTION_CREATED: "VIN instruction created successfully!",
   VIN_INSTRUCTION_FETCH: "VIN instructions fetched successfully!",
   PASSWORD_RESET: "If this email is registered, a password reset link has been sent!",
- // PASSWORD_RESET: "Password reset successfully!",
+  // PASSWORD_RESET: "Password reset successfully!",
   PASSWORD_CHANGED: "Password changed successfully!",
   PASSWORD_RESET_LINK: "Password reset link sent to email",
   TEANENT_CREATED: "Tenanet created successfully",
@@ -47,12 +47,13 @@ module.exports = {
   ASSESSMENT_RESEND_LINK: "Assessment link resent successfully. Expiry updated if it was expired.",
   FLAGGED_FOR_REVIEW: "Assessment flagged for review successfully'",
   //LOGIN_SUCCESS : "Login Successfully!",
-  DASHBOARD_ASSESSMENT_SUCCESS : "Dashboard assessment featch successfully!",
-  LOGOUT_SUCCESSFULLY : "Logout Successfully!",
-  PROFILE_GET_SUCCESSFULLY : "Profile get successfully",
-  UPDATED_ACTION:"Updated action successfully!",
-  LANGUAGE_ADDED_CUSTOMMER_DETAILS:"CustomerAssessmentDetails created with language",
- RECORD_ADDED: "VIN instruction created and details record added"
-    
+  DASHBOARD_ASSESSMENT_SUCCESS: "Dashboard assessment featch successfully!",
+  LOGOUT_SUCCESSFULLY: "Logout Successfully!",
+  PROFILE_GET_SUCCESSFULLY: "Profile get successfully",
+  UPDATED_ACTION: "Updated action successfully!",
+  LANGUAGE_ADDED_CUSTOMMER_DETAILS: "CustomerAssessmentDetails created with language",
+  RECORD_ADDED: "VIN instruction created and details record added",
+  DAMAGE_ANALYSIS_DONE: "Damage vechile images successfully!"
+
 };
 
