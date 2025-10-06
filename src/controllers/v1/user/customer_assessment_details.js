@@ -564,7 +564,7 @@ exports.detectVehicleDamage = async (req, res) => {
     const aiResults = aiResponse.data.results;
 
     const formattedResults = aiResults.map(item => ({
-      image_url: item.image_url,
+      // image_url: item.image_url,
       side_of_image: item.side_of_image,
       annotated_image_url: item.annotated_image_url,
       user_id: item.user_id || assessmentId,
