@@ -96,21 +96,18 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     },
     damage_analysis: [
         {
-            image_url: { type: String },
             side_of_image: { type: String },
+            annotated_image_url: { type: String },
+            message: { type: String },
             overlaps: [
                 {
                     damage: { type: String },
                     part: { type: String },
-                    ai_message: { type: String }
-                }
+                    ai_message: { type: String },
+                },
             ],
-            annotated_image_url: { type: String },
-            customer_assessment_id: { type: String },
-            message: { type: String }
-        }
+        },
     ],
-
 }, {
     timestamps: true // includes createdAt and updatedAt
 });

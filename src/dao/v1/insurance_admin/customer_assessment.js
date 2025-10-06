@@ -182,7 +182,6 @@ const updateFlag = async (id, description) => {
   }
 };
 
-// customerAssessmentDao.js
 const updateStatus = async (id, status) => {
   return await Assessment.findByIdAndUpdate(
     id,
@@ -191,35 +190,21 @@ const updateStatus = async (id, status) => {
   );
 };
 
-// customerAssessmentDao.js
-const findById = async (id) => {
-  return await Assessment.findById(id);
-};
-
-
-const updateAssessmentActionOnly = async (id, action) => {
+const updateAssessmentActionOnly = async (assessmentId, action, status) => {
   try {
-    const allowedActions = ["Accept", "Reject", "Resend"];
-    if (!allowedActions.includes(action)) return null;
+    const updateData = { action };
+    if (status !== undefined) updateData.status = status;
 
-    let updateData = { action };
-
-    if (action === "Resend") {
-      updateData.$inc = { resend_count: 1 };
-    }
-
-    const updatedAssessment = await CustomerAssessment.findByIdAndUpdate(
-      id,
-      updateData,
+    return await CustomerAssessment.findByIdAndUpdate(
+      assessmentId,
+      { $set: updateData },
       { new: true }
     );
-
-    return updatedAssessment;
   } catch (error) {
     console.error("DAO Error - updateAssessmentActionOnly:", error);
     throw error;
   }
-};
+}
 
 
 module.exports = {
@@ -237,6 +222,5 @@ module.exports = {
   findByAction,
   updateFlag,
   updateStatus,
-  findById,
   updateAssessmentActionOnly
 };
