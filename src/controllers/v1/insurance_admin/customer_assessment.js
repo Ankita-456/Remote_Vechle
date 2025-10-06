@@ -70,56 +70,44 @@ exports.sendAssessmentLink = async (req, res) => {
 // resend - assessment link
 exports.resendAssessmentLink = async (req, res) => {
   try {
-    const { email, phone_number } = req.body;
+    const { phone_number } = req.body;
 
-    //  Check if user exists
-    const existingUser = await userDao.findByDetails(email, phone_number);
+    // Check if user exists
+    let existingUser = await userDao.findByPhoneNumber(phone_number);
     if (!existingUser) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.NOT_FOUND,
-        error_messages.CUSTOMER_DOESNOT_EXIST
-      );
-    }
-    const latestAssessment = await customerAssessmentDao.findLatestByUserId(existingUser._id);
-    if (!latestAssessment || !latestAssessment.shared_link) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.NOT_FOUND,
-        error_messages.NOT_EXIST_LINK
-      );
+      return errorResponse(req, res, 404, error_messages.CUSTOMER_DOESNOT_EXIST);
     }
 
-    //  Update expiry 
+    // Find latest assessment
+    let latestAssessment = await customerAssessmentDao.findLatestByUserId(existingUser._id);
+    if (!latestAssessment) {
+      return errorResponse(req, res, 404, error_messages.NOT_EXIST_LINK);
+    }
+
+    // Generate new link if status is REJECTED
+    if (latestAssessment.status === CONST_KEY.STATUS.REJECTED) {
+      const newSharedLink = `${process.env.ASSESSMENT_BASE_URL}/${latestAssessment._id}?t=${Date.now()}`; // unique new link
+      latestAssessment.shared_link = newSharedLink;
+      latestAssessment.status = CONST_KEY.STATUS.PENDING; // reset status to pending
+      await latestAssessment.save();
+    }
+
+    // Extend expiry if expired
     if (latestAssessment.expiresAt < new Date()) {
       latestAssessment.expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
       await latestAssessment.save();
     }
 
-    // Send SMS using the same link
-    const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(
-      `Hello ${existingUser.name}, please complete your vehicle assessment here: ${latestAssessment.shared_link}`
-    )}`;
+    // Send SMS
+    const smsMessage = `Hello ${existingUser.name}, please complete your vehicle assessment here: ${latestAssessment.shared_link}`;
+    const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
+
     await axios.get(smsUrl);
 
-    return successResponse(
-      req,
-      res,
-      latestAssessment,
-      200,
-      success_messages.ASSESSMENT_RESEND_LINK
-    );
-
+    return successResponse(req, res, latestAssessment, 200, success_messages.ASSESSMENT_RESEND_LINK);
   } catch (error) {
-    console.error(error);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_LINK_FAILED
-    );
+    console.error("Error in resendAssessmentLink:", error);
+    return errorResponse(req, res, 500, error_messages.ASSESSMENT_LINK_FAILED, error);
   }
 };
 
