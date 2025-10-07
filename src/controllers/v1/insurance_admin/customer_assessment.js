@@ -1,8 +1,6 @@
 const httpStatus = require('http-status');
 const customerAssessmentDao = require('../../../dao/v1/insurance_admin/customer_assessment');
 const { successResponse, errorResponse } = require('../../../utils/apiResponse');
-const successMessages = require('../../../helpers/success_messages');
-const crypto = require("crypto");
 const axios = require("axios");
 const success_messages = require('../../../helpers/success_messages');
 const error_messages = require('../../../helpers/error_messages');
@@ -23,7 +21,7 @@ exports.sendAssessmentLink = async (req, res) => {
     if (!existingUser) {
       const userRole = await userDao.findRoleByName("User");
       if (!userRole) {
-        return errorResponse(req, res, 400, error_messages.ROLE_NOT_FOUND);
+        return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
       }
       existingUser = await userDao.create({
         name,
@@ -60,10 +58,10 @@ exports.sendAssessmentLink = async (req, res) => {
     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
 
     await axios.get(smsUrl);
-    return successResponse(req, res, newAssessment, 200, success_messages.ASSESSMENT_CREATED);
+    return successResponse(req, res, newAssessment, httpStatus.OK, success_messages.ASSESSMENT_CREATED);
   } catch (error) {
     console.error("Error in sendAssessmentLink:", error.message);
-    return errorResponse(req, res, 500, error_messages.ASSESSMENT_LINK_FAILED, error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_LINK_FAILED, error);
   }
 };
 
@@ -75,13 +73,13 @@ exports.resendAssessmentLink = async (req, res) => {
     // Check if user exists
     let existingUser = await userDao.findByPhoneNumber(phone_number);
     if (!existingUser) {
-      return errorResponse(req, res, 404, error_messages.CUSTOMER_DOESNOT_EXIST);
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.CUSTOMER_DOESNOT_EXIST);
     }
 
     // Find latest assessment
     let latestAssessment = await customerAssessmentDao.findLatestByUserId(existingUser._id);
     if (!latestAssessment) {
-      return errorResponse(req, res, 404, error_messages.NOT_EXIST_LINK);
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_EXIST_LINK);
     }
 
     // Generate new link if status is REJECTED
@@ -104,10 +102,10 @@ exports.resendAssessmentLink = async (req, res) => {
 
     await axios.get(smsUrl);
 
-    return successResponse(req, res, latestAssessment, 200, success_messages.ASSESSMENT_RESEND_LINK);
+    return successResponse(req, res, latestAssessment, httpStatus.OK, success_messages.ASSESSMENT_RESEND_LINK);
   } catch (error) {
     console.error("Error in resendAssessmentLink:", error);
-    return errorResponse(req, res, 500, error_messages.ASSESSMENT_LINK_FAILED, error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_LINK_FAILED, error);
   }
 };
 
@@ -293,13 +291,13 @@ exports.getAssessmentsByStatus = async (req, res) => {
       searchQuery,
       insurance_admin_id
     );
-        //console.log("************111111111111",assessments)
-        //console.log("************pagination",pagination)
+    //console.log("************111111111111",assessments)
+    //console.log("************pagination",pagination)
 
-    
+
     let enrichedAssessments
     if (assessments && assessments.length > 0) {
-      
+
       enrichedAssessments = await Promise.all(
         assessments.map(async (assessment) => {
           let user = null;
@@ -324,7 +322,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
             vin_number: details ? details.vin_number : null,
             user: user
               ? {
-                _id : user._id,
+                _id: user._id,
                 name: user.name,
                 email: user.email,
                 status: user.status,
@@ -376,11 +374,11 @@ exports.updateAssessmentActionOnly = async (req, res) => {
 
     let status;
     if (action === "Accept") {
-      status = CONST_KEY.STATUS.COMPLETED; 
+      status = CONST_KEY.STATUS.COMPLETED;
     } else if (action === "Reject") {
-      status = CONST_KEY.STATUS.PENDING;   
+      status = CONST_KEY.STATUS.REJECTED;
     } else {
-      status = undefined;       
+      status = undefined;
     }
     const updatedAssessment = await customerAssessmentDao.updateAssessmentActionOnly(
       assessmentId,
@@ -408,56 +406,55 @@ exports.updateAssessmentActionOnly = async (req, res) => {
   }
 };
 
-//get assessment-action
-exports.getAssessmentsByAction = async (req, res) => {
-  try {
-    const { action } = req.query; // Accept, Reject
-
-    if (!action || !["Accept", "Reject"].includes(action)) {
-      return errorResponse(req, res, 400, error_messages.VALID_ACTION_REQUIRED);
-    }
-    const assessments = await customerAssessmentDao.findByAction(action);
-
-    return res(200).json({
-      success: true,
-      count: assessments.length,
-      data: assessments
-    });
-  } catch (error) {
-    console.error("Error in getAssessmentsByAction:", error);
-    return errorResponse(req, res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_FETCH_FAILED);
-  }
-};
-
 //flag for review
 exports.flagForReview = async (req, res) => {
   try {
     const { assessmentId } = req.params;
     const { description } = req.body;
-    if (!description || description.trim() === '') {
-      return errorResponse(req, res, 400, error_messages.DESCRIPTION_REQUIRED);
+
+    // Validate description
+    if (!description || description.trim() === "") {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.DESCRIPTION_REQUIRED);
     }
 
     // Fetch assessment
     const assessment = await customerAssessmentDao.getById(assessmentId);
     if (!assessment) {
-      return errorResponse(req, res, 400, error_messages.ASSESSMENT_NOT_FOUND);
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
     }
 
-    // Update flag/status - description
-    const updatedAssessment = await customerAssessmentDao.updateFlag(assessmentId, description);
+    // Check if current status = Completed (5)
+    if (assessment.status !== CONST_KEY.STATUS.COMPLETED) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        error_messages.ASSESSMENT_ONLY_COMPLETED
+      );
+    }
+
+    // Update status-Flagged for Review (9)
+    assessment.status = CONST_KEY.STATUS.FLAGGED_FOR_REVIEW;
+    assessment.description = description;
+    assessment.flagged_at = new Date();
+    await assessment.save();
     return successResponse(
       req,
       res,
-      updatedAssessment,
+      {
+        _id: assessment._id,
+        status: assessment.status,
+        flag_description: assessment.description,
+        flagged_at: assessment.flagged_at,
+      },
       httpStatus.OK,
       success_messages.FLAGGED_FOR_REVIEW
     );
   } catch (error) {
-    console.error('Error in flagForReview:', error);
-    return errorResponse(req, res,
+    console.error("Error in flagForReview:", error);
+    return errorResponse(
+      req,
+      res,
       httpStatus.INTERNAL_SERVER_ERROR,
       error_messages.FLAGGED_FOR_REVIEW_FAILED
     );
@@ -479,7 +476,7 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
         error_messages.ASSESSMENT_NOT_FOUND
       );
     }
-    assessment.status = CONST_KEY.STATUS.SUBMITTED; 
+    assessment.status = CONST_KEY.STATUS.SUBMITTED;
     await assessment.save();
 
     // Fetch user details
@@ -498,11 +495,11 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
         ...assessment.toObject(),
         user: user
           ? {
-              name: user.name,
-              email: user.email,
-              status: user.status,
-              phone_number: user.phone_number,
-            }
+            name: user.name,
+            email: user.email,
+            status: user.status,
+            phone_number: user.phone_number,
+          }
           : null,
         details: assessmentDetails || [],
       },
@@ -517,6 +514,71 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
       httpStatus.INTERNAL_SERVER_ERROR,
       error_messages.ASSESSMENT_FETCH_FAILED,
       error
+    );
+  }
+};
+
+//update-expired-status
+exports.updateExpiredAssessmentById = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    if (!assessmentId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
+    }
+    const assessment = await customerAssessmentDao.getById(assessmentId);
+
+    if (!assessment) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    }
+
+    const createdAt = new Date(assessment.createdAt);
+    const expiresAt = new Date(assessment.expiresAt);
+    const currentTime = new Date();
+
+    if (!createdAt || !expiresAt) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.MISSING_RECORD);
+    }
+    // Expiry condition check
+    if (currentTime > expiresAt) {
+      // Update status to EXPIRED (6)
+      assessment.status = STATUS.EXPIRED; // 6
+      assessment.updatedAt = new Date();
+      await assessment.save();
+
+      return successResponse(
+        req,
+        res,
+        {
+          _id: assessment._id,
+          createdAt: assessment.createdAt,
+          expiresAt: assessment.expiresAt,
+          status: assessment.status,
+        },
+        httpStatus.OK,
+        success_messages.ASSESSMENT_SHARED_LINK_EXPIRED_UPDATED,
+      );
+    } else {
+      return successResponse(
+        req,
+        res,
+        {
+          _id: assessment._id,
+          createdAt: assessment.createdAt,
+          expiresAt: assessment.expiresAt,
+          status: assessment.status,
+        },
+        httpStatus.OK,
+        success_messages.ASSESSMENT_SHARED_LINK_ACTIVE
+      );
+    }
+
+  } catch (error) {
+    console.error("Error in updateExpiredAssessmentById:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.ASSESSMENT_EXPIRED_UPDATED_FAILED
     );
   }
 };

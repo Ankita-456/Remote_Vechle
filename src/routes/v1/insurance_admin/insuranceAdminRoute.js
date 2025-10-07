@@ -14,7 +14,8 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     updateAssessmentStatus,
     resendAssessmentLink, flagForReview,
     updateAssessmentActionOnly,
-    getSubmittedAssessmentWithDetails } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+    getSubmittedAssessmentWithDetails, 
+    updateExpiredAssessmentById} = require("../../../controllers/v1/insurance_admin/customer_assessment");
 
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
@@ -43,14 +44,9 @@ router.post("/resend-link", verifyInsuranceAdminToken, resendAssessmentLink);
 //router.get("/fetch-list", getAllAssessments);
 router.get("/assessment_details/:id", getAssessmentById);
 router.get("/assessment_status", verifyInsuranceAdminToken, getAssessmentsByStatus);
-// router.post("/review-submit/:assessmentId", submitReview);
-// router.post("/update-permission/:assessmentId", updatePermissions);
-// router.post("/terms-condition/:assessmentId", acceptTerms);
-// router.get("/fetch-terms", getTermsAndConditions);
-// router.post('/vin-instruction', instructionVin.array('images', 5), createVinInstruction);
-// router.get("/vin-instruction", getVinInstructions);
 router.put("/status/:assessmentId", updateAssessmentStatus);
 router.put("/flag/:assessmentId", flagForReview);
 router.put("/action/:assessmentId", updateAssessmentActionOnly);
-router.get("/submit/:id", getSubmittedAssessmentWithDetails)
+router.get("/submit/:id", getSubmittedAssessmentWithDetails);
+router.put("/expired/:assessmentId",updateExpiredAssessmentById)
 module.exports = router;

@@ -53,7 +53,8 @@ module.exports = {
   UPDATED_ACTION: "Updated action successfully!",
   LANGUAGE_ADDED_CUSTOMMER_DETAILS: "CustomerAssessmentDetails created with language",
   RECORD_ADDED: "VIN instruction created and details record added",
-  DAMAGE_ANALYSIS_DONE: "Damage vechile images successfully!"
-
+  DAMAGE_ANALYSIS_DONE: "Damage vechile images successfully!",
+  ASSESSMENT_SHARED_LINK_ACTIVE: "Assessment shared_link active, not expired!",
+  ASSESSMENT_SHARED_LINK_EXPIRED_UPDATED:"Assessment expired and status updated (6)"
 };
 
