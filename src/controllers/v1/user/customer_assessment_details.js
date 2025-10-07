@@ -72,11 +72,30 @@ exports.uploadVINDecoder = async (req, res) => {
     console.log("Using VIN image from DB:", vinImageUrl);
 
     // AI for VIN extraction 
+
+    // const aiUrl = process.env.VIN_AI_URL;
+    // const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+    // console.log("AI Response:", aiResponse?.data);
+
+    // const vinNumber = aiResponse?.data?.VIN_NUMBER;
+    // if (!vinNumber) {
+    //   const msg = aiResponse?.data?.Message || error_messages.VIN_NUMBER_EXTRACTED;
+    //   return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
+    // }
+
+    // const vinUpper = vinNumber.toUpperCase();
+    // console.log("VIN Extracted by AI:", vinUpper);
+
+    // AI for VIN extraction 
     const aiUrl = process.env.VIN_AI_URL;
     const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
     console.log("AI Response:", aiResponse?.data);
 
-    const vinNumber = aiResponse?.data?.VIN_NUMBER;
+    const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
+    const vinNumber = typeof vinNumberRaw === "string"
+      ? vinNumberRaw
+      : vinNumberRaw?.toString?.();
+
     if (!vinNumber) {
       const msg = aiResponse?.data?.Message || error_messages.VIN_NUMBER_EXTRACTED;
       return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
