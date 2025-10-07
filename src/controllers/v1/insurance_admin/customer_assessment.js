@@ -70,44 +70,40 @@ exports.resendAssessmentLink = async (req, res) => {
   try {
     const { phone_number } = req.body;
 
-    // Check if user exists
-    let existingUser = await userDao.findByPhoneNumber(phone_number);
+    const existingUser = await userDao.findByPhoneNumber(phone_number);
     if (!existingUser) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.CUSTOMER_DOESNOT_EXIST);
     }
-
-    // Find latest assessment
-    let latestAssessment = await customerAssessmentDao.findLatestByUserId(existingUser._id);
+    const latestAssessment = await customerAssessmentDao.findLatestByUserId(existingUser._id);
     if (!latestAssessment) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_EXIST_LINK);
     }
 
-    // Generate new link if status is REJECTED
-    if (latestAssessment.status === CONST_KEY.STATUS.REJECTED) {
-      const newSharedLink = `${process.env.ASSESSMENT_BASE_URL}/${latestAssessment._id}?t=${Date.now()}`; // unique new link
-      latestAssessment.shared_link = newSharedLink;
-      latestAssessment.status = CONST_KEY.STATUS.PENDING; // reset status to pending
-      await latestAssessment.save();
-    }
-
-    // Extend expiry if expired
-    if (latestAssessment.expiresAt < new Date()) {
+    // Handle status-wise 
+    if (latestAssessment.status === CONST_KEY.STATUS.EXPIRED) {
+      // EXPIRED -- same link, extend expiry 3 days
       latestAssessment.expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
       await latestAssessment.save();
     }
-
-    // Send SMS
+    else if (latestAssessment.status === CONST_KEY.STATUS.REJECTED) {
+      // REJECTED -- generate new  link, keep status REJECTED
+      latestAssessment.shared_link = `${process.env.ASSESSMENT_BASE_URL}/${latestAssessment._id}?t=${Date.now()}`;
+      latestAssessment.expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
+      await latestAssessment.save();
+    }
+    // Send SMS  link
     const smsMessage = `Hello ${existingUser.name}, please complete your vehicle assessment here: ${latestAssessment.shared_link}`;
     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
 
     await axios.get(smsUrl);
-
     return successResponse(req, res, latestAssessment, httpStatus.OK, success_messages.ASSESSMENT_RESEND_LINK);
+
   } catch (error) {
     console.error("Error in resendAssessmentLink:", error);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_LINK_FAILED, error);
   }
 };
+
 
 // Get all assessments
 exports.getAllAssessments = async (req, res) => {
@@ -407,37 +403,90 @@ exports.updateAssessmentActionOnly = async (req, res) => {
 };
 
 //flag for review
+// exports.flagForReview = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+//     const { description } = req.body;
+
+//     // Validate description
+//     if (!description || description.trim() === "") {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.DESCRIPTION_REQUIRED);
+//     }
+
+//     // Fetch assessment
+//     const assessment = await customerAssessmentDao.getById(assessmentId);
+//     if (!assessment) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+//     }
+
+//     // Check if current status = Completed (5)
+//     if (assessment.status !== CONST_KEY.STATUS.COMPLETED) {
+//       return errorResponse(
+//         req,
+//         res,
+//         httpStatus.NOT_FOUND,
+//         error_messages.ASSESSMENT_ONLY_COMPLETED
+//       );
+//     }
+
+//     // Update status-Flagged for Review (9)
+//     assessment.status = CONST_KEY.STATUS.FLAGGED_FOR_REVIEW;
+//     assessment.description = description;
+//     assessment.flagged_at = new Date();
+//     await assessment.save();
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         _id: assessment._id,
+//         status: assessment.status,
+//         flag_description: assessment.description,
+//         flagged_at: assessment.flagged_at,
+//       },
+//       httpStatus.OK,
+//       success_messages.FLAGGED_FOR_REVIEW
+//     );
+//   } catch (error) {
+//     console.error("Error in flagForReview:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.FLAGGED_FOR_REVIEW_FAILED
+//     );
+//   }
+// };
+
 exports.flagForReview = async (req, res) => {
   try {
     const { assessmentId } = req.params;
     const { description } = req.body;
 
-    // Validate description
     if (!description || description.trim() === "") {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.DESCRIPTION_REQUIRED);
     }
 
-    // Fetch assessment
     const assessment = await customerAssessmentDao.getById(assessmentId);
     if (!assessment) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
     }
 
-    // Check if current status = Completed (5)
-    if (assessment.status !== CONST_KEY.STATUS.COMPLETED) {
+    // Allow only Completed (5) or Submitted (7)
+    if (![CONST_KEY.STATUS.COMPLETED, CONST_KEY.STATUS.SUBMITTED].includes(assessment.status)) {
       return errorResponse(
         req,
         res,
-        httpStatus.NOT_FOUND,
-        error_messages.ASSESSMENT_ONLY_COMPLETED
+        httpStatus.BAD_REQUEST,
+        error_messages.ASSESSMENT_ONLY_COMPLETED_OR_SUBMITTED
       );
     }
 
-    // Update status-Flagged for Review (9)
+    // Update status - Flagged for Review (9)
     assessment.status = CONST_KEY.STATUS.FLAGGED_FOR_REVIEW;
     assessment.description = description;
     assessment.flagged_at = new Date();
     await assessment.save();
+
     return successResponse(
       req,
       res,

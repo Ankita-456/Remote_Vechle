@@ -101,7 +101,7 @@ module.exports = {
   VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES: "Vehicle record not found. Upload VIN image first.",
   DAMAGE_ANALYSIS_FAILED: "Damaged analysis failed",
   DAMAGE_DETECTION_NOT_FOUND: "No vehicle images found for damage detection.",
-  ASSESSMENT_ONLY_COMPLETED: "Assessment can only be flagged for review if status is Completed.",
+  ASSESSMENT_ONLY_COMPLETED_OR_SUBMITTED: "Assessment can only be flagged for review if status is Completed or Submitted.",
   ASSESSMENT_EXPIRED_UPDATED_FAILED: "Assessment expired link updated failed,please try again later",
   MISSING_RECORD: "CreatedAt or ExpiresAt missing in record"
 }
