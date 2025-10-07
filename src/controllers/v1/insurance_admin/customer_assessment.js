@@ -348,26 +348,92 @@ exports.getAssessmentsByStatus = async (req, res) => {
 };
 
 //update-action
+// exports.updateAssessmentActionOnly = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+//     const { action } = req.body;
+
+//     // Validate input
+//     if (!assessmentId || action === undefined) {
+//       console.log("Validation failed: assessmentId or action missing");
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
+//     }
+
+//     // Allowed actions
+//     const allowedActions = ["Accept", "Reject", "Resend"];
+//     console.log("Validating action:", action, "Allowed:", allowedActions);
+
+//     if (!allowedActions.includes(action)) {
+//       console.log("Invalid action value");
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VALID_ACTION_REQUIRED);
+//     }
+
+//     let status;
+//     if (action === "Accept") {
+//       status = CONST_KEY.STATUS.COMPLETED;
+//     } else if (action === "Reject") {
+//       status = CONST_KEY.STATUS.REJECTED;
+//     } else {
+//       status = undefined;
+//     }
+//     const updatedAssessment = await customerAssessmentDao.updateAssessmentActionOnly(
+//       assessmentId,
+//       action,
+//       status
+//     );
+//     console.log("DAO returned:", updatedAssessment);
+
+//     if (!updatedAssessment) {
+//       console.log("Assessment not found for id:", assessmentId);
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+//     }
+
+//     return successResponse(
+//       req,
+//       res,
+//       updatedAssessment,
+//       httpStatus.OK,
+//       success_messages.ASSESSMENT_ACTION_UPDATED
+//     );
+
+//   } catch (error) {
+//     console.error("========Error==========", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_ACTION_FAILED);
+//   }
+// };
 exports.updateAssessmentActionOnly = async (req, res) => {
   try {
     const { assessmentId } = req.params;
     const { action } = req.body;
 
-    // Validate input
-    if (!assessmentId || action === undefined) {
-      console.log("Validation failed: assessmentId or action missing");
+    // Validation
+    if (!assessmentId || !action) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
     }
 
     // Allowed actions
     const allowedActions = ["Accept", "Reject", "Resend"];
-    console.log("Validating action:", action, "Allowed:", allowedActions);
-
     if (!allowedActions.includes(action)) {
-      console.log("Invalid action value");
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VALID_ACTION_REQUIRED);
     }
 
+    // Find assessment
+    const assessment = await customerAssessmentDao.getById(assessmentId);
+    if (!assessment) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    }
+
+    // Allow only if status = Submitted (7)
+    if (assessment.status !== CONST_KEY.STATUS.SUBMITTED) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_messages.ASSESSMENT_MISSING_SUBMITTED
+      );
+    }
+
+    // Status mapping
     let status;
     if (action === "Accept") {
       status = CONST_KEY.STATUS.COMPLETED;
@@ -376,15 +442,15 @@ exports.updateAssessmentActionOnly = async (req, res) => {
     } else {
       status = undefined;
     }
+
+    // Update
     const updatedAssessment = await customerAssessmentDao.updateAssessmentActionOnly(
       assessmentId,
       action,
       status
     );
-    console.log("DAO returned:", updatedAssessment);
 
     if (!updatedAssessment) {
-      console.log("Assessment not found for id:", assessmentId);
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
     }
 
@@ -397,66 +463,18 @@ exports.updateAssessmentActionOnly = async (req, res) => {
     );
 
   } catch (error) {
-    console.error("========Error==========", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_ACTION_FAILED);
+    console.error("Error in updateAssessmentActionOnly:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.ASSESSMENT_ACTION_FAILED
+    );
   }
 };
 
+
 //flag for review
-// exports.flagForReview = async (req, res) => {
-//   try {
-//     const { assessmentId } = req.params;
-//     const { description } = req.body;
-
-//     // Validate description
-//     if (!description || description.trim() === "") {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.DESCRIPTION_REQUIRED);
-//     }
-
-//     // Fetch assessment
-//     const assessment = await customerAssessmentDao.getById(assessmentId);
-//     if (!assessment) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
-//     }
-
-//     // Check if current status = Completed (5)
-//     if (assessment.status !== CONST_KEY.STATUS.COMPLETED) {
-//       return errorResponse(
-//         req,
-//         res,
-//         httpStatus.NOT_FOUND,
-//         error_messages.ASSESSMENT_ONLY_COMPLETED
-//       );
-//     }
-
-//     // Update status-Flagged for Review (9)
-//     assessment.status = CONST_KEY.STATUS.FLAGGED_FOR_REVIEW;
-//     assessment.description = description;
-//     assessment.flagged_at = new Date();
-//     await assessment.save();
-//     return successResponse(
-//       req,
-//       res,
-//       {
-//         _id: assessment._id,
-//         status: assessment.status,
-//         flag_description: assessment.description,
-//         flagged_at: assessment.flagged_at,
-//       },
-//       httpStatus.OK,
-//       success_messages.FLAGGED_FOR_REVIEW
-//     );
-//   } catch (error) {
-//     console.error("Error in flagForReview:", error);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       error_messages.FLAGGED_FOR_REVIEW_FAILED
-//     );
-//   }
-// };
-
 exports.flagForReview = async (req, res) => {
   try {
     const { assessmentId } = req.params;
@@ -484,7 +502,7 @@ exports.flagForReview = async (req, res) => {
     // Update status - Flagged for Review (9)
     assessment.status = CONST_KEY.STATUS.FLAGGED_FOR_REVIEW;
     assessment.description = description;
-    assessment.flagged_at = new Date();
+    // assessment.flagged_at = new Date();
     await assessment.save();
 
     return successResponse(
@@ -494,7 +512,7 @@ exports.flagForReview = async (req, res) => {
         _id: assessment._id,
         status: assessment.status,
         flag_description: assessment.description,
-        flagged_at: assessment.flagged_at,
+        // flagged_at: assessment.flagged_at,
       },
       httpStatus.OK,
       success_messages.FLAGGED_FOR_REVIEW

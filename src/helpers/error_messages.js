@@ -103,5 +103,6 @@ module.exports = {
   DAMAGE_DETECTION_NOT_FOUND: "No vehicle images found for damage detection.",
   ASSESSMENT_ONLY_COMPLETED_OR_SUBMITTED: "Assessment can only be flagged for review if status is Completed or Submitted.",
   ASSESSMENT_EXPIRED_UPDATED_FAILED: "Assessment expired link updated failed,please try again later",
-  MISSING_RECORD: "CreatedAt or ExpiresAt missing in record"
+  MISSING_RECORD: "CreatedAt or ExpiresAt missing in record",
+  ASSESSMENT_MISSING_SUBMITTED: "Assessment submitted id missing"
 }
