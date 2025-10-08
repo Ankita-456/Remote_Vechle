@@ -204,52 +204,85 @@ exports.uploadAllVehicleImages = async (req, res) => {
 };
 
 // Upload signature image
+// exports.submitSignatureImage = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+
+//     if (!req.file) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.SIGNATURE_REQUIRED);
+//     }
+
+//     const signatureUrl = `${req.protocol}://${req.get('host')}/uploads/signatures/${req.file.filename}`;
+
+//     const assessmentDetail = await customerAssessmentDetailsDao.findOneByAssessmentId(assessmentId);
+
+//     if (!assessmentDetail) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_DETAIL_NOT_FOUND);
+//     }
+
+//     // Update signature image and status
+//     assessmentDetail.signature_image = signatureUrl;
+//     assessmentDetail.status = CONST_KEY.STATUS.SUBMITTED; // status = 7
+//     await assessmentDetail.save();
+
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         _id: assessmentDetail._id,
+//         customer_assessment_id: assessmentDetail.customer_assessment_id,
+//         signature_image: assessmentDetail.signature_image,
+//         status: assessmentDetail.status,
+//         createdAt: assessmentDetail.createdAt,
+//         updatedAt: assessmentDetail.updatedAt
+//       },
+//       200,
+//       success_messages.SIGNATURE_UPLOADED
+//     );
+
+//   } catch (error) {
+//     console.error("Error - submitSignatureImage:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.SIGNATURE_FAILED
+//     );
+//   }
+// };
+
 exports.submitSignatureImage = async (req, res) => {
   try {
     const { assessmentId } = req.params;
+    if (!req.file) return errorResponse(req, res, httpStatus.BAD_REQUEST, "Signature required");
 
-    if (!req.file) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.SIGNATURE_REQUIRED);
+    const signatureUrl = `${req.protocol}://${req.get("host")}/uploads/signatures/${req.file.filename}`;
+
+    const detail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+    if (!detail) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment details not found");
+
+    // Update signature and mark as submitted
+    detail.signature_image = signatureUrl;
+    detail.status = CONST_KEY.STATUS.SUBMITTED; // 7
+    await detail.save();
+
+    // Update main assessment status too
+    const assessment = await customerAssessmentDao.getById(assessmentId);
+    if (assessment) {
+      assessment.status = CONST_KEY.STATUS.SUBMITTED; // 7
+      await assessment.save();
     }
 
-    const signatureUrl = `${req.protocol}://${req.get('host')}/uploads/signatures/${req.file.filename}`;
-
-    const assessmentDetail = await customerAssessmentDetailsDao.findOneByAssessmentId(assessmentId);
-
-    if (!assessmentDetail) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_DETAIL_NOT_FOUND);
-    }
-
-    // Update signature image and status
-    assessmentDetail.signature_image = signatureUrl;
-    assessmentDetail.status = CONST_KEY.STATUS.SUBMITTED; // status = 7
-    await assessmentDetail.save();
-
-    return successResponse(
-      req,
-      res,
-      {
-        _id: assessmentDetail._id,
-        customer_assessment_id: assessmentDetail.customer_assessment_id,
-        signature_image: assessmentDetail.signature_image,
-        status: assessmentDetail.status,
-        createdAt: assessmentDetail.createdAt,
-        updatedAt: assessmentDetail.updatedAt
-      },
-      200,
-      success_messages.SIGNATURE_UPLOADED
-    );
-
+    return successResponse(req, res, detail, httpStatus.OK, "Signature uploaded, assessment submitted");
   } catch (error) {
-    console.error("Error - submitSignatureImage:", error);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.SIGNATURE_FAILED
-    );
+    console.error(error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Signature upload failed");
   }
 };
+
+
+
+
 
 // update- lanuage
 exports.updatePreferredLanguage = async (req, res) => {
