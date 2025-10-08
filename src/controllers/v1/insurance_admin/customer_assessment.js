@@ -651,101 +651,507 @@ exports.updateExpiredAssessmentById = async (req, res) => {
   }
 };
 
+// assessment- UploadVINDecoder 
+exports.uploadVINDecoder = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
 
-// UploadVINDecoder 
-// exports.uploadVINDecoder = async (req, res) => {
+    if (!assessmentId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+    }
+
+    // ---------------- VIN IMAGE FETCH ----------------
+    const vinDetail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+    if (!vinDetail) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
+    }
+
+    const vinImageUrl = vinDetail.vin_image;
+    if (!vinImageUrl) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
+    }
+
+    console.log("Using VIN image from DB:", vinImageUrl);
+
+    // ---------------- AI VIN Extraction ----------------
+    const aiUrl = process.env.VIN_AI_URL;
+    const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+
+    const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
+    const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
+
+    if (!vinNumber) {
+      const msg = aiResponse?.data?.Message || error_messages.VIN_NUMBER_EXTRACTED;
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
+    }
+
+    const vinUpper = vinNumber.toUpperCase();
+    console.log("VIN Extracted by AI:", vinUpper);
+
+    // ---------------- VIN DECODER ----------------
+    const apiKey = process.env.VINDECODER_API_KEY;
+    const secretKey = process.env.VINDECODER_SECRET_KEY;
+    const baseUrl = process.env.VINDECODER_BASE_URL;
+    const id = "decode";
+
+    const hash = crypto
+      .createHash("sha1")
+      .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
+      .digest("hex")
+      .substring(0, 10);
+
+    const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+    console.log("VIN Decoder URL:", vinDecoderUrl);
+
+    const vinResp = await axios.get(vinDecoderUrl);
+    const decodeArray = vinResp?.data?.decode || [];
+
+    const getValue = (label) => {
+      const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
+      return item ? item.value : null;
+    };
+
+    const vehicleInfo = {
+      make: getValue("Make"),
+      model: getValue("Model"),
+      year: getValue("Model Year"),
+      engine: getValue("Engine Code"),
+      body: getValue("Body"),
+      color: getValue("Color"),
+      gearbox: getValue("Number of Gears"),
+    };
+    console.log("Decoded Vehicle Info:", vehicleInfo);
+
+    // ---------------- SAVE IN CUSTOMER_ASSESSMENT ----------------
+    const assessment = await customerAssessmentDao.getById(assessmentId);
+    if (!assessment) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    }
+
+    assessment.vin_number = vinUpper;      // Save VIN number
+    assessment.decoded = vehicleInfo;      // Save decoded info
+    await assessment.save();               // Save to customer_assessment table
+
+    // ---------------- RESPONSE ----------------
+    return successResponse(
+      req,
+      res,
+      {
+        assessment_id: assessmentId,
+        vin_image: vinImageUrl,   // Still from details table
+        vin_number: vinUpper,     // Saved in assessment table
+        decoded: vehicleInfo      // Saved in assessment table
+      },
+      httpStatus.OK,
+      success_messages.VIN_DECODED
+    );
+
+  } catch (error) {
+    console.error("Error in uploadVINDecoder:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
+  }
+};
+
+//assessment- damageDetect
+exports.detectVehicleDamage = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    if (!assessmentId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+    }
+    const assessmentRecord = await customerAssessmentDao.getById(assessmentId);
+    if (!assessmentRecord) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    }
+
+    // ---------------- Fetch VIN / Images from Details ----------------
+    const vehicleRecord = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+    if (!vehicleRecord) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+    }
+
+    const imageFields = [
+      "front_image",
+      "front_left_image",
+      "rear_left_image",
+      "front_right_image",
+      "rear_right_image",
+      "rear_image"
+    ];
+
+    const imagesPayload = imageFields
+      .filter(field => vehicleRecord[field])
+      .map(field => ({
+        image_url: vehicleRecord[field],
+        side_of_image: field,
+        id: assessmentId
+      }));
+
+    if (imagesPayload.length === 0) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.DAMAGE_DETECTION_NOT_FOUND);
+    }
+
+    // ---------------- Send to AI ----------------
+    const aiUrl = "https://python.remotevehicle.quytech.in/analyze-damage";
+    const aiResponse = await axios.post(aiUrl, {
+      assessment_id: assessmentId,
+      images: imagesPayload
+    });
+
+    const aiResults = aiResponse.data.results;
+
+    const formattedResults = aiResults.map(item => ({
+      side_of_image: item.side_of_image,
+      annotated_image_url: item.annotated_image_url,
+      user_id: item.user_id || assessmentId,
+      overlaps: item.overlaps || [],
+      message: item.message || null
+    }));
+    assessmentRecord.damage_analysis = formattedResults;
+    await assessmentRecord.save();
+    return successResponse(
+      req,
+      res,
+      aiResponse.data,
+      httpStatus.OK,
+      success_messages.DAMAGE_ANALYSIS_DONE
+    );
+
+  } catch (error) {
+    if (error.response) {
+      console.error("AI Error Response:", error.response.data);
+    } else {
+      console.error("detectVehicleDamage error:", error.message);
+    }
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.DAMAGE_ANALYSIS_FAILED, error);
+  }
+};
+
+//assessment-report by pdf 
+// const PDFDocument = require('pdfkit');
+// const fs = require('fs');
+// const path = require('path');
+
+// exports.generateVehicleReport = async (req, res) => {
 //   try {
 //     const { assessmentId } = req.params;
+//     if (!assessmentId) return res.status(400).json({ message: "Assessment assessmentId is required." });
 
-//     if (!assessmentId) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+//     // Fetch assessment
+//     const assessment = await customerAssessmentDao.getById(assessmentId);
+//     if (!assessment) return res.status(404).json({ message: "Assessment not found." });
+
+//     // Fetch user
+//     const user = await userDao.getById(assessment.user_id);
+
+//     // Fetch details
+//     const details = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessment._id });
+
+//     const pdfFile = path.join(__dirname, `../../../reports/Vehicle_Report_${assessmentId}.pdf`);
+//     const doc = new PDFDocument({ margin: 50, size: 'A4' });
+
+//     const stream = fs.createWriteStream(pdfFile);
+//     doc.pipe(stream);
+//     doc.pipe(res);
+
+//     // Heading
+//     doc.fontSize(20).text('Vehicle Pre-Risk Report', { align: 'center' }).moveDown(1);
+
+//     // Vehicle Pre-Risk Report
+//     doc.fontSize(12)
+//       .text(`Report assessmentId: RPT-${assessmentId}`)
+//       .text(`Assessment Created At: ${new Date(assessment.createdAt).toLocaleString()}`)
+//       .text(`Name: ${user?.name || ''}`)
+//       .text(`Phone: ${user?.phone_number || ''}`)
+//       .text(`VIN Number: ${details?.vin_number || assessment.vin_number || ''}`)
+//       .moveDown(1);
+
+//     // Vehicle Info
+//     const decoded = details?.decoded || {};
+//     doc.fontSize(14).text('Vehicle Information', { underline: true }).moveDown(0.5);
+//     doc.fontSize(12)
+//       .text(`VIN Number: ${details?.vin_number || assessment.vin_number || ''}`)
+//       .text(`Make: ${decoded.make || ''}`)
+//       .text(`Model: ${decoded.model || ''}`)
+//       .text(`Color: ${decoded.color || ''}`)
+//       .text(`Year: ${decoded.year || ''}`)
+//       .text(`Gearbox: ${decoded.gearbox || assessment.decoded?.gearbox || ''}`)
+//       .moveDown(1);
+
+//     //vehicle location-------------------//
+//     doc.addPage();
+//     doc.fontSize(16).text('vehicle location', { underline: true }).moveDown(0.5);
+
+//     // Vechicle perimeter photos
+//     doc.addPage();
+//     doc.fontSize(16).text('Vechicle perimeter photos', { underline: true }).moveDown(0.5);
+//     const perimeterOrder = [
+//       'front_image',
+//       'front_left_image',
+//       'front_right_image',
+//       'odo_image',
+//       'rear_image',
+//       'rear_left_image',
+//       'rear_right_image'
+//     ];
+
+//     for (const key of perimeterOrder) {
+//       const url = details?.[key];
+//       if (url) {
+//         try {
+//           const imgBuffer = (await axios.get(url, { responseType: 'arraybuffer' })).data;
+//           doc.fontSize(12).text(`${key.replace('_', ' ').toUpperCase()}:`).moveDown(0.2);
+//           doc.image(imgBuffer, { width: 250 }).moveDown(0.5);
+//         } catch (err) {
+//           console.warn(`Could not load image ${key}:`, err.message);
+//         }
+//       }
+//     }
+//     // VIN Photo
+//     if (details?.vin_image) {
+//       try {
+//         const vinBuffer = (await axios.get(details.vin_image, { responseType: 'arraybuffer' })).data;
+//         doc.addPage(); // Optional: start a new page for VIN
+//         doc.fontSize(16).text('VIN Image', { underline: true }).moveDown(0.5);
+//         doc.image(vinBuffer, { width: 300 }).moveDown(1);
+//       } catch (err) {
+//         console.warn("Could not load VIN image:", err.message);
+//       }
+//     }
+//     // AI Damage Analysis
+//     doc.fontSize(14).text('AI Damage Analysis', { underline: true }).moveDown(0.5);
+//     const damageAnalysis = assessment.damage_analysis || details?.damage_analysis || [];
+//     if (damageAnalysis.length) {
+//       for (const [idx, damage] of damageAnalysis.entries()) {
+//         doc.fontSize(12).text(`${idx + 1}. Side: ${damage.side_of_image}`);
+//         doc.fontSize(12).text(`Message: ${damage.message || 'Damage detected'}`);
+
+//         if (damage.annotated_image_url) {
+//           try {
+//             const imgBuffer = (await axios.get(damage.annotated_image_url, { responseType: 'arraybuffer' })).data;
+//             doc.image(imgBuffer, { width: 300 }).moveDown(0.5);
+//           } catch (err) {
+//             console.warn(`Could not load damage image for ${damage.side_of_image}:`, err.message);
+//           }
+//         }
+
+//         // Overlaps details
+//         if (damage.overlaps && damage.overlaps.length) {
+//           doc.fontSize(11).text('Detected Damages:');
+//           damage.overlaps.forEach((ov, i) => {
+//             doc.fontSize(11).text(`  ${i + 1}. Damage: ${ov.damage}, Part: ${ov.part}, AI Msg: ${ov.ai_message}`);
+//           });
+//         }
+//         doc.moveDown(1);
+//       }
+//     } else {
+//       doc.fontSize(12).text('No damages detected.');
 //     }
 
-//     // Find existing detail record from customer_assessment_details
-//     let vinRecord = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
-
-//     if (!vinRecord) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
+//     // Signature
+//     if (details?.signature_image) {
+//       try {
+//         const sigBuffer = (await axios.get(details.signature_image, { responseType: 'arraybuffer' })).data;
+//         doc.moveDown(1).text('Customer Signature:').image(sigBuffer, { width: 150 }).moveDown(0.5);
+//       } catch (err) {
+//         console.warn("Could not load signature image:", err.message);
+//       }
 //     }
 
-//     // VIN image must already exist
-//     const vinImageUrl = vinRecord.vin_image;
-//     if (!vinImageUrl) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
-//     }
+//     doc.moveDown(1);
+//     doc.text('Date: ___________________', { align: 'left' });
 
-//     console.log("Using VIN image from DB:", vinImageUrl);
+//     // Finalize PDF
+//     doc.end();
 
-//     // ================== AI VIN Extraction ==================
-//     const aiUrl = process.env.VIN_AI_URL;
-//     const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
-//     console.log("AI Response:", aiResponse?.data);
+//     stream.on('finish', () => {
+//       res.setHeader('Content-Disposition', `attachment; filename=Vehicle_Report_${id}.pdf`);
+//       res.setHeader('Content-Type', 'application/pdf');
+//     });
 
-//     const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
-//     const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
-
-//     if (!vinNumber) {
-//       const msg = aiResponse?.data?.Message || error_messages.VIN_NUMBER_EXTRACTED;
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
-//     }
-
-//     const vinUpper = vinNumber.toUpperCase();
-//     console.log("VIN Extracted by AI:", vinUpper);
-
-//     // ================== VIN DECODER ==================
-//     const apiKey = process.env.VINDECODER_API_KEY;
-//     const secretKey = process.env.VINDECODER_SECRET_KEY;
-//     const baseUrl = process.env.VINDECODER_BASE_URL;
-//     const id = "decode";
-
-//     const hash = crypto
-//       .createHash("sha1")
-//       .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
-//       .digest("hex")
-//       .substring(0, 10);
-
-//     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
-//     console.log("VIN Decoder URL:", vinDecoderUrl);
-
-//     const vinResp = await axios.get(vinDecoderUrl);
-//     const decodeArray = vinResp?.data?.decode || [];
-
-//     const getValue = (label) => {
-//       const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
-//       return item ? item.value : null;
-//     };
-
-//     const vehicleInfo = {
-//       make: getValue("Make"),
-//       model: getValue("Model"),
-//       year: getValue("Model Year"),
-//       engine: getValue("Engine Code"),
-//       body: getValue("Body"),
-//       color: getValue("Color"),
-//       gearbox: getValue("Number of Gears"),
-//     };
-//     console.log("Decoded Vehicle Info:", vehicleInfo);
-
-//     // ================== SAVE IN DETAILS ==================
-//     vinRecord.vin_number = vinUpper;
-//     vinRecord.decoded = vehicleInfo;
-//     await vinRecord.save();
-
-//     // ================== RESPONSE ==================
-//     return successResponse(
-//       req,
-//       res,
-//       {
-//         assessment_id: assessmentId,
-//         vin_image: vinImageUrl,
-//         vin_number: vinUpper,
-//         decoded: vehicleInfo,
-//       },
-//       httpStatus.OK,
-//       success_messages.VIN_DECODED
-//     );
 //   } catch (error) {
-//     console.error("Error in uploadVINDecoder:", error);
-//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
+//     console.error("PDF Generation Error:", error);
+//     return res.status(500).json({ message: "Failed to generate full vehicle report.", error: error.message });
 //   }
 // };
+
+
+const fs = require('fs');
+const path = require('path');
+const PizZip = require('pizzip');
+const Docxtemplater = require('docxtemplater');
+const Packer = require('docx-pdf'); // or use 'pypandoc' if installed
+
+// exports.generateVehicleReport = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+//     if (!assessmentId) return res.status(400).json({ message: "Assessment assessmentId is required." });
+
+//     // Fetch assessment data
+//     const assessment = await customerAssessmentDao.getById(assessmentId);
+//     if (!assessment) return res.status(404).json({ message: "Assessment not found." });
+
+//     const user = await userDao.getById(assessment.user_id);
+//     const details = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessment._id });
+
+//     // Load template file
+//     const templatePath = path.join(__dirname, '../../../templates/New Vehicle_Pre_Risk_Report_Template_12092025.docx');
+//     const content = fs.readFileSync(templatePath, 'binary');
+//     const zip = new PizZip(content);
+//     const doc = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+
+//     // Prepare data for template
+//     const decoded = details?.decoded || {};
+//     const damageAnalysis = assessment.damage_analysis || details?.damage_analysis || [];
+
+//     const templateData = {
+//       report_id: `RPT-${assessmentId}`,
+//       report_date: new Date(assessment.createdAt).toLocaleString(),
+//       customer_name: user?.name || '',
+//       contact_number: user?.phone_number || '',
+//       vin_number: details?.vin_number || assessment.vin_number || '',
+//       make: decoded.make || '',
+//       model: decoded.model || '',
+//       color: decoded.color || '',
+//       year: decoded.year || '',
+//       gearbox: decoded.gearbox || assessment.decoded?.gearbox || '',
+//       ai_damages: damageAnalysis.map(dmg => ({
+//         side: dmg.side_of_image,
+//         message: dmg.message,
+//         type: dmg.overlaps?.map(o => o.damage).join(', ') || '',
+//         part: dmg.overlaps?.map(o => o.part).join(', ') || '',
+//       })),
+//     };
+
+//     // Set data to doc
+//     doc.setData(templateData);
+
+//     try {
+//       doc.render();
+//     } catch (error) {
+//       console.error("Docx render error:", error);
+//       return res.status(500).json({ message: "Failed to render template.", error: error.message });
+//     }
+
+//     // Generate filled DOCX
+//     const outputDocx = path.join(__dirname, `../../../reports/Vehicle_Report_${assessmentId}.docx`);
+//     const buf = doc.getZip().generate({ type: 'nodebuffer' });
+//     fs.writeFileSync(outputDocx, buf);
+
+//     // Convert DOCX to PDF
+//   // Convert DOCX to PDF
+// const outputPdf = path.join(__dirname, `../../../reports/Vehicle_Report_${assessmentId}.pdf`);
+// await new Promise((resolve, reject) => {
+//   Packer(outputDocx, outputPdf, function(err) {
+//     if (err) return reject(err);
+//     resolve();
+//   });
+// });
+
+//     // Stream PDF as response
+//     res.setHeader('Content-Disposition', `attachment; filename=Vehicle_Report_${assessmentId}.pdf`);
+//     res.setHeader('Content-Type', 'application/pdf');
+//     fs.createReadStream(outputPdf).pipe(res);
+
+//   } catch (error) {
+//     console.error("PDF Generation Error:", error);
+//     return res.status(500).json({ message: "Failed to generate full vehicle report.", error: error.message });
+//   }
+// };
+
+
+
+exports.generateVehicleReport = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    if (!assessmentId) return res.status(400).json({ message: "Assessment ID is required." });
+
+    // --- Fetch data ---
+    const assessment = await customerAssessmentDao.getById(assessmentId);
+    if (!assessment) return res.status(404).json({ message: "Assessment not found." });
+
+    const user = await userDao.getById(assessment.user_id);
+    const details = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessment._id });
+
+    const decoded = details?.decoded || {};
+    const damageAnalysis = assessment.damage_analysis || details?.damage_analysis || [];
+
+    // --- Load DOCX template ---
+    const templatePath = path.join(__dirname, '../../../templates/New Vehicle_Pre_Risk_Report_Template_12092025.docx');
+    const content = fs.readFileSync(templatePath, 'binary');
+    const zip = new PizZip(content);
+    const doc = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+
+    // --- Map template fields ---
+    const templateData = {
+      report_id: `RPT-${assessmentId}`,
+      report_date: new Date(assessment.createdAt).toLocaleString(),
+      customer_name: user?.name || '',
+      contact_number: user?.phone_number || '',
+      vin_number: details?.vin_number || assessment.vin_number || '',
+      make: decoded.make || '',
+      model: decoded.model || '',
+      year: decoded.year || '',
+      engine: decoded.engine || '',
+      body: decoded.body || '',
+      color: decoded.color || '',
+      gearbox: decoded.gearbox || assessment.decoded?.gearbox || '',
+      license_plate: assessment.license_plate || '',
+      policy_number: assessment.policy_number || '',
+      shared_link: assessment.shared_link || '',
+      // Perimeter photos
+      front_image: details?.front_image || '',
+      front_left_image: details?.front_left_image || '',
+      front_right_image: details?.front_right_image || '',
+      odo_image: details?.odo_image || '',
+      rear_image: details?.rear_image || '',
+      rear_left_image: details?.rear_left_image || '',
+      rear_right_image: details?.rear_right_image || '',
+      vin_image: details?.vin_image || '',
+      signature_image: details?.signature_image || '',
+      // AI damages as a list
+      ai_damages: damageAnalysis.map(dmg => ({
+        side: dmg.side_of_image,
+        message: dmg.message || 'Damage detected',
+        type: dmg.overlaps?.map(o => o.damage).join(', ') || '',
+        part: dmg.overlaps?.map(o => o.part).join(', ') || '',
+        ai_message: dmg.overlaps?.map(o => o.ai_message).join('; ') || '',
+        annotated_image: dmg.annotated_image_url || '',
+      }))
+    };
+
+    // --- Set data in template ---
+    doc.setData(templateData);
+
+    try {
+  doc.render();
+} catch (error) {
+  console.error("Template rendering error:", error);
+  if (error.properties && error.properties.errors) {
+    console.log(JSON.stringify(error.properties.errors, null, 2));
+  }
+  throw error;
+}
+
+    // try {
+    //   doc.render();
+    // } catch (error) {
+    //   console.error("Template rendering error:", error);
+    //   return res.status(500).json({ message: "Failed to render template.", error: error.message });
+    // }
+
+    // --- Generate DOCX ---
+    const outputDocx = path.join(__dirname, `../../../reports/Vehicle_Report_${assessmentId}.docx`);
+    const buf = doc.getZip().generate({ type: 'nodebuffer' });
+    fs.writeFileSync(outputDocx, buf);
+
+    // --- Send DOCX file as response ---
+    res.setHeader('Content-Disposition', `attachment; filename=Vehicle_Report_${assessmentId}.docx`);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    fs.createReadStream(outputDocx).pipe(res);
+
+  } catch (error) {
+    console.error("Vehicle Report Generation Error:", error);
+    return res.status(500).json({ message: "Failed to generate vehicle report.", error: error.message });
+  }
+};
