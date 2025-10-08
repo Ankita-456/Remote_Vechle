@@ -3,6 +3,7 @@ const router = express.Router();
 const {
     vinImageUpload,
     signatureImageUpload,
+    vehicleImageUpload,
 } = require("../../../utils/fileUpload");
 const {
     instructionVin
@@ -16,7 +17,7 @@ router.post("/upload-detect/:assessmentId", vinImageUpload.single("vin_photo_url
 // router.post("/upload-decoder/:assessmentId", uploadVINDecoder)
 router.post(
     "/upload-photo/:assessmentId",
-    vinImageUpload.fields([
+    vehicleImageUpload.fields([
         { name: 'odo_image', maxCount: 1 },
         { name: 'front_image', maxCount: 1 },
         { name: 'rear_image', maxCount: 1 },
