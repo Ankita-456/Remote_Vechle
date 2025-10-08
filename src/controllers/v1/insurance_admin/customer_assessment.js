@@ -8,6 +8,7 @@ const userDao = require("../../../dao/v1/user/userDao");
 const { STATUS } = require('../../../utils/constantKey');
 const CONST_KEY = require('../../../utils/constantKey');
 const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_assessment_details");
+const crypto = require("crypto");
 
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
@@ -649,3 +650,102 @@ exports.updateExpiredAssessmentById = async (req, res) => {
     );
   }
 };
+
+
+// UploadVINDecoder 
+// exports.uploadVINDecoder = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+
+//     if (!assessmentId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+//     }
+
+//     // Find existing detail record from customer_assessment_details
+//     let vinRecord = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+
+//     if (!vinRecord) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
+//     }
+
+//     // VIN image must already exist
+//     const vinImageUrl = vinRecord.vin_image;
+//     if (!vinImageUrl) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
+//     }
+
+//     console.log("Using VIN image from DB:", vinImageUrl);
+
+//     // ================== AI VIN Extraction ==================
+//     const aiUrl = process.env.VIN_AI_URL;
+//     const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+//     console.log("AI Response:", aiResponse?.data);
+
+//     const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
+//     const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
+
+//     if (!vinNumber) {
+//       const msg = aiResponse?.data?.Message || error_messages.VIN_NUMBER_EXTRACTED;
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
+//     }
+
+//     const vinUpper = vinNumber.toUpperCase();
+//     console.log("VIN Extracted by AI:", vinUpper);
+
+//     // ================== VIN DECODER ==================
+//     const apiKey = process.env.VINDECODER_API_KEY;
+//     const secretKey = process.env.VINDECODER_SECRET_KEY;
+//     const baseUrl = process.env.VINDECODER_BASE_URL;
+//     const id = "decode";
+
+//     const hash = crypto
+//       .createHash("sha1")
+//       .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
+//       .digest("hex")
+//       .substring(0, 10);
+
+//     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+//     console.log("VIN Decoder URL:", vinDecoderUrl);
+
+//     const vinResp = await axios.get(vinDecoderUrl);
+//     const decodeArray = vinResp?.data?.decode || [];
+
+//     const getValue = (label) => {
+//       const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
+//       return item ? item.value : null;
+//     };
+
+//     const vehicleInfo = {
+//       make: getValue("Make"),
+//       model: getValue("Model"),
+//       year: getValue("Model Year"),
+//       engine: getValue("Engine Code"),
+//       body: getValue("Body"),
+//       color: getValue("Color"),
+//       gearbox: getValue("Number of Gears"),
+//     };
+//     console.log("Decoded Vehicle Info:", vehicleInfo);
+
+//     // ================== SAVE IN DETAILS ==================
+//     vinRecord.vin_number = vinUpper;
+//     vinRecord.decoded = vehicleInfo;
+//     await vinRecord.save();
+
+//     // ================== RESPONSE ==================
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         assessment_id: assessmentId,
+//         vin_image: vinImageUrl,
+//         vin_number: vinUpper,
+//         decoded: vehicleInfo,
+//       },
+//       httpStatus.OK,
+//       success_messages.VIN_DECODED
+//     );
+//   } catch (error) {
+//     console.error("Error in uploadVINDecoder:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
+//   }
+// };
