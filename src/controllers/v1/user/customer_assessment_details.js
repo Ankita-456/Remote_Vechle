@@ -22,7 +22,7 @@ exports.uploadVINDetails = async (req, res) => {
     }
 
     // const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
-    const vinImageUrl = `${process.env.BASE_URL}/uploads/vinImage/${req.file.filename}`;
+    const vinImageUrl = `${process.env.BASE_URL}/vinImage/${req.file.filename}`;
     const detail = await customerAssessmentDetailsDao.create({
       customer_assessment_id: assessmentId,
       vin_image: vinImageUrl,
@@ -167,7 +167,8 @@ exports.uploadAllVehicleImages = async (req, res) => {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
     }
 
-    const baseUrl = `${process.env.BASE_URL}/uploads/vehicleImage/`;
+    // const baseUrl = `${process.env.BASE_URL}/uploads/vehicleImage/`;
+    const baseUrl = `${process.env.BASE_URL}/vehicleImage/`;
     const imageFields = [
       "front_image",
       "front_left_image",
@@ -262,7 +263,7 @@ exports.submitSignatureImage = async (req, res) => {
     if (!req.file) return errorResponse(req, res, httpStatus.BAD_REQUEST, "Signature required");
 
     const BASE_URL = process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
-    const signatureUrl = `${BASE_URL}/uploads/signatures/${req.file.filename}`;
+    const signatureUrl = `${BASE_URL}/signatures/${req.file.filename}`;
 
     const detail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
     if (!detail) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment details not found");
