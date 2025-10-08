@@ -145,7 +145,7 @@ module.exports = {
     }
   },
 
-    findAllVinInstructions: async () => {
+  findAllVinInstructions: async () => {
     try {
       const instructions = await CustomerAssessmentDetails.find({
         $or: [
@@ -160,5 +160,15 @@ module.exports = {
       throw error;
     }
   },
+
+  getById: async (assessmentId) => {
+    console.log("Fetching assessmentId:", assessmentId);
+    if (!assessmentId) return null;
+
+    // Use findOne with assessment_id field
+    const assessment = await CustomerAssessmentDetails.findOne({ assessment_id: assessmentId });
+    // console.log("Assessment fetched:", assessment);
+    return assessment;
+  }
 }
 
