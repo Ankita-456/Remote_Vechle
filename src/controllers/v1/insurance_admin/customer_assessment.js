@@ -543,7 +543,7 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
         error_messages.ASSESSMENT_NOT_FOUND
       );
     }
-    assessment.status = CONST_KEY.STATUS.SUBMITTED;
+    // assessment.status = CONST_KEY.STATUS.SUBMITTED;
     await assessment.save();
 
     // Fetch user details
