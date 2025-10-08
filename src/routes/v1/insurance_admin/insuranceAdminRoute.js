@@ -54,6 +54,6 @@ router.get("/submit/:id", getSubmittedAssessmentWithDetails);
 router.put("/expired/:assessmentId",updateExpiredAssessmentById);
 router.put("/decoder/:assessmentId", uploadVINDecoder)
 router.put("/damage-images/:assessmentId", detectVehicleDamage)
-router.get("/report/:assessmentId", generateVehicleReport);
+// router.get("/report/:assessmentId", generateVehicleReport);
 
 module.exports = router;
