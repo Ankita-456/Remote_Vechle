@@ -20,8 +20,9 @@ exports.uploadVINDetails = async (req, res) => {
     if (!req.file) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_VIN_FILE);
     }
-    const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
 
+    // const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
+    const vinImageUrl = `${process.env.BASE_URL}/uploads/vinImage/${req.file.filename}`;
     const detail = await customerAssessmentDetailsDao.create({
       customer_assessment_id: assessmentId,
       vin_image: vinImageUrl,
@@ -157,7 +158,6 @@ exports.uploadVINDecoder = async (req, res) => {
   }
 };
 
-
 // Upload vehicle photos
 exports.uploadAllVehicleImages = async (req, res) => {
   try {
@@ -166,7 +166,10 @@ exports.uploadAllVehicleImages = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(assessmentId)) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
     }
-    const baseUrl = `${req.protocol}://${req.get("host")}/uploads/vehicleImage/`;
+
+    // const baseUrl = `${req.protocol}://${req.get("host")}/uploads/vehicleImage/`;
+    const baseUrl = `${process.env.BASE_URL}/uploads/vehicleImage/`;
+    const vehicleImageUrl = `${baseUrl}${req.file.filename}`;
     const imageFields = [
       "front_image",
       "front_left_image",
@@ -179,7 +182,7 @@ exports.uploadAllVehicleImages = async (req, res) => {
     const imageData = {};
     imageFields.forEach(field => {
       if (req.files && req.files[field]) {
-        imageData[field] = baseUrl + req.files[field][0].filename;
+        imageData[field] = vehicleImageUrl + req.files[field][0].filename;
       }
     });
     const updatedDetail = await customerAssessmentDetailsDao.updateCustomerDetail({
@@ -256,7 +259,8 @@ exports.submitSignatureImage = async (req, res) => {
     const { assessmentId } = req.params;
     if (!req.file) return errorResponse(req, res, httpStatus.BAD_REQUEST, "Signature required");
 
-    const signatureUrl = `${req.protocol}://${req.get("host")}/uploads/signatures/${req.file.filename}`;
+    const BASE_URL = process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
+    const signatureUrl = `${BASE_URL}/uploads/signatures/${req.file.filename}`;
 
     const detail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
     if (!detail) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment details not found");
@@ -279,10 +283,6 @@ exports.submitSignatureImage = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Signature upload failed");
   }
 };
-
-
-
-
 
 // update- lanuage
 exports.updatePreferredLanguage = async (req, res) => {
