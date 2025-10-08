@@ -263,7 +263,7 @@ exports.submitSignatureImage = async (req, res) => {
     if (!req.file) return errorResponse(req, res, httpStatus.BAD_REQUEST, "Signature required");
 
     const BASE_URL = process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
-    const signatureUrl = `${BASE_URL}/signatures/${req.file.filename}`;
+    const signatureUrl = `${BASE_URL}/signatureImage/${req.file.filename}`;
 
     const detail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
     if (!detail) return errorResponse(req, res, httpStatus.NOT_FOUND, "Assessment details not found");
