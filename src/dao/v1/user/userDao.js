@@ -161,44 +161,53 @@ exports.findOne = async (filter) => {
 };
 
 exports.findUsers = async (filter = {}, options = {}) => {
-  try {
-    const { skip = 0, limit = 10 } = options;
+    try {
+        const { skip = 0, limit = 10 } = options;
 
-    // Convert role_id and _id to ObjectId if they exist
-    if (filter.role_id && typeof filter.role_id === "string") {
-      filter.role_id = new mongoose.Types.ObjectId(filter.role_id);
+        // Convert role_id and _id to ObjectId if they exist
+        if (filter.role_id && typeof filter.role_id === "string") {
+            filter.role_id = new mongoose.Types.ObjectId(filter.role_id);
+        }
+        if (filter._id && typeof filter._id === "string") {
+            filter._id = new mongoose.Types.ObjectId(filter._id);
+        }
+
+        const users = await User.find(filter)
+            .skip(skip)
+            .limit(limit)
+            .lean();
+
+        return users;
+    } catch (error) {
+        console.error("Error in userDao.findUsers:", error);
+        throw error;
     }
-    if (filter._id && typeof filter._id === "string") {
-      filter._id = new mongoose.Types.ObjectId(filter._id);
-    }
-
-    const users = await User.find(filter)
-      .skip(skip)
-      .limit(limit)
-      .lean();
-
-    return users;
-  } catch (error) {
-    console.error("Error in userDao.findUsers:", error);
-    throw error;
-  }
 };
 
 // Count total users matching filter
 exports.countUsers = async (filter = {}) => {
-  try {
-    if (filter.role_id && typeof filter.role_id === "string") {
-      filter.role_id = new mongoose.Types.ObjectId(filter.role_id);
-    }
-    if (filter._id && typeof filter._id === "string") {
-      filter._id = new mongoose.Types.ObjectId(filter._id);
-    }
+    try {
+        if (filter.role_id && typeof filter.role_id === "string") {
+            filter.role_id = new mongoose.Types.ObjectId(filter.role_id);
+        }
+        if (filter._id && typeof filter._id === "string") {
+            filter._id = new mongoose.Types.ObjectId(filter._id);
+        }
 
-    const count = await User.countDocuments(filter);
-    return count;
-  } catch (error) {
-    console.error("Error in userDao.countUsers:", error);
-    throw error;
-  }
+        const count = await User.countDocuments(filter);
+        return count;
+    } catch (error) {
+        console.error("Error in userDao.countUsers:", error);
+        throw error;
+    }
 };
 
+// Update user by filter
+exports.updateOne = async (filter, updateObj) => {
+    try {
+        return await User.updateOne(filter, updateObj);
+    } catch (error) {
+        console.error("Error in userDao.countUsers:", error);
+        throw error;
+    }
+};
