@@ -56,5 +56,7 @@ module.exports = {
   DAMAGE_ANALYSIS_DONE: "Damage vechile images successfully!",
   ASSESSMENT_SHARED_LINK_ACTIVE: "Assessment shared_link active, not expired!",
   ASSESSMENT_SHARED_LINK_EXPIRED_UPDATED: "Assessment expired and status updated (6)",
-  CUSTOMER_LIST_FETCHED: "Customer list fetch successfully"
+  CUSTOMER_LIST_FETCHED: "Customer list fetch successfully",
+  NOTES_UPDATED: "Internal notes updated successfully",
+  CUSTOMER_DETAILS_FETCH: "Customer details fetched successfully"
 };
