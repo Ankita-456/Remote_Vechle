@@ -8,7 +8,7 @@ const {
 const {
     instructionVin
 } = require("../../../utils/fileUpload");
-const { acceptTerms, uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage, updatePreferredLanguage, createVinInstruction, getVinInstructions, getTermsAndConditions, updatePermissions, submitReview, detectVehicleDamage, getAssessmentById } = require("../../../controllers/v1/user/customer_assessment_details");
+const { acceptTerms, uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage, updatePreferredLanguage, createVinInstruction, getVinInstructions, getTermsAndConditions, updatePermissions, submitReview, detectVehicleDamage, getAssessmentById, getCustomerList } = require("../../../controllers/v1/user/customer_assessment_details");
 
 //-------------------------------------- Customer-Assessment details----------------------------//
 
@@ -38,5 +38,5 @@ router.get("/vin-instruction", getVinInstructions);
 router.post("/update-permission/:assessmentId", updatePermissions);
 router.post("/review-submit/:assessmentId", submitReview);
 router.get("/customer_detail/:assessmentId", getAssessmentById);
-
+router.get("/customer-list",getCustomerList)
 module.exports = router;

@@ -1,3 +1,4 @@
+const { default: mongoose } = require("mongoose");
 const Role = require("../../../models/role");
 const User = require("../../../models/user");
 const CONST_KEY = require("../../../utils/constantKey");
@@ -13,7 +14,7 @@ exports.findByEmail = async (email) => {
 
 exports.createUser = async (userData) => {
     try {
-        console.log('userData ',userData)
+        console.log('userData ', userData)
         const user = new User(userData);
         return await user.save();
     } catch (error) {
@@ -125,10 +126,22 @@ exports.updateTenantStatus = async (id, status, updatedBy) => {
 };
 
 exports.getById = async (id) => {
-  try {
-    return await User.findById(id);
-  } catch (error) {
-    console.error("DAO Error - getById:", error);
-    throw error;
-  }
+    try {
+        return await User.findById(id);
+    } catch (error) {
+        console.error("DAO Error - getById:", error);
+        throw error;
+    }
+};
+
+exports.findUsersByRoleId = async (roleId) => {
+    try {
+        if (!roleId) return [];
+        const _roleId = new mongoose.Types.ObjectId(roleId); 
+        const users = await User.find({ role_id: _roleId });
+        return users;
+    } catch (error) {
+        console.error("DAO Error - findUsersByRoleId:", error);
+        throw error;
+    }
 };
