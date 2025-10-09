@@ -105,5 +105,11 @@ module.exports = {
   ASSESSMENT_EXPIRED_UPDATED_FAILED: "Assessment expired link updated failed,please try again later",
   MISSING_RECORD: "CreatedAt or ExpiresAt missing in record",
   ASSESSMENT_MISSING_SUBMITTED: "Assessment submitted id missing",
-  CUSTOMER_LIST_FAILED: "Customer list failed successfully"
+  CUSTOMER_LIST_FAILED: "Customer list failed successfully",
+  ASSESSMENT_NOTES_REQUIRED: "Assessment notes required",
+  NOTES_UPDATED_COMPLETED: "Notes can only be updated for completed assessments",
+  NOTES_UPDATED_FAILED: "Failed to update notes",
+  USER_ID_REQUIRED: "User id required",
+  USER_NOT_FOUND_THIS_ROLE: "No user found for this ID and role",
+  CUSTOMER_DETAILS_FAILED: "Customer details failed"
 }

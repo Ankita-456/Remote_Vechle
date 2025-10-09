@@ -1,3 +1,4 @@
+const { default: mongoose } = require("mongoose");
 const CustomerAssessment = require("../../../models/customer_assessment");
 
 const create = async (data) => {
@@ -217,6 +218,41 @@ const getLatestAssessmentByUserId = async (userId) => {
   }
 }
 
+const findByUserId = async (userId) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      throw new Error("Invalid userId");
+    }
+
+    const assessments = await CustomerAssessment.find({
+      user_id: new mongoose.Types.ObjectId(userId)
+    }).lean();
+
+    return assessments;
+  } catch (error) {
+    console.error("Error in customerAssessmentDao.findByUserId:", error);
+    throw error;
+  }
+}
+
+const updateInternalNotes = async (assessmentId, notes) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(assessmentId)) {
+      throw new Error("Invalid assessmentId");
+    }
+
+    const result = await CustomerAssessment.updateOne(
+      { _id: new mongoose.Types.ObjectId(assessmentId) },
+      { $set: { notes: notes, updated_at: new Date() } }
+    );
+
+    return result.modifiedCount > 0;
+  } catch (error) {
+    console.error("Error in updateInternalNotes:", error);
+    throw error;
+  }
+};
+
 module.exports = {
   create,
   getById,
@@ -233,5 +269,7 @@ module.exports = {
   updateFlag,
   updateStatus,
   updateAssessmentActionOnly,
-  getLatestAssessmentByUserId
+  getLatestAssessmentByUserId,
+  findByUserId,
+  updateInternalNotes
 };

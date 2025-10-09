@@ -10,6 +10,7 @@ const CONST_KEY = require('../../../utils/constantKey');
 const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_assessment_details");
 const crypto = require("crypto");
 const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
+const mongoose = require("mongoose");
 
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
@@ -827,27 +828,97 @@ exports.detectVehicleDamage = async (req, res) => {
   }
 };
 
+//add- internal_notes
+exports.updateNotesByAssessment = async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    const { notes } = req.body;
+
+    if (!assessmentId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
+    }
+    if (!notes || notes.trim() === "") {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOTES_REQUIRED);
+    }
+
+    // Fetch assessment by ID
+    const assessment = await customerAssessmentDao.getById(assessmentId);
+    if (!assessment) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    }
+
+    // Only allow if status = 5 (completed)
+    if (assessment.status !== CONST_KEY.STATUS.COMPLETED) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_messages.NOTES_UPDATED_COMPLETED
+      );
+    }
+
+    // Update internal notes
+    const updated = await customerAssessmentDao.updateInternalNotes(
+      assessmentId, // Pass ID string only
+      notes
+    );
+
+    if (!updated) {
+      return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.NOTES_UPDATED_FAILED);
+    }
+
+    // Return proper response
+    return successResponse(
+      req,
+      res,
+      { assessmentId, internalNotes: notes, updated: updated },
+      httpStatus.OK,
+      success_messages.NOTES_UPDATED
+    );
+
+  } catch (error) {
+    console.error("Error in updateNotesByAssessment:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.NOTES_UPDATED_FAILED,
+      error.message
+    );
+  }
+};
+
+
 //-------------------------------customer_management-------------------------------//
 
 //customer-list 
 exports.getCustomerList = async (req, res) => {
   try {
+    const { page = 1, limit = 10, searchQuery = "" } = req.query;
+
     const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
-    console.log("========================1", role)
+    console.log("========================1", role);
     if (!role) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
     }
 
-    const users = await userDao.findUsersByRoleId(role._id);
+    const filter = { role_id: role._id };
+    if (searchQuery) {
+      filter.name = { $regex: searchQuery, $options: "i" };
+    }
+
+    // Pagination options
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const users = await userDao.findUsers(filter, { skip, limit: parseInt(limit) });
     if (!users || users.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
     }
-    console.log("========================2", users)
+    console.log("========================2", users);
 
+    //  Fetch latest assessment for each user
     const customerData = await Promise.all(
       users.map(async (user) => {
         const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(user._id);
-
         return {
           user_id: user._id,
           name: user.name,
@@ -872,7 +943,12 @@ exports.getCustomerList = async (req, res) => {
     return successResponse(
       req,
       res,
-      customerData,
+      {
+        total: await userDao.countUsers(filter),
+        page: parseInt(page),
+        limit: parseInt(limit),
+        data: customerData
+      },
       httpStatus.OK,
       success_messages.CUSTOMER_LIST_FETCHED
     );
@@ -884,6 +960,91 @@ exports.getCustomerList = async (req, res) => {
       res,
       httpStatus.INTERNAL_SERVER_ERROR,
       error_messages.CUSTOMER_LIST_FAILED
+    );
+  }
+};
+
+
+//customer-view
+exports.getCustomerDetailsView = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    if (!userId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
+    }
+
+    //  Convert userId and roleId to ObjectId
+    const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
+    console.log("========================1", role);
+    if (!role) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
+    }
+
+    const user = await userDao.findOne({
+      _id: mongoose.Types.ObjectId.isValid(userId) ? new mongoose.Types.ObjectId(userId) : null,
+      role_id: role._id
+    });
+
+    console.log("========================2", user);
+    if (!user) {
+      console.log("No user found with this ID and role");
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND_THIS_ROLE);
+    }
+
+    const assessments = await customerAssessmentDao.findByUserId(userId);
+    const response = {
+      userDetails: {
+        user_id: user._id,
+        name: user.name,
+        email: user.email,
+        phone_number: user.phone_number,
+        role_id: user.role_id,
+        status: user.status,
+        created_at: user.createdAt,
+        updated_at: user.updatedAt
+      },
+
+      total_assessments: assessments.length,
+
+      assessments: assessments.map((a) => ({
+        assessment_id: a._id,
+        license_plate: a.license_plate,
+        vin_number: a.vin_number,
+        decoded: a.vin_decoded || {
+          make: null,
+          model: null,
+          year: null,
+          engine: null,
+          body: null,
+          color: null,
+          gearbox: null
+        },
+        damage_analysis: a.damage_analysis?.map((d) => ({
+          side_of_image: d.side_of_image || null,
+          annotated_image_url: d.annotated_image_url || null,
+          message: d.message || null,
+          overlaps: d.overlaps?.map((o) => ({
+            damage: o.damage || null,
+            part: o.part || null,
+            ai_message: o.ai_message || null
+          })) || []
+        })) || [],
+        status: a.status,
+        notes: a.notes,
+        created_at: a.createdAt,
+        updated_at: a.updatedAt
+      }))
+    };
+
+    return successResponse(req, res, response, httpStatus.OK, success_messages.CUSTOMER_DETAILS_FETCH);
+  } catch (error) {
+    console.error("Error in getCustomerDetailsView:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.CUSTOMER_DETAILS_FAILED,
+      error.message
     );
   }
 };

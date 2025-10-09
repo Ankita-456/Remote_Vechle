@@ -137,7 +137,7 @@ exports.getById = async (id) => {
 exports.findUsersByRoleId = async (roleId) => {
     try {
         if (!roleId) return [];
-        const _roleId = new mongoose.Types.ObjectId(roleId); 
+        const _roleId = new mongoose.Types.ObjectId(roleId);
         const users = await User.find({ role_id: _roleId });
         return users;
     } catch (error) {
@@ -145,3 +145,60 @@ exports.findUsersByRoleId = async (roleId) => {
         throw error;
     }
 };
+
+exports.findOne = async (filter) => {
+    try {
+        if (filter._id)
+            filter._id = new mongoose.Types.ObjectId(filter._id);
+        if (filter.role_id)
+            filter.role_id = new mongoose.Types.ObjectId(filter.role_id);
+        const data = await User.findOne(filter).lean();
+        return data;
+    } catch (error) {
+        console.error("Error in userDao.findOne:", error);
+        throw error;
+    }
+};
+
+exports.findUsers = async (filter = {}, options = {}) => {
+  try {
+    const { skip = 0, limit = 10 } = options;
+
+    // Convert role_id and _id to ObjectId if they exist
+    if (filter.role_id && typeof filter.role_id === "string") {
+      filter.role_id = new mongoose.Types.ObjectId(filter.role_id);
+    }
+    if (filter._id && typeof filter._id === "string") {
+      filter._id = new mongoose.Types.ObjectId(filter._id);
+    }
+
+    const users = await User.find(filter)
+      .skip(skip)
+      .limit(limit)
+      .lean();
+
+    return users;
+  } catch (error) {
+    console.error("Error in userDao.findUsers:", error);
+    throw error;
+  }
+};
+
+// Count total users matching filter
+exports.countUsers = async (filter = {}) => {
+  try {
+    if (filter.role_id && typeof filter.role_id === "string") {
+      filter.role_id = new mongoose.Types.ObjectId(filter.role_id);
+    }
+    if (filter._id && typeof filter._id === "string") {
+      filter._id = new mongoose.Types.ObjectId(filter._id);
+    }
+
+    const count = await User.countDocuments(filter);
+    return count;
+  } catch (error) {
+    console.error("Error in userDao.countUsers:", error);
+    throw error;
+  }
+};
+

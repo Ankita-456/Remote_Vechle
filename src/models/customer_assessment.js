@@ -85,6 +85,9 @@ const customerAssessmentSchema = new mongoose.Schema({
     license_plate: {
         type: String,
     },
+    notes: {
+        type: String
+    },
     vin_number: { type: String },       // SB1JC28E90F071898
     decoded: {                            // Decoded vehicle info
         make: String,
