@@ -21,6 +21,16 @@ exports.sendAssessmentLink = async (req, res) => {
     const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
     let existingUser = await userDao.findByPhoneNumber(phone_number);
 
+    // BLOCKED user check
+    if (existingUser && existingUser.status === CONST_KEY.STATUS.BLOCKED) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.FORBIDDEN,
+        error_messages.CUSTOMER_BLOCKED
+      );
+    }
+
     if (!existingUser) {
       const userRole = await userDao.findRoleByName("User");
       if (!userRole) {
@@ -76,6 +86,15 @@ exports.resendAssessmentLink = async (req, res) => {
     const existingUser = await userDao.findByPhoneNumber(phone_number);
     if (!existingUser) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.CUSTOMER_DOESNOT_EXIST);
+    }
+    // BLOCKED user check
+    if (existingUser.status === CONST_KEY.STATUS.BLOCKED) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.FORBIDDEN,
+        error_messages.CUSTOMER_BLOCKED
+      );
     }
     const latestAssessment = await customerAssessmentDao.findLatestByUserId(existingUser._id);
     if (!latestAssessment) {
@@ -1046,6 +1065,55 @@ exports.getCustomerDetailsView = async (req, res) => {
       httpStatus.INTERNAL_SERVER_ERROR,
       error_messages.CUSTOMER_DETAILS_FAILED,
       error.message
+    );
+  }
+};
+
+
+//block-unblock
+exports.updateCustomerBlockStatus = async (req, res) => {
+  try {
+    const { phone_number } = req.body;
+
+    if (!phone_number) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.PHONE_NUMBER_REQUIRED);
+    }
+    const user = await userDao.findOne({ phone_number });
+
+    if (!user) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_DETAIL_NOT_FOUND);
+    }
+
+    let newStatus;
+    let message;
+
+    if (user.status === CONST_KEY.STATUS.BLOCKED) {
+      newStatus = CONST_KEY.STATUS.UNBLOCKED;
+      message = success_messages.CUSTOMER_UNBLOCKED;
+    } else {
+      newStatus = CONST_KEY.STATUS.BLOCKED;
+      message = success_messages.CUSTOMER_BLOCKED;
+    }
+    await userDao.updateOne({ phone_number }, { $set: { status: newStatus } });
+
+    return successResponse(
+      req,
+      res,
+      {
+        phone_number: user.phone_number,
+        status: newStatus,
+        message,
+      },
+      httpStatus.OK,
+      success_messages.CUSTOMER_STATUS_UPDATED
+    );
+  } catch (error) {
+    console.error("Error in updateCustomerBlockStatus:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.CUSTOMER_STATUS_UPDATED_FAILED
     );
   }
 };

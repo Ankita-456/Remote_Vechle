@@ -111,5 +111,8 @@ module.exports = {
   NOTES_UPDATED_FAILED: "Failed to update notes",
   USER_ID_REQUIRED: "User id required",
   USER_NOT_FOUND_THIS_ROLE: "No user found for this ID and role",
-  CUSTOMER_DETAILS_FAILED: "Customer details failed"
+  CUSTOMER_DETAILS_FAILED: "Customer details failed",
+  CUSTOMER_BLOCKED: "This customer is blocked. Please to share the link, first unblock the customer.",
+  CUSTOMER_STATUS_UPDATED_FAILED: "Customer status updated failed",
+  PHONE_NUMBER_REQUIRED: "Customer phone number required"
 }

@@ -8,8 +8,10 @@ const CONST_KEY = {
         COMPLETED: 5,
         EXPIRED: 6,
         SUBMITTED: 7,
-        REJECTED:8,
+        REJECTED: 8,
         FLAGGED_FOR_REVIEW: 9,
+        BLOCKED: 10,
+        UNBLOCKED: 11
     },
     ROLE: {
         SUPER_ADMIN: 'Super_Admin',

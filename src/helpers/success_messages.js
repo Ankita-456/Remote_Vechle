@@ -58,5 +58,8 @@ module.exports = {
   ASSESSMENT_SHARED_LINK_EXPIRED_UPDATED: "Assessment expired and status updated (6)",
   CUSTOMER_LIST_FETCHED: "Customer list fetch successfully",
   NOTES_UPDATED: "Internal notes updated successfully",
-  CUSTOMER_DETAILS_FETCH: "Customer details fetched successfully"
+  CUSTOMER_DETAILS_FETCH: "Customer details fetched successfully",
+  CUSTOMER_STATUS_UPDATED: "Customer status updated successfully",
+  CUSTOMER_UNBLOCKED: "Customer unblocked successfully",
+  CUSTOMER_BLOCKED: "Customer blocked successfully"
 };

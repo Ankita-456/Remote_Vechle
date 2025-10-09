@@ -21,7 +21,8 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     generateVehicleReport,
     getCustomerList,
     getCustomerDetailsView,
-    updateNotesByAssessment } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+    updateNotesByAssessment,
+    updateCustomerBlockStatus } = require("../../../controllers/v1/insurance_admin/customer_assessment");
 
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
@@ -55,11 +56,12 @@ router.put("/flag/:assessmentId", flagForReview);
 router.put("/action/:assessmentId", updateAssessmentActionOnly);
 router.get("/submit/:id", getSubmittedAssessmentWithDetails);
 router.put("/expired/:assessmentId", updateExpiredAssessmentById);
-router.put("/decoder/:assessmentId", uploadVINDecoder)
+router.put("/decoder/:assessmentId", uploadVINDecoder);
 router.put("/damage-images/:assessmentId", detectVehicleDamage);
 router.put("/internal-notes/:assessmentId", updateNotesByAssessment);
 //----------------------customer-management----------------------------//
-router.get("/customer-list", getCustomerList)
-router.get("/customer-view/:userId", getCustomerDetailsView)
+router.get("/customer-list", getCustomerList);
+router.get("/customer-view/:userId", getCustomerDetailsView);
+router.put("/block-unblock/:userId", updateCustomerBlockStatus);
 
 module.exports = router;
