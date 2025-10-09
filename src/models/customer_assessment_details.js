@@ -88,10 +88,12 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
     },
     location_coordinates: {
         latitude: {
-            type: Number
+            type: Number,
+            default: null
         },
         longitude: {
-            type: Number
+            type: Number,
+            default: null
         },
     },
 }, {
