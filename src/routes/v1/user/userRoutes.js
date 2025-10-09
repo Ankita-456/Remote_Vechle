@@ -38,5 +38,4 @@ router.get("/vin-instruction", getVinInstructions);
 router.post("/update-permission/:assessmentId", updatePermissions);
 router.post("/review-submit/:assessmentId", submitReview);
 router.get("/customer_detail/:assessmentId", getAssessmentById);
-router.get("/customer-list",getCustomerList)
 module.exports = router;
