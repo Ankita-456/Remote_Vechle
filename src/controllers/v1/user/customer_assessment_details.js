@@ -301,12 +301,34 @@ exports.getVinInstructions = async (req, res) => {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
 
-    return successResponse(req, res, instructions, httpStatus.OK, success_messages.VIN_INSTRUCTION_FETCH);
+    // Ensure location_coordinates key always present
+    const formattedData = instructions.map(item => ({
+      ...item._doc, 
+      location_coordinates: {
+        latitude: item.location_coordinates?.latitude ?? null,
+        longitude: item.location_coordinates?.longitude ?? null,
+      }
+    }));
+
+    return successResponse(
+      req,
+      res,
+      formattedData,
+      httpStatus.OK,
+      success_messages.VIN_INSTRUCTION_FETCH
+    );
+
   } catch (error) {
     console.error("Error fetching VIN instructions:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_INSTRUCTION_FAILED);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.VIN_INSTRUCTION_FAILED
+    );
   }
 };
+
 
 //update permission
 exports.updatePermissions = async (req, res) => {
