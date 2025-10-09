@@ -9,6 +9,7 @@ const { STATUS } = require('../../../utils/constantKey');
 const CONST_KEY = require('../../../utils/constantKey');
 const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_assessment_details");
 const crypto = require("crypto");
+const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
 
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
@@ -824,5 +825,66 @@ exports.detectVehicleDamage = async (req, res) => {
       console.error("detectVehicleDamage error:", error.message);
     }
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.DAMAGE_ANALYSIS_FAILED, error);
+  }
+};
+
+//-------------------------------customer_management-------------------------------//
+
+//customer-list 
+exports.getCustomerList = async (req, res) => {
+  try {
+    const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
+    console.log("========================1", role)
+    if (!role) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
+    }
+
+    const users = await userDao.findUsersByRoleId(role._id);
+    if (!users || users.length === 0) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
+    }
+    console.log("========================2", users)
+
+    const customerData = await Promise.all(
+      users.map(async (user) => {
+        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(user._id);
+
+        return {
+          user_id: user._id,
+          name: user.name,
+          email: user.email,
+          phone_number: user.phone_number,
+          license_plate: assessment?.license_plate || null,
+          vin_number: assessment?.vin_number || null,
+          decoded: assessment?.decoded || {
+            make: null,
+            model: null,
+            year: null,
+            engine: null,
+            body: null,
+            color: null,
+            gearbox: null
+          },
+          created_at: assessment?.createdAt || null,
+          updated_at: assessment?.updatedAt || null,
+        };
+      })
+    );
+    return successResponse(
+      req,
+      res,
+      customerData,
+      httpStatus.OK,
+      success_messages.CUSTOMER_LIST_FETCHED
+    );
+
+  } catch (error) {
+    console.error("Error fetching customer list:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.CUSTOMER_LIST_FAILED
+    );
   }
 };
