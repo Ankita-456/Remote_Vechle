@@ -55,6 +55,6 @@ module.exports = {
   RECORD_ADDED: "VIN instruction created and details record added",
   DAMAGE_ANALYSIS_DONE: "Damage vechile images successfully!",
   ASSESSMENT_SHARED_LINK_ACTIVE: "Assessment shared_link active, not expired!",
-  ASSESSMENT_SHARED_LINK_EXPIRED_UPDATED:"Assessment expired and status updated (6)"
+  ASSESSMENT_SHARED_LINK_EXPIRED_UPDATED: "Assessment expired and status updated (6)",
+  CUSTOMER_LIST_FETCHED: "Customer list fetch successfully"
 };
-

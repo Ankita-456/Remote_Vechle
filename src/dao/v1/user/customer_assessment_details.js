@@ -169,6 +169,11 @@ module.exports = {
     const assessment = await CustomerAssessmentDetails.findOne({ assessment_id: assessmentId });
     // console.log("Assessment fetched:", assessment);
     return assessment;
-  }
-}
+  },
 
+  getLatestAssessmentByUserId: async (userId) => {
+    if (!userId) return null;
+    const assessment = await CustomerAssessmentDetails.findOne({ user_id: userId }).sort({ created_at: -1 });
+    return assessment;
+  },
+}

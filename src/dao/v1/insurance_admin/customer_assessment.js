@@ -206,6 +206,16 @@ const updateAssessmentActionOnly = async (assessmentId, action, status) => {
   }
 }
 
+const getLatestAssessmentByUserId = async (userId) => {
+  try {
+    if (!userId) return null;
+    const assessment = await CustomerAssessment.findOne({ user_id: userId }).sort({ created_at: -1 });
+    return assessment;
+  } catch (error) {
+    console.error("DAO Error - getLatestAssessmentByUserId:", error);
+    throw error;
+  }
+}
 
 module.exports = {
   create,
@@ -222,5 +232,6 @@ module.exports = {
   findByAction,
   updateFlag,
   updateStatus,
-  updateAssessmentActionOnly
+  updateAssessmentActionOnly,
+  getLatestAssessmentByUserId
 };
