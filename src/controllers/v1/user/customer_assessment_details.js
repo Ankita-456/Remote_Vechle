@@ -422,6 +422,7 @@ exports.submitReview = async (req, res) => {
   }
 };
 
+
 // customer fetch details
 exports.getAssessmentById = async (req, res) => {
   try {
@@ -430,8 +431,6 @@ exports.getAssessmentById = async (req, res) => {
 
     // Fetch assessment by ID
     const assessment = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
-    // console.log("Assessment fetched:", assessment);
-
     if (!assessment) {
       return errorResponse(
         req,
@@ -440,8 +439,6 @@ exports.getAssessmentById = async (req, res) => {
         error_messages.ASSESSMENT_NOT_FOUND
       );
     }
-
-    // Fetch user details
     const user = await userDao.getById(assessment.user_id);
     if (!user) {
       return errorResponse(
@@ -452,24 +449,19 @@ exports.getAssessmentById = async (req, res) => {
       );
     }
 
-    // Determine assessment status using config constants
-    let assessmentStatus = CONST_KEY.STATUS.PENDING;
+    let assessmentStatus = CONST_KEY.STATUS.PENDING; 
+
+    const now = new Date();
+    const expiresAt = assessment.expiresAt ? new Date(assessment.expiresAt) : null;
 
     if (assessment.review && assessment.review.trim() !== "") {
       assessmentStatus = CONST_KEY.STATUS.COMPLETED;
     }
 
-    // Check shared link expiry
-    if (assessment.shared_link && assessment.expiresAt) {
-      const now = new Date();
-      const expiresAt = new Date(assessment.expiresAt);
-
-      if (now.getTime() > expiresAt.getTime()) {
-        assessmentStatus = CONST_KEY.STATUS.EXPIRED;
-      }
+    // Check for expired status only if link exists
+    if (assessment.shared_link && expiresAt && now.getTime() > expiresAt.getTime()) {
+      assessmentStatus = CONST_KEY.STATUS.EXPIRED;
     }
-
-    // Return assessment with user info
     return successResponse(
       req,
       res,
@@ -497,4 +489,3 @@ exports.getAssessmentById = async (req, res) => {
     );
   }
 };
-
