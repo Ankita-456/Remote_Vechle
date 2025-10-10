@@ -22,7 +22,8 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     getCustomerList,
     getCustomerDetailsView,
     updateNotesByAssessment,
-    updateCustomerBlockStatus } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+    updateCustomerBlockStatus, 
+    getExportCustomerDetailsView} = require("../../../controllers/v1/insurance_admin/customer_assessment");
 
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
@@ -63,5 +64,5 @@ router.put("/internal-notes/:assessmentId", updateNotesByAssessment);
 router.get("/customer-list", getCustomerList);
 router.get("/customer-view/:userId", getCustomerDetailsView);
 router.put("/block-unblock/:userId", updateCustomerBlockStatus);
-
+// router.get('/export/:userId', getExportCustomerDetailsView);
 module.exports = router;

@@ -11,6 +11,7 @@ const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_asse
 const crypto = require("crypto");
 const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
 const mongoose = require("mongoose");
+// const pdfGenerator = require('../../../utils/pdfGenrator');
 
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
@@ -1117,3 +1118,77 @@ exports.updateCustomerBlockStatus = async (req, res) => {
     );
   }
 };
+
+
+// customer-view + pdf export
+// exports.getExportCustomerDetailsView = async (req, res) => {
+//   try {
+//     const { userId } = req.params;
+//     if (!userId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
+//     }
+
+//     const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
+//     if (!role) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
+//     }
+
+//     const user = await userDao.findOne({
+//       _id: mongoose.Types.ObjectId.isValid(userId) ? new mongoose.Types.ObjectId(userId) : null,
+//       role_id: role._id
+//     });
+
+//     if (!user) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND_THIS_ROLE);
+//     }
+
+//     const assessments = await customerAssessmentDao.findByUserId(userId);
+
+//     req.pdfData = {
+//       title: `Customer Details Report - ${user.name}`,
+//       content: {
+//         userDetails: {
+//           user_id: user._id,
+//           name: user.name,
+//           email: user.email,
+//           phone_number: user.phone_number,
+//           role_id: user.role_id,
+//           status: user.status,
+//           created_at: user.createdAt,
+//           updated_at: user.updatedAt
+//         },
+//         total_assessments: assessments.length,
+//         assessments: assessments.map(a => ({
+//           assessment_id: a._id,
+//           license_plate: a.license_plate,
+//           vin_number: a.vin_number,
+//           decoded: a.vin_decoded || {},
+//           damage_analysis: a.damage_analysis || [],
+//           status: a.status,
+//           notes: a.notes,
+//           created_at: a.createdAt,
+//           updated_at: a.updatedAt
+//         }))
+//       }
+//     };
+
+//     pdfGenerator(req, res, () => {
+//       return successResponse(
+//         req,
+//         res,
+//         { pdf_download_link: req.pdfFile.download_link },
+//         httpStatus.OK,
+//         success_messages.CUSTOMER_DETAILS_FETCH
+//       );
+//     });
+//   } catch (error) {
+//     console.error("Error in getExportCustomerDetailsView:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.CUSTOMER_DETAILS_FAILED,
+//       error.message
+//     );
+//   }
+// };
