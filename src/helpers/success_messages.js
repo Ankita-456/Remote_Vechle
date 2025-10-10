@@ -61,5 +61,6 @@ module.exports = {
   CUSTOMER_DETAILS_FETCH: "Customer details fetched successfully",
   CUSTOMER_STATUS_UPDATED: "Customer status updated successfully",
   CUSTOMER_UNBLOCKED: "Customer unblocked successfully",
-  CUSTOMER_BLOCKED: "Customer blocked successfully"
+  CUSTOMER_BLOCKED: "Customer blocked successfully",
+  ASSESSMENT_REPORTED_FETCH: "Assessment data fetch or reported created successfully"
 };

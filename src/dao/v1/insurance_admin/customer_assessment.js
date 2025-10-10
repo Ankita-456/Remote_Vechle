@@ -253,6 +253,19 @@ const updateInternalNotes = async (assessmentId, notes) => {
   }
 };
 
+const getAssessmentById = async (id) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new Error('Invalid assessment ID');
+    }
+    const assessment = await CustomerAssessment.findById(id).lean();
+    return assessment;
+  } catch (err) {
+    console.error(err);
+    throw err;
+  }
+};
+
 module.exports = {
   create,
   getById,
@@ -271,5 +284,6 @@ module.exports = {
   updateAssessmentActionOnly,
   getLatestAssessmentByUserId,
   findByUserId,
-  updateInternalNotes
+  updateInternalNotes,
+  getAssessmentById
 };
