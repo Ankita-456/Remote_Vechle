@@ -25,8 +25,8 @@ app.use(express.static(path.join(__dirname, 'uploads')));
 // sanitize request data
 app.use(xss());
 
-// app.use(cors());
-app.use(cors({ origin: 'http://localhost:3000' })); 
+app.use(cors());
+// app.use(cors({ origin: 'http://localhost:3000' })); 
 app.options('*', cors());
 
 app.use("/v1/superAdmin", superAdminRoute);
