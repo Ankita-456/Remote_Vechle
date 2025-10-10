@@ -11,7 +11,8 @@ const customerAssessmentDetailsDao = require("../../../dao/v1/user/customer_asse
 const crypto = require("crypto");
 const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
 const mongoose = require("mongoose");
-// const pdfGenerator = require('../../../utils/pdfGenrator');
+const pdfGenerator = require('../../../utils/pdfGenrator');
+const path = require("path");
 
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
@@ -1119,75 +1120,55 @@ exports.updateCustomerBlockStatus = async (req, res) => {
 };
 
 
-// customer-view + pdf export
-// exports.getExportCustomerDetailsView = async (req, res) => {
-//   try {
-//     const { userId } = req.params;
-//     if (!userId) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
-//     }
+//-------------------------------------------------------------------------------------//
 
-//     const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
-//     if (!role) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
-//     }
+exports.getAssessmentWithPdf = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const assessment = await customerAssessmentDao.getById(id);
+    if (!assessment) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOT_FOUND)
+    }
+    const dataObj = assessment.toObject ? assessment.toObject() : assessment;
 
-//     const user = await userDao.findOne({
-//       _id: mongoose.Types.ObjectId.isValid(userId) ? new mongoose.Types.ObjectId(userId) : null,
-//       role_id: role._id
-//     });
+    let user = null;
+    if (dataObj.user_id) {
+      user = await userDao.findById(dataObj.user_id);
+    }
 
-//     if (!user) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND_THIS_ROLE);
-//     }
+    const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(dataObj._id);
 
-//     const assessments = await customerAssessmentDao.findByUserId(userId);
+    const data = {
+      ...dataObj,
+      user,
+      assessment_details: assessmentDetails || []
+    };
 
-//     req.pdfData = {
-//       title: `Customer Details Report - ${user.name}`,
-//       content: {
-//         userDetails: {
-//           user_id: user._id,
-//           name: user.name,
-//           email: user.email,
-//           phone_number: user.phone_number,
-//           role_id: user.role_id,
-//           status: user.status,
-//           created_at: user.createdAt,
-//           updated_at: user.updatedAt
-//         },
-//         total_assessments: assessments.length,
-//         assessments: assessments.map(a => ({
-//           assessment_id: a._id,
-//           license_plate: a.license_plate,
-//           vin_number: a.vin_number,
-//           decoded: a.vin_decoded || {},
-//           damage_analysis: a.damage_analysis || [],
-//           status: a.status,
-//           notes: a.notes,
-//           created_at: a.createdAt,
-//           updated_at: a.updatedAt
-//         }))
-//       }
-//     };
+    const safeData = JSON.parse(JSON.stringify(data));
+    console.log("Final PDF data object:", safeData);
 
-//     pdfGenerator(req, res, () => {
-//       return successResponse(
-//         req,
-//         res,
-//         { pdf_download_link: req.pdfFile.download_link },
-//         httpStatus.OK,
-//         success_messages.CUSTOMER_DETAILS_FETCH
-//       );
-//     });
-//   } catch (error) {
-//     console.error("Error in getExportCustomerDetailsView:", error);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       error_messages.CUSTOMER_DETAILS_FAILED,
-//       error.message
-//     );
-//   }
-// };
+    const pdfPath = await pdfGenerator.generatePdf(data);
+
+    // const downloadUrl = `${req.protocol}://${req.get('host')}/customerPdfReport/${path.basename(pdfPath)}`;
+    const downloadUrl = `${process.env.BASE_URL}/customerPdfReport/${path.basename(pdfPath)}`;
+    return successResponse(
+      req,
+      res,
+      {
+        data,
+        pdf_download_link: downloadUrl
+      },
+      httpStatus.OK,
+      success_messages.ASSESSMENT_REPORTED_FETCH
+    );
+  } catch (err) {
+    console.error("Error:", err);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.ASSESSMENT_FETCH_FAILED
+    );
+  }
+};
+
