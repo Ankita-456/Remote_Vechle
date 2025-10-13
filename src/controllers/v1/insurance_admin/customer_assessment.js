@@ -980,9 +980,95 @@ exports.getCustomerList = async (req, res) => {
 
 
 //customer-view
+// exports.getCustomerDetailsView = async (req, res) => {
+//   try {
+//     const { userId } = req.params;
+//     if (!userId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
+//     }
+
+//     // Get user role
+//     const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
+//     if (!role) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
+//     }
+
+//     // Find user
+//     const user = await userDao.findOne({
+//       _id: mongoose.Types.ObjectId.isValid(userId)
+//         ? new mongoose.Types.ObjectId(userId)
+//         : null,
+//       role_id: role._id
+//     });
+
+//     if (!user) {
+//       return errorResponse(
+//         req,
+//         res,
+//         httpStatus.NOT_FOUND,
+//         error_messages.USER_NOT_FOUND_THIS_ROLE
+//       );
+//     }
+
+//     const assessments = await customerAssessmentDao.findByUserId(userId);
+
+//     // Filter only completed ones
+//     const response = {
+//       userDetails: {
+//         name: user.name,
+//         email: user.email,
+//         phone_number: user.phone_number,
+//         customer_note: user.customer_note,
+//       },
+//       assessments_history: assessments.map((a) => {
+//         const allAiMessages = a.damage_analysis
+//           ?.flatMap((d) => d.overlaps?.map((o) => o.ai_message).filter(Boolean))
+//           .filter(Boolean);
+
+//         return {
+//           assessment_id: a._id,
+//           // damage_analysis: a.damage_analysis?.map((d) => ({
+//           //   side_of_image: d.side_of_image || null,
+//           //   annotated_image_url: d.annotated_image_url || null,
+//           //   message: d.message || null,
+//           //   overlaps: d.overlaps?.map((o) => ({
+//           //     damage: o.damage || null,
+//           //     part: o.part || null,
+//           //     ai_message: o.ai_message || null,
+//           //   })) || [],
+//           // })) || [],
+//           outcome: {
+//             ai_message: allAiMessages?.length ? allAiMessages.join(", ") : null,
+//           },
+//           status: a.status,
+//           created_at: a.createdAt,
+//           updated_at: a.updatedAt,
+//         };
+//       }),
+//     };
+//     return successResponse(
+//       req,
+//       res,
+//       response,
+//       httpStatus.OK,
+//       success_messages.CUSTOMER_DETAILS_FETCH
+//     );
+//   } catch (error) {
+//     console.error("Error in getCustomerDetailsView:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.CUSTOMER_DETAILS_FAILED,
+//       error.message
+//     );
+//   }
+// };
+
 exports.getCustomerDetailsView = async (req, res) => {
   try {
     const { userId } = req.params;
+
     if (!userId) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
     }
@@ -993,7 +1079,6 @@ exports.getCustomerDetailsView = async (req, res) => {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
     }
 
-    // Find user
     const user = await userDao.findOne({
       _id: mongoose.Types.ObjectId.isValid(userId)
         ? new mongoose.Types.ObjectId(userId)
@@ -1011,41 +1096,38 @@ exports.getCustomerDetailsView = async (req, res) => {
     }
 
     const assessments = await customerAssessmentDao.findByUserId(userId);
-
-    // Filter only completed ones
     const response = {
       userDetails: {
         name: user.name,
         email: user.email,
         phone_number: user.phone_number,
-        customer_note: user.customer_note,
+        customer_note: user.customer_note || null,
       },
-      assessments_history: assessments.map((a) => {
-        const allAiMessages = a.damage_analysis
-          ?.flatMap((d) => d.overlaps?.map((o) => o.ai_message).filter(Boolean))
-          .filter(Boolean);
+      assessments_history: Array.isArray(assessments)
+        ? assessments.map((a) => {
+            // Collect AI messages safely
+            const allAiMessages = a.damage_analysis
+              ?.flatMap((d) =>
+                d.overlaps?.map((o) => o.ai_message).filter(Boolean)
+              )
+              .filter(Boolean);
 
-        return {
-          assessment_id: a._id,
-          // damage_analysis: a.damage_analysis?.map((d) => ({
-          //   side_of_image: d.side_of_image || null,
-          //   annotated_image_url: d.annotated_image_url || null,
-          //   message: d.message || null,
-          //   overlaps: d.overlaps?.map((o) => ({
-          //     damage: o.damage || null,
-          //     part: o.part || null,
-          //     ai_message: o.ai_message || null,
-          //   })) || [],
-          // })) || [],
-          outcome: {
-            ai_message: allAiMessages?.length ? allAiMessages.join(", ") : null,
-          },
-          status: a.status,
-          created_at: a.createdAt,
-          updated_at: a.updatedAt,
-        };
-      }),
+            return {
+              assessment_id: a._id,
+              // outcome: {
+              //   ai_message: allAiMessages?.length
+              //     ? allAiMessages.join(", ")
+              //     : null,
+              // },
+              outcome: a.outcome || null,
+              status: a.status,
+              created_at: a.createdAt,
+              updated_at: a.updatedAt,
+            };
+          })
+        : [],
     };
+
     return successResponse(
       req,
       res,
@@ -1064,6 +1146,7 @@ exports.getCustomerDetailsView = async (req, res) => {
     );
   }
 };
+
 
 //block-unblock
 exports.updateCustomerBlockStatus = async (req, res) => {

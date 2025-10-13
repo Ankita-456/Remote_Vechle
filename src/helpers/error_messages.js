@@ -116,5 +116,8 @@ module.exports = {
   CUSTOMER_STATUS_UPDATED_FAILED: "Customer status updated failed",
   PHONE_NUMBER_REQUIRED: "Customer phone number required",
   MISSING_PDF_DATA: "Missing pdfData: { title, content } required before using PDF middleware.",
-  PDF_GENRATED_FAILED: 'PDF generation failed'
+  PDF_GENRATED_FAILED: 'PDF generation failed',
+  SUCCESS_MESSAGE: "Role id required",
+  UPDATE_FAILED:"Sub admin updated failed",
+  ROLE_ID_REQUIRED: "Role id required"
 }
