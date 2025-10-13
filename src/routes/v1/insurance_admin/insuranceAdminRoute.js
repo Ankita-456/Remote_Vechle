@@ -60,11 +60,12 @@ router.get("/submit/:id", getSubmittedAssessmentWithDetails);
 router.put("/expired/:assessmentId", updateExpiredAssessmentById);
 router.put("/decoder/:assessmentId", uploadVINDecoder);
 router.put("/damage-images/:assessmentId", detectVehicleDamage);
-router.put("/internal-notes/:assessmentId", updateNotesByAssessment);
 router.get("/export/:id", getAssessmentWithPdf)
 
 //----------------------customer-management----------------------------//
 router.get("/customer-list", getCustomerList);
 router.get("/customer-view/:userId", getCustomerDetailsView);
 router.put("/block-unblock/:userId", updateCustomerBlockStatus);
+router.put("/internal-notes/:userId", updateNotesByAssessment);
+
 module.exports = router;

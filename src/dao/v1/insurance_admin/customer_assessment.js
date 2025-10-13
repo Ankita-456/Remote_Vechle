@@ -266,6 +266,18 @@ const getAssessmentById = async (id) => {
   }
 };
 
+const updateManyByUserId = async (userId, updateData) => {
+  try {
+    return CustomerAssessment.updateMany(
+      { user_id: userId },
+      { $set: updateData }
+    );
+  } catch (err) {
+    console.error(err);
+    throw err;
+  }
+}
+
 module.exports = {
   create,
   getById,
@@ -285,5 +297,6 @@ module.exports = {
   getLatestAssessmentByUserId,
   findByUserId,
   updateInternalNotes,
-  getAssessmentById
+  getAssessmentById,
+  updateManyByUserId
 };
