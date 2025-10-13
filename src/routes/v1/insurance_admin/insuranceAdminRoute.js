@@ -45,6 +45,18 @@ router.post('/deleteSubAdminRole', verifyInsuranceAdminToken,
 router.post('/deleteSubAdmin', verifyInsuranceAdminToken,
     validate(insuranceAdminvalidate.deleteSubAdmin), subAdminController.deleteSubAdmin)
 
+router.get('/fetchSubAdminRole', verifyInsuranceAdminToken,
+    subAdminController.getSubAdminRoles);
+
+router.put('/updateSubAdminRole/:role_id', verifyInsuranceAdminToken,
+    validate(insuranceAdminvalidate.updateSubAdminRole),
+    subAdminController.updateSubAdminRole);
+
+router.get('/fetchSubAdmin', verifyInsuranceAdminToken,
+    subAdminController.getSubAdmins);
+
+router.put('/updateSubAdmin/:userId', verifyInsuranceAdminToken,
+    subAdminController.updateSubAdmin);    
 //--------------------------Assessment_Management---------------------------------------//
 
 // Customer-Assessment-related routes under /user

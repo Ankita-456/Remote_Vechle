@@ -33,3 +33,16 @@ module.exports.updateSubAdminRole = async (where, updateData) => {
         throw error;
     }
 };
+
+module.exports.findRoles = async (query, options = {}) => {
+    const { skip = 0, limit = 0 } = options;
+    return Role.find(query).skip(skip).limit(limit);
+};
+
+module.exports.countRoles = async (query) => {
+    return Role.countDocuments(query);
+};
+
+module.exports.updateRole = async (role_id, updateData) => {
+    return Role.findByIdAndUpdate(role_id, updateData, { new: true });
+};

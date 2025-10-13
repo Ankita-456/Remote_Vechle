@@ -18,7 +18,7 @@ module.exports.findInsuranceAdminDetail = async (query) => {
         }).select("_id");
 
         const excludedRoleIds = excludedRoles.map(r => r._id);
-        
+
         return await User.findOne({
             ...query,
             role_id: { $nin: excludedRoleIds } // Exclude SUPER_ADMIN and USER roles
@@ -68,7 +68,7 @@ exports.countInsuranceAdmin = async (query) => {
         }).select("_id");
 
         const excludedRoleIds = excludedRoles.map(r => r._id);
-        
+
         return await User.countDocuments({
             ...query,
             role_id: { $nin: excludedRoleIds } // Exclude SUPER_ADMIN and USER roles
@@ -107,6 +107,43 @@ exports.getInsuranceAdmin = async (filter, sortBy, order, page, limit) => {
             .limit(limit);
     } catch (error) {
         console.error("Error in getInsuranceAdmin DAO:", error);
+        throw error;
+    }
+};
+
+exports.findInsuranceAdminDetail = async (query, options = {}) => {
+    const { skip = 0, limit = 0 } = options;
+    return User.find(query).skip(skip).limit(limit);
+};
+
+exports.countInsuranceAdmin = async (query) => {
+    return User.countDocuments(query);
+};
+
+module.exports.findInsuranceAdmin = async (query, projection = null) => {
+    try {
+        if (query._id || query.email) {
+            const result = await User.findOne(query, projection);
+            return result;
+        }
+        const result = await User.find(query, projection);
+        return result;
+    } catch (error) {
+        console.error("DAO - Error finding insurance admin detail:", error);
+        throw error;
+    }
+};
+
+module.exports.updateSubAdminById = async (userId, updateData) => {
+    try {
+        const updatedUser = await User.findOneAndUpdate(
+            { _id: userId },
+            { $set: updateData },
+            { new: true }
+        );
+        return updatedUser;
+    } catch (error) {
+        console.error("DAO - Error updating sub-admin:", error);
         throw error;
     }
 };

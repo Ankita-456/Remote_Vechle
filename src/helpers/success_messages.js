@@ -62,5 +62,9 @@ module.exports = {
   CUSTOMER_STATUS_UPDATED: "Customer status updated successfully",
   CUSTOMER_UNBLOCKED: "Customer unblocked successfully",
   CUSTOMER_BLOCKED: "Customer blocked successfully",
-  ASSESSMENT_REPORTED_FETCH: "Assessment data fetch or reported created successfully"
+  ASSESSMENT_REPORTED_FETCH: "Assessment data fetch or reported created successfully",
+  SUB_ADMIN_FECTHED: "Sub admin datta fetch successfully",
+  SUB_ADMIN_ROLE_FETCHED: "Sub admin role data fetched successfully",
+  SUB_ADMIN_UPDATED: "Sub admin updated successfully",
+  SUB_ADMIN_ROLE_UPDATED: "Sub admin role updated successfully"
 };
