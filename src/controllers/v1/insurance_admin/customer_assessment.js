@@ -751,19 +751,18 @@ exports.uploadVINDecoder = async (req, res) => {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
     }
 
-    assessment.vin_number = vinUpper;      // Save VIN number
-    assessment.decoded = vehicleInfo;      // Save decoded info
-    await assessment.save();               // Save to customer_assessment table
+    assessment.vin_number = vinUpper;     
+    assessment.decoded = vehicleInfo;     
+    await assessment.save();               
 
-    // ---------------- RESPONSE ----------------
     return successResponse(
       req,
       res,
       {
         assessment_id: assessmentId,
-        vin_image: vinImageUrl,   // Still from details table
-        vin_number: vinUpper,     // Saved in assessment table
-        decoded: vehicleInfo      // Saved in assessment table
+        vin_image: vinImageUrl,   
+        vin_number: vinUpper,     
+        decoded: vehicleInfo      
       },
       httpStatus.OK,
       success_messages.VIN_DECODED
@@ -1114,12 +1113,11 @@ exports.getCustomerDetailsView = async (req, res) => {
 
             return {
               assessment_id: a._id,
-              // outcome: {
-              //   ai_message: allAiMessages?.length
-              //     ? allAiMessages.join(", ")
-              //     : null,
-              // },
-              outcome: a.outcome || null,
+              outcome: {
+                ai_message: allAiMessages?.length
+                  ? allAiMessages.join(", ")
+                  : "No damage detection",
+              },
               status: a.status,
               created_at: a.createdAt,
               updated_at: a.updatedAt,

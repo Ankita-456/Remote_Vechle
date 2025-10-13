@@ -95,7 +95,6 @@ const customerAssessmentSchema = new mongoose.Schema({
         color: String,
         gearbox: Number
     },
-    outcome: { type: String },
     damage_analysis: [
         {
             side_of_image: { type: String },
