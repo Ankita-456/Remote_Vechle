@@ -56,7 +56,7 @@ router.get('/fetchSubAdmin', verifyInsuranceAdminToken,
     subAdminController.getSubAdmins);
 
 router.put('/updateSubAdmin/:userId', verifyInsuranceAdminToken,
-    subAdminController.updateSubAdmin);    
+    subAdminController.updateSubAdmin);
 //--------------------------Assessment_Management---------------------------------------//
 
 // Customer-Assessment-related routes under /user
