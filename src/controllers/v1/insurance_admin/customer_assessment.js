@@ -1018,6 +1018,7 @@ exports.getCustomerDetailsView = async (req, res) => {
         name: user.name,
         email: user.email,
         phone_number: user.phone_number,
+        customer_note: user.customer_note,
       },
       assessments_history: assessments.map((a) => {
         const allAiMessages = a.damage_analysis
@@ -1040,7 +1041,6 @@ exports.getCustomerDetailsView = async (req, res) => {
             ai_message: allAiMessages?.length ? allAiMessages.join(", ") : null,
           },
           status: a.status,
-          notes: a.notes,
           created_at: a.createdAt,
           updated_at: a.updatedAt,
         };
