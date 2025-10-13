@@ -1113,12 +1113,11 @@ exports.getCustomerDetailsView = async (req, res) => {
 
             return {
               assessment_id: a._id,
-              // outcome: {
-              //   ai_message: allAiMessages?.length
-              //     ? allAiMessages.join(", ")
-              //     : null,
-              // },
-              outcome: a.outcome || null,
+              outcome: {
+                ai_message: allAiMessages?.length
+                  ? allAiMessages.join(", ")
+                  : "No damage detection",
+              },
               status: a.status,
               created_at: a.createdAt,
               updated_at: a.updatedAt,
