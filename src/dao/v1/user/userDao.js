@@ -211,3 +211,11 @@ exports.updateOne = async (filter, updateObj) => {
         throw error;
     }
 };
+
+exports.updateInternalNotes= async(userId, customer_note) => {
+  return User.findByIdAndUpdate(
+    userId,
+    { $set: { customer_note: customer_note } },
+    { new: true }
+  );
+}

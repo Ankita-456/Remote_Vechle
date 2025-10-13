@@ -852,47 +852,40 @@ exports.detectVehicleDamage = async (req, res) => {
 //add- internal_notes
 exports.updateNotesByAssessment = async (req, res) => {
   try {
-    const { assessmentId } = req.params;
-    const { notes } = req.body;
-
-    if (!assessmentId) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_ID_REQUIRED);
+    const { userId } = req.params;
+    const { customer_note } = req.body;
+    if (!userId) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
     }
-    if (!notes || notes.trim() === "") {
+    if (!customer_note || customer_note.trim() === "") {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOTES_REQUIRED);
     }
-
-    // Fetch assessment by ID
-    const assessment = await customerAssessmentDao.getById(assessmentId);
-    if (!assessment) {
+    const user = await userDao.getById(userId);
+    if (!user) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
+    }
+    const assessments = await customerAssessmentDao.findByUserId(userId);
+    if (!assessments || assessments.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
     }
 
-    // Only allow if status = 5 (completed)
-    if (assessment.status !== CONST_KEY.STATUS.COMPLETED) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.BAD_REQUEST,
-        error_messages.NOTES_UPDATED_COMPLETED
-      );
-    }
+    const updateAllAssessments = await customerAssessmentDao.updateManyByUserId(userId, {
+      customer_note: customer_note,
+    });
 
-    // Update internal notes
-    const updated = await customerAssessmentDao.updateInternalNotes(
-      assessmentId, // Pass ID string only
-      notes
-    );
+    const updatedUser = await userDao.updateInternalNotes(userId, customer_note);
 
-    if (!updated) {
+    if (!updateAllAssessments || !updatedUser) {
       return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.NOTES_UPDATED_FAILED);
     }
-
-    // Return proper response
     return successResponse(
       req,
       res,
-      { assessmentId, internalNotes: notes, updated: updated },
+      {
+        userId,
+        total_assessments_updated: updateAllAssessments.modifiedCount || 0,
+        customer_note: customer_note,
+      },
       httpStatus.OK,
       success_messages.NOTES_UPDATED
     );
@@ -908,7 +901,6 @@ exports.updateNotesByAssessment = async (req, res) => {
     );
   }
 };
-
 
 //-------------------------------customer_management-------------------------------//
 
@@ -994,70 +986,72 @@ exports.getCustomerDetailsView = async (req, res) => {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
     }
 
-    //  Convert userId and roleId to ObjectId
+    // Get user role
     const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
-    console.log("========================1", role);
     if (!role) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
     }
 
+    // Find user
     const user = await userDao.findOne({
-      _id: mongoose.Types.ObjectId.isValid(userId) ? new mongoose.Types.ObjectId(userId) : null,
+      _id: mongoose.Types.ObjectId.isValid(userId)
+        ? new mongoose.Types.ObjectId(userId)
+        : null,
       role_id: role._id
     });
 
-    console.log("========================2", user);
     if (!user) {
-      console.log("No user found with this ID and role");
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND_THIS_ROLE);
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        error_messages.USER_NOT_FOUND_THIS_ROLE
+      );
     }
 
     const assessments = await customerAssessmentDao.findByUserId(userId);
+
+    // Filter only completed ones
     const response = {
       userDetails: {
-        user_id: user._id,
         name: user.name,
         email: user.email,
         phone_number: user.phone_number,
-        role_id: user.role_id,
-        status: user.status,
-        created_at: user.createdAt,
-        updated_at: user.updatedAt
+        customer_note: user.customer_note,
       },
+      assessments_history: assessments.map((a) => {
+        const allAiMessages = a.damage_analysis
+          ?.flatMap((d) => d.overlaps?.map((o) => o.ai_message).filter(Boolean))
+          .filter(Boolean);
 
-      total_assessments: assessments.length,
-
-      assessments: assessments.map((a) => ({
-        assessment_id: a._id,
-        license_plate: a.license_plate,
-        vin_number: a.vin_number,
-        decoded: a.vin_decoded || {
-          make: null,
-          model: null,
-          year: null,
-          engine: null,
-          body: null,
-          color: null,
-          gearbox: null
-        },
-        damage_analysis: a.damage_analysis?.map((d) => ({
-          side_of_image: d.side_of_image || null,
-          annotated_image_url: d.annotated_image_url || null,
-          message: d.message || null,
-          overlaps: d.overlaps?.map((o) => ({
-            damage: o.damage || null,
-            part: o.part || null,
-            ai_message: o.ai_message || null
-          })) || []
-        })) || [],
-        status: a.status,
-        notes: a.notes,
-        created_at: a.createdAt,
-        updated_at: a.updatedAt
-      }))
+        return {
+          assessment_id: a._id,
+          // damage_analysis: a.damage_analysis?.map((d) => ({
+          //   side_of_image: d.side_of_image || null,
+          //   annotated_image_url: d.annotated_image_url || null,
+          //   message: d.message || null,
+          //   overlaps: d.overlaps?.map((o) => ({
+          //     damage: o.damage || null,
+          //     part: o.part || null,
+          //     ai_message: o.ai_message || null,
+          //   })) || [],
+          // })) || [],
+          outcome: {
+            ai_message: allAiMessages?.length ? allAiMessages.join(", ") : null,
+          },
+          status: a.status,
+          created_at: a.createdAt,
+          updated_at: a.updatedAt,
+        };
+      }),
     };
-
-    return successResponse(req, res, response, httpStatus.OK, success_messages.CUSTOMER_DETAILS_FETCH);
+    return successResponse(
+      req,
+      res,
+      response,
+      httpStatus.OK,
+      success_messages.CUSTOMER_DETAILS_FETCH
+    );
   } catch (error) {
     console.error("Error in getCustomerDetailsView:", error);
     return errorResponse(
@@ -1069,7 +1063,6 @@ exports.getCustomerDetailsView = async (req, res) => {
     );
   }
 };
-
 
 //block-unblock
 exports.updateCustomerBlockStatus = async (req, res) => {
@@ -1118,7 +1111,6 @@ exports.updateCustomerBlockStatus = async (req, res) => {
     );
   }
 };
-
 
 //-------------------------------------------------------------------------------------//
 
@@ -1171,4 +1163,3 @@ exports.getAssessmentWithPdf = async (req, res) => {
     );
   }
 };
-
