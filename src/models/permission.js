@@ -18,6 +18,10 @@ const PermissionManagementSchema = new Schema(
        enum: [CONST_KEY.PRIVILEGE_TYPE.ADD,CONST_KEY.PRIVILEGE_TYPE.EDIT,
         CONST_KEY.PRIVILEGE_TYPE.VIEW,CONST_KEY.PRIVILEGE_TYPE.DELETE]
     },
+    revoke: { 
+      type: Boolean, 
+      default: false 
+    },
     created_by: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "user"
