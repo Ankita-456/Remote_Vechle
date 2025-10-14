@@ -1175,35 +1175,88 @@ exports.updateCustomerBlockStatus = async (req, res) => {
 
 //-------------------------------------------------------------------------------------//
 
+// exports.getAssessmentWithPdf = async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const assessment = await customerAssessmentDao.getById(id);
+//     if (!assessment) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOT_FOUND)
+//     }
+//     const dataObj = assessment.toObject ? assessment.toObject() : assessment;
+
+//     let user = null;
+//     if (dataObj.user_id) {
+//       user = await userDao.findById(dataObj.user_id);
+//     }
+
+//     const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(dataObj._id);
+
+//     const data = {
+//       ...dataObj,
+//       user,
+//       assessment_details: assessmentDetails || []
+//     };
+
+//     const safeData = JSON.parse(JSON.stringify(data));
+//     console.log("Final PDF data object:", safeData);
+
+//     const pdfPath = await pdfGenerator.generatePdf(data);
+
+//     // const downloadUrl = `${req.protocol}://${req.get('host')}/customerPdfReport/${path.basename(pdfPath)}`;
+//     const downloadUrl = `${process.env.BASE_URL}/customerPdfReport/${path.basename(pdfPath)}`;
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         data,
+//         pdf_download_link: downloadUrl
+//       },
+//       httpStatus.OK,
+//       success_messages.ASSESSMENT_REPORTED_FETCH
+//     );
+//   } catch (err) {
+//     console.error("Error:", err);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.ASSESSMENT_FETCH_FAILED
+//     );
+//   }
+// };
+
+
 exports.getAssessmentWithPdf = async (req, res) => {
   try {
-    const { id } = req.params;
-    const assessment = await customerAssessmentDao.getById(id);
-    if (!assessment) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOT_FOUND)
+    const { userId } = req.params;
+
+    const user = await userDao.findById(userId);
+    if (!user) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
     }
-    const dataObj = assessment.toObject ? assessment.toObject() : assessment;
-
-    let user = null;
-    if (dataObj.user_id) {
-      user = await userDao.findById(dataObj.user_id);
+    const assessments = await customerAssessmentDao.getByAssessmentWiseID(userId);
+    if (!assessments || !assessments.length) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOT_FOUND);
     }
-
-    const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(dataObj._id);
-
+    const assessmentsWithDetails = await Promise.all(
+      assessments.map(async (a) => {
+        const details = await customerAssessmentDetailsDao.getByAssessmentId(a._id);
+        return {
+          ...a.toObject(),
+          assessment_details: details || {}
+        };
+      })
+    );
     const data = {
-      ...dataObj,
       user,
-      assessment_details: assessmentDetails || []
+      assessments: assessmentsWithDetails
     };
 
-    const safeData = JSON.parse(JSON.stringify(data));
-    console.log("Final PDF data object:", safeData);
-
+    console.log("Final PDF data object:", JSON.parse(JSON.stringify(data)));
     const pdfPath = await pdfGenerator.generatePdf(data);
+    const firstAssessmentId = assessmentsWithDetails[0]?._id || 'unknown';
+    const downloadUrl = `${process.env.BASE_URL}/customerPdfReport/Assessment_${firstAssessmentId}.pdf`;
 
-    // const downloadUrl = `${req.protocol}://${req.get('host')}/customerPdfReport/${path.basename(pdfPath)}`;
-    const downloadUrl = `${process.env.BASE_URL}/customerPdfReport/${path.basename(pdfPath)}`;
     return successResponse(
       req,
       res,
@@ -1214,6 +1267,7 @@ exports.getAssessmentWithPdf = async (req, res) => {
       httpStatus.OK,
       success_messages.ASSESSMENT_REPORTED_FETCH
     );
+
   } catch (err) {
     console.error("Error:", err);
     return errorResponse(

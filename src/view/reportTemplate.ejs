@@ -57,189 +57,80 @@
     </tr>
   </table>
 
-  <h3>Vehicle Details</h3>
-  <table>
-    <tr>
-      <td><strong>Make</strong></td>
-      <td>
-        <%= data.decoded.make %>
-      </td>
-    </tr>
-    <tr>
-      <td><strong>Model</strong></td>
-      <td>
-        <%= data.decoded.model %>
-      </td>
-    </tr>
-    <tr>
-      <td><strong>Year</strong></td>
-      <td>
-        <%= data.decoded.year %>
-      </td>
-    </tr>
-    <tr>
-      <td><strong>VIN</strong></td>
-      <td>
-        <%= data.vin_number %>
-      </td>
-    </tr>
-  </table>
-  <!-- <h3>Vehicle Perimeter Photos</h3>
-  <table>
-    <tr>
-      <td><strong>Make</strong></td>
-      <td>
-        <%= data.decoded.make %>
-      </td>
-    </tr>
-    <tr>
-      <td><strong>Model</strong></td>
-      <td>
-        <%= data.decoded.model %>
-      </td>
-    </tr>
-    <tr>
-      <td><strong>Year</strong></td>
-      <td>
-        <%= data.decoded.year %>
-      </td>
-    </tr>
-    <tr>
-      <td><strong>VIN</strong></td>
-      <td>
-        <%= data.vin_number %>
-      </td>
-    </tr> -->
-  </table>
-  <h3>Vehicle Location</h3>
-  <table border="1" cellpadding="5">
-    <tr>
-      <td>
-        <strong>Latitude:</strong>
-        <%= data.location_coordinates?.latitude || '—' %><br>
-          <strong>Longitude:</strong>
-          <%= data.location_coordinates?.longitude || '—' %><br><br>
-
-            <% if(data.location_coordinates?.latitude && data.location_coordinates?.longitude){ %>
-              <img
-                src="https://maps.googleapis.com/maps/api/staticmap?center=<%= data.location_coordinates.latitude %>,<%= data.location_coordinates.longitude %>&zoom=15&size=600x300&markers=color:red%7C<%= data.location_coordinates.latitude %>,<%= data.location_coordinates.longitude %>&key=YOUR_GOOGLE_MAPS_API_KEY"
-                width="600" height="300" />
-              <% } else { %>
-                — No location available —
-                <% } %>
-      </td>
-    </tr>
-  </table>
-
-  <h3>Vehicle Perimeter Photos</h3>
-  <table border="1" cellspacing="0" cellpadding="4" style="width:100%; text-align:center;">
-    <!-- Row 1: Front & Rear -->
-    <tr>
-      <td>
-        <strong>Front View</strong><br>
-        <% if(data.front_image){ %>
-          <img src="<%= data.front_image %>" width="200" />
-          <% } else { %>—<% } %>
-      </td>
-      <td>
-        <strong>Rear View</strong><br>
-        <% if(data.rear_image){ %>
-          <img src="<%= data.rear_image %>" width="200" />
-          <% } else { %>—<% } %>
-      </td>
-    </tr>
-
-    <!-- Row 2: Front-Left & Front-Right -->
-    <tr>
-      <td>
-        <strong>Front-Left Side View</strong><br>
-        <% if(data.front_left_image){ %>
-          <img src="<%= data.front_left_image %>" width="200" />
-          <% } else { %>—<% } %>
-      </td>
-      <td>
-        <strong>Front-Right Side View</strong><br>
-        <% if(data.front_right_image){ %>
-          <img src="<%= data.front_right_image %>" width="200" />
-          <% } else { %>—<% } %>
-      </td>
-    </tr>
-
-    <!-- Row 3: Rear-Left & Rear-Right -->
-    <tr>
-      <td>
-        <strong>Rear-Left Side View</strong><br>
-        <% if(data.rear_left_image){ %>
-          <img src="<%= data.rear_left_image %>" width="200" />
-          <% } else { %>—<% } %>
-      </td>
-      <td>
-        <strong>Rear-Right Side View</strong><br>
-        <% if(data.rear_right_image){ %>
-          <img src="<%= data.rear_right_image %>" width="200" />
-          <% } else { %>—<% } %>
-      </td>
-    </tr>
-  </table>
-
-  <!-- VIN Photo -->
-  <h3>VIN Photo</h3>
-  <table border="1" cellpadding="5">
-    <tr>
-      <td>
-        <% if(data.vin_image){ %>
-          <img src="<%= data.vin_image %>" width="200" />
-          <% } else { %>—<% } %>
-      </td>
-    </tr>
-  </table>
-
-  <!-- Odometer Photo -->
-  <h3>Odometer</h3>
-  <table border="1" cellpadding="5">
-    <tr>
-      <td>
-        <% if(data.odo_image){ %>
-          <img src="<%= data.odo_image %>" width="200" />
-          <% } else { %>—<% } %>
-      </td>
-    </tr>
-  </table>
-
-  <h3>Damage Analysis</h3>
-  <table>
-    <tr>
-      <th>Side</th>
-      <th>Image</th>
-      <th>Message</th>
-    </tr>
-    <% data.damage_analysis.forEach((item)=> { %>
+  <% data.assessments.forEach((a, idx)=> { %>
+    <h3>Assessment <%= idx + 1 %> - Vehicle Details</h3>
+    <table>
       <tr>
+        <td><strong>Make</strong></td>
         <td>
-          <%= item.side_of_image %>
-        </td>
-        <td><img src="<%= item.annotated_image_url %>" width="150" /></td>
-        <td>
-          <%= item.message || '—' %>
+          <%= a.decoded?.make || '—' %>
         </td>
       </tr>
-      <% }) %>
-  </table>
-  <table>
-    <!-- Row 5: Customer Signature & Date -->
-    <tr>
-      <td>
-        <strong>Customer Signature</strong><br>
-        <% if(data.customer_signature){ %>
-          <img src="<%= data.customer_signature %>" width="250" />
-          <% } else { %>—<% } %>
-      </td>
-      <td>
-        <strong>Assessment Date</strong><br>
-        <%= data.createdAt ? new Date(data.createdAt).toLocaleDateString() : '—' %>
-      </td>
-    </tr>
-  </table>
+      <tr>
+        <td><strong>Model</strong></td>
+        <td>
+          <%= a.decoded?.model || '—' %>
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Year</strong></td>
+        <td>
+          <%= a.decoded?.year || '—' %>
+        </td>
+      </tr>
+      <tr>
+        <td><strong>VIN</strong></td>
+        <td>
+          <%= a.vin_number || '—' %>
+        </td>
+      </tr>
+    </table>
+
+    <h4>Vehicle Photos</h4>
+    <table border="1" cellspacing="0" cellpadding="4" style="width:100%; text-align:center;">
+      <tr>
+        <td>Front<br><img src="<%= a.assessment_details?.front_image || '—' %>" width="200" /></td>
+        <td>Rear<br><img src="<%= a.assessment_details?.rear_image || '—' %>" width="200" /></td>
+      </tr>
+      <tr>
+        <td>Front-Left<br><img src="<%= a.assessment_details?.front_left_image || '—' %>" width="200" /></td>
+        <td>Front-Right<br><img src="<%= a.assessment_details?.front_right_image || '—' %>" width="200" /></td>
+      </tr>
+      <tr>
+        <td>Rear-Left<br><img src="<%= a.assessment_details?.rear_left_image || '—' %>" width="200" /></td>
+        <td>Rear-Right<br><img src="<%= a.assessment_details?.rear_right_image || '—' %>" width="200" /></td>
+      </tr>
+    </table>
+
+    <h4>VIN & Odometer</h4>
+    <table>
+      <tr>
+        <td>VIN<br><img src="<%= a.assessment_details?.vin_image || '—' %>" width="200" /></td>
+        <td>Odometer<br><img src="<%= a.assessment_details?.odo_image || '—' %>" width="200" /></td>
+      </tr>
+    </table>
+
+    <h4>Damage Analysis</h4>
+    <table>
+      <tr>
+        <th>Side</th>
+        <th>Image</th>
+        <th>Message</th>
+      </tr>
+      <% (a.damage_analysis || []).forEach(dmg=> { %>
+        <tr>
+          <td>
+            <%= dmg.side_of_image %>
+          </td>
+          <td><img src="<%= dmg.annotated_image_url %>" width="150" /></td>
+          <td>
+            <%= dmg.message || '—' %>
+          </td>
+        </tr>
+        <% }) %>
+    </table>
+    <hr />
+    <% }) %>
 </body>
 
 </html>

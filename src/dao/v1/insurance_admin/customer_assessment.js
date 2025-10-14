@@ -53,9 +53,16 @@ const getAll = async ({ page = 1, limit = 10, searchQuery = "" }) => {
 };
 
 
-exports.getById = async (id) => {
-  return CustomerAssessment.findById(id);
+const getByAssessmentWiseID = async (userId) => {
+  try {
+    return await CustomerAssessment.find({ user_id: userId })
+      .sort({ createdAt: -1 }); 
+  } catch (err) {
+    console.error("DAO Error - getByAssessmentWiseID:", err);
+    throw err;
+  }
 };
+
 
 const deleteById = async (id) => {
   try {
@@ -298,5 +305,6 @@ module.exports = {
   findByUserId,
   updateInternalNotes,
   getAssessmentById,
-  updateManyByUserId
+  updateManyByUserId,
+  getByAssessmentWiseID
 };
