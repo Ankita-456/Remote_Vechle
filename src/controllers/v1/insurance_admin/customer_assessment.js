@@ -751,18 +751,18 @@ exports.uploadVINDecoder = async (req, res) => {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
     }
 
-    assessment.vin_number = vinUpper;     
-    assessment.decoded = vehicleInfo;     
-    await assessment.save();               
+    assessment.vin_number = vinUpper;
+    assessment.decoded = vehicleInfo;
+    await assessment.save();
 
     return successResponse(
       req,
       res,
       {
         assessment_id: assessmentId,
-        vin_image: vinImageUrl,   
-        vin_number: vinUpper,     
-        decoded: vehicleInfo      
+        vin_image: vinImageUrl,
+        vin_number: vinUpper,
+        decoded: vehicleInfo
       },
       httpStatus.OK,
       success_messages.VIN_DECODED
@@ -1068,64 +1068,43 @@ exports.getCustomerDetailsView = async (req, res) => {
   try {
     const { userId } = req.params;
 
-    if (!userId) {
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
     }
 
-    // Get user role
-    const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
-    if (!role) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
-    }
-
-    const user = await userDao.findOne({
-      _id: mongoose.Types.ObjectId.isValid(userId)
-        ? new mongoose.Types.ObjectId(userId)
-        : null,
-      role_id: role._id
-    });
-
+    const user = await userDao.findOne({ _id: userId });
     if (!user) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.NOT_FOUND,
-        error_messages.USER_NOT_FOUND_THIS_ROLE
-      );
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
     }
-
     const assessments = await customerAssessmentDao.findByUserId(userId);
+
     const response = {
       userDetails: {
         name: user.name,
         email: user.email,
         phone_number: user.phone_number,
         customer_note: user.customer_note || null,
+        status: user.status,
       },
       assessments_history: Array.isArray(assessments)
         ? assessments.map((a) => {
-            // Collect AI messages safely
-            const allAiMessages = a.damage_analysis
-              ?.flatMap((d) =>
-                d.overlaps?.map((o) => o.ai_message).filter(Boolean)
-              )
-              .filter(Boolean);
+          const allAiMessages = a.damage_analysis
+            ?.flatMap((d) => d.overlaps?.map((o) => o.ai_message).filter(Boolean))
+            .filter(Boolean);
 
-            return {
-              assessment_id: a._id,
-              outcome: {
-                ai_message: allAiMessages?.length
-                  ? allAiMessages.join(", ")
-                  : "No damage detection",
-              },
-              status: a.status,
-              created_at: a.createdAt,
-              updated_at: a.updatedAt,
-            };
-          })
+          return {
+            assessment_id: a._id,
+            outcome: {
+              ai_message: allAiMessages?.length ?
+                allAiMessages.join(", ") : "No damage detection",
+            },
+            status: a.status,
+            created_at: a.createdAt,
+            updated_at: a.updatedAt,
+          };
+        })
         : [],
     };
-
     return successResponse(
       req,
       res,
@@ -1133,6 +1112,7 @@ exports.getCustomerDetailsView = async (req, res) => {
       httpStatus.OK,
       success_messages.CUSTOMER_DETAILS_FETCH
     );
+
   } catch (error) {
     console.error("Error in getCustomerDetailsView:", error);
     return errorResponse(
@@ -1144,7 +1124,6 @@ exports.getCustomerDetailsView = async (req, res) => {
     );
   }
 };
-
 
 //block-unblock
 exports.updateCustomerBlockStatus = async (req, res) => {

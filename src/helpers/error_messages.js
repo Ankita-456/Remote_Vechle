@@ -119,5 +119,6 @@ module.exports = {
   PDF_GENRATED_FAILED: 'PDF generation failed',
   SUCCESS_MESSAGE: "Role id required",
   UPDATE_FAILED:"Sub admin updated failed",
-  ROLE_ID_REQUIRED: "Role id required"
+  ROLE_ID_REQUIRED: "Role id required",
+  INVALID_REVOKE_KEY: "Invalid revoke value. Must be 'yes' or 'no'"
 }
