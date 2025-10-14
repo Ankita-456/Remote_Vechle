@@ -1098,7 +1098,7 @@ exports.getCustomerDetailsView = async (req, res) => {
               ai_message: allAiMessages?.length ?
                 allAiMessages.join(", ") : "No damage detection",
             },
-            status: a.status,
+            assessment_status: a.status,
             created_at: a.createdAt,
             updated_at: a.updatedAt,
           };
