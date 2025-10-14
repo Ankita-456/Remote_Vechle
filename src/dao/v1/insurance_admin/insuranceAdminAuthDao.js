@@ -12,6 +12,7 @@ module.exports.createInsuranceAdmin = async (data) => {
 };
 
 module.exports.findInsuranceAdminDetail = async (query) => {
+    console.log("===============", query)
     try {
         const excludedRoles = await Role.find({
             role: { $in: [CONST_KEY.ROLE.SUPER_ADMIN, CONST_KEY.ROLE.USER] }
@@ -109,11 +110,6 @@ exports.getInsuranceAdmin = async (filter, sortBy, order, page, limit) => {
         console.error("Error in getInsuranceAdmin DAO:", error);
         throw error;
     }
-};
-
-exports.findInsuranceAdminDetail = async (query, options = {}) => {
-    const { skip = 0, limit = 0 } = options;
-    return User.find(query).skip(skip).limit(limit);
 };
 
 exports.countInsuranceAdmin = async (query) => {
