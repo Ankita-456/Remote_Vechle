@@ -20,13 +20,10 @@ exports.createSupportTicket = async (req, res) => {
         if (!userInfo) {
             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
         }
-
-        // Handle uploaded files safely
-        let imageUpload = [];
+        let imageUpload = "";
         if (req.files && req.files.length > 0) {
-            imageUpload = req.files.map(file => `${process.env.BASE_URL}/fileUpload/${file.filename}`);
+            imageUpload = `${process.env.BASE_URL}/fileUpload/${req.files[0].filename}`;
         }
-
         const supportData = {
             user_id: userInfo._id,
             agent_name: userInfo.name,
@@ -48,7 +45,7 @@ exports.createSupportTicket = async (req, res) => {
             ticket_status: newTicket.ticket_status,
             createdAt: newTicket.createdAt,
             user_name: userInfo.name || null,
-            imageUpload: newTicket.imageUpload || [], // return array
+            imageUpload: newTicket.imageUpload || [],
         };
 
         return successResponse(
@@ -65,42 +62,102 @@ exports.createSupportTicket = async (req, res) => {
     }
 };
 
+//Update Support Ticket
+exports.updateSupportTicket = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { type, issue, ticket_status } = req.body;
+        const loggedInAdmin = req.insurance_admin;
 
+        console.log("req.body =====>", req.body);
 
-// exports.updateSupportTicket = async (req, res) => {
-//     try {
-//         const { id } = req.params;
-//         const { type, issue, ticket_status } = req.body;
-//         const loggedInAdmin = req.insurance_admin;
+        const ticket = await supportDao.getSupportById(id);
+        if (!ticket || ticket.created_by.toString() !== loggedInAdmin._id.toString()) {
+            return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.SUPPORT_TICKET_NOT_FOUND);
+        }
 
-//         const ticket = await supportDao.findSupportById(id);
+        const updatedData = { updated_by: loggedInAdmin._id };
 
-//         if (!ticket || ticket.created_by.toString() !== loggedInAdmin._id.toString()) {
-//             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.SUPPORT_TICKET_NOT_FOUND);
-//         }
+        if (type !== undefined) updatedData.type = type;
+        if (issue !== undefined) updatedData.issue = issue;
+        if (ticket_status !== undefined) updatedData.ticket_status = ticket_status;
 
-//         const updatedData = {};
-//         if (type) updatedData.type = type;
-//         if (issue) updatedData.issue = issue;
-//         if (ticket_status) updatedData.ticket_status = ticket_status;
-//         updatedData.updated_by = loggedInAdmin._id;
+        if (req.files && req.files.length > 0) {
+            updatedData.imageUpload = `${process.env.BASE_URL}/fileUpload/${req.files[0].filename}`;
+        }
 
-//         const updatedTicket = await supportDao.updateSupport(id, updatedData);
+        const updatedTicket = await supportDao.updateSupport(id, updatedData);
 
-//         const responseData = {
-//             _id: updatedTicket._id,
-//             type: updatedTicket.type,
-//             issue: updatedTicket.issue,
-//             status: updatedTicket.status,
-//             ticket_status: updatedTicket.ticket_status,
-//             createdAt: updatedTicket.createdAt,
-//             updatedAt: updatedTicket.updatedAt,
-//             user_name: updatedTicket.agent_name,
-//         };
+        await updatedTicket.populate("created_by", "name");
 
-//         return successResponse(req, res, responseData, httpStatus.OK, success_messages.SUPPORT_TICKET_UPDATED);
-//     } catch (error) {
-//         console.error("Error in updateSupportTicket:", error);
-//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
-//     }
-// };
+        const responseData = {
+            _id: updatedTicket._id,
+            type: updatedTicket.type,
+            issue: updatedTicket.issue,
+            ticket_status: updatedTicket.ticket_status,
+            createdAt: updatedTicket.createdAt,
+            updatedAt: updatedTicket.updatedAt,
+            user_name: updatedTicket.created_by?.name || null,
+            imageUpload: updatedTicket.imageUpload || null,
+        };
+
+        return successResponse(req, res, responseData, httpStatus.OK, success_messages.SUPPORT_TICKET_UPDATED);
+
+    } catch (error) {
+        console.error("Error in updateSupportTicket:", error);
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
+    }
+};
+
+// Fetch List- Support Ticket
+exports.getSupportTickets = async (req, res) => {
+    try {
+        const { page = 1, limit = 10, search } = req.query;
+
+        const query = {};
+        if (search) {
+            query.issue = { $regex: search, $options: "i" };
+        }
+
+        const options = {
+            skip: (page - 1) * limit,
+            limit: parseInt(limit),
+        };
+
+        const tickets = await supportDao.getSupports(query, options);
+
+        return successResponse(req, res, tickets, httpStatus.OK, success_messages.SUPPORT_TICKET_FETCHED);
+    } catch (error) {
+        console.error("Error in getSupportTickets:", error);
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
+    }
+};
+
+// Fecth Details ById
+exports.getSupportTicketById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const ticket = await supportDao.getSupportById(id);
+
+    if (!ticket) {
+      return errorResponse(req, res, 404, "Support ticket not found");
+    }
+
+    const responseData = {
+      _id: ticket._id,
+      type: ticket.type,
+      issue: ticket.issue,
+      ticket_status: ticket.ticket_status,
+      createdAt: ticket.createdAt,
+      updatedAt: ticket.updatedAt,
+      user_name: ticket.created_by?.name || null,
+      imageUpload: ticket.imageUpload || null,
+    };
+
+    return successResponse(req, res, responseData, 200, "Support ticket details fetched successfully");
+  } catch (error) {
+    console.error("Error in getSupportTicketById:", error);
+    return errorResponse(req, res, 500, "Server error");
+  }
+};

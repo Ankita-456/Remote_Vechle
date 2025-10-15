@@ -31,9 +31,10 @@ module.exports.getSupportById = async (id) => {
   }
 };
 
-module.exports.updateSupport = async (id, data) => {
+
+module.exports.updateSupport = async (id, updateData) => {
   try {
-    return await Support.findByIdAndUpdate(id, data, { new: true });
+    return await Support.findByIdAndUpdate(id, updateData, { new: true });
   } catch (err) {
     console.error("DAO Error - updateSupport:", err);
     throw err;
