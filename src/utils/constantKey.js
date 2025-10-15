@@ -49,6 +49,10 @@ const CONST_KEY = {
         RUSSIAN: "ru",
         GREEK: "gr",
         HIBRU: "hb"
+    },
+    TICKET_STATUS: {
+        RESOLVED: 0,
+        IN_PROGRESS: 1
     }
 }
 

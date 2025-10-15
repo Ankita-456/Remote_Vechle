@@ -2,8 +2,8 @@ const Role = require("../../../models/role");
 const CONST_KEY = require('../../../utils/constantKey');
 
 module.exports.findRole = async (query) => {
-    console.log('query ',query)
-  return Role.findOne(query);
+    console.log('query ', query)
+    return Role.findOne(query);
 };
 
 module.exports.createSubAdminRole = async (data) => {
@@ -45,4 +45,13 @@ module.exports.countRoles = async (query) => {
 
 module.exports.updateRole = async (role_id, updateData) => {
     return Role.findByIdAndUpdate(role_id, updateData, { new: true });
+};
+
+module.exports.findRoleById = async (roleId) => {
+    try {
+        return await Role.findById(roleId);
+    } catch (error) {
+        console.error("Error fetching role by ID:", error);
+        return null;
+    }
 };

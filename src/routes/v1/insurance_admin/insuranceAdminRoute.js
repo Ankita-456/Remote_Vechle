@@ -25,6 +25,9 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     updateCustomerBlockStatus,
     getExportCustomerDetailsView,
     getAssessmentWithPdf } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+const { createSupportTicket, updateSupportTicket } = require("../../../controllers/v1/insurance_admin/supportAdminController");
+// const supportAdminValidate = require("../../../validator/supportAdminValidate");
+const { imageUpload } = require("../../../utils/fileUpload");
 
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
@@ -60,6 +63,10 @@ router.put('/updateSubAdmin/:userId', verifyInsuranceAdminToken,
 
 router.put('/revokeSubAdmin/:userId',
     subAdminController.revokeSubAdminPermission);
+
+router.get('/moduleSubAdmin', verifyInsuranceAdminToken,
+    subAdminController.getModulePermissions);
+
 //--------------------------Assessment_Management---------------------------------------//
 
 // Customer-Assessment-related routes under /user
@@ -82,5 +89,11 @@ router.get("/customer-list", getCustomerList);
 router.get("/customer-view/:userId", getCustomerDetailsView);
 router.put("/block-unblock/:userId", updateCustomerBlockStatus);
 router.put("/internal-notes/:userId", updateNotesByAssessment);
+
+//---------------------------Help-Support-------------------------------//
+
+router.post("/add-ticket", verifyInsuranceAdminToken, imageUpload.array('file', 5), createSupportTicket);
+// router.put("/update-ticket", verifyInsuranceAdminToken, validate
+//     (supportAdminValidate.updateSupportSchema), updateSupportTicket)
 
 module.exports = router;
