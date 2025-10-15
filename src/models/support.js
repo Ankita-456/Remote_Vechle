@@ -28,11 +28,11 @@ const supportSchema = new Schema(
         },
         created_by: {
             type: Schema.Types.ObjectId,
-            ref: "User",
+            ref: "user",
         },
         updated_by: {
             type: Schema.Types.ObjectId,
-            ref: "User",
+            ref: "user",
         },
     },
     { timestamps: true }

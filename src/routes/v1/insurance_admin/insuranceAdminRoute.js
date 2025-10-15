@@ -25,8 +25,8 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     updateCustomerBlockStatus,
     getExportCustomerDetailsView,
     getAssessmentWithPdf } = require("../../../controllers/v1/insurance_admin/customer_assessment");
-const { createSupportTicket, updateSupportTicket } = require("../../../controllers/v1/insurance_admin/supportAdminController");
-// const supportAdminValidate = require("../../../validator/supportAdminValidate");
+const { createSupportTicket, updateSupportTicket, getSupportTickets, getSupportTicketById } = require("../../../controllers/v1/insurance_admin/supportAdminController");
+const supportAdminValidate = require("../../../validator/supportAdminValidate");
 const { imageUpload } = require("../../../utils/fileUpload");
 
 router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
@@ -92,8 +92,12 @@ router.put("/internal-notes/:userId", updateNotesByAssessment);
 
 //---------------------------Help-Support-------------------------------//
 
-router.post("/add-ticket", verifyInsuranceAdminToken, imageUpload.array('file', 5), createSupportTicket);
-// router.put("/update-ticket", verifyInsuranceAdminToken, validate
-//     (supportAdminValidate.updateSupportSchema), updateSupportTicket)
+router.post("/add-ticket", verifyInsuranceAdminToken, imageUpload.array('file', 5),
+    validate(supportAdminValidate.createSupportSchema), createSupportTicket);
+router.put("/update-ticket/:id", verifyInsuranceAdminToken, imageUpload.array("file", 5),
+    validate(supportAdminValidate.updateSupportSchema), updateSupportTicket);
+router.get("/fetchlist-ticket", verifyInsuranceAdminToken, getSupportTickets);
+router.get("/details-list/:id", verifyInsuranceAdminToken, getSupportTicketById);
+
 
 module.exports = router;
