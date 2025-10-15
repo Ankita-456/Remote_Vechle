@@ -49,7 +49,7 @@ const getDashboardAssessmentCount = async (req, res) => {
         const completedCount = assessments.filter(a => a.status === CONST_KEY.STATUS.COMPLETED).length;
         const pendingCount = assessments.filter(a => a.status === CONST_KEY.STATUS.PENDING).length;
         const expiredCount = assessments.filter(a => a.status === CONST_KEY.STATUS.EXPIRED).length;
-        const flaggedCount = 0 ;//assessments.filter(a => a.status === CONST_KEY.STATUS.FLAGGED).length;
+        const flaggedCount = assessments.filter(a => a.status === CONST_KEY.STATUS.FLAGGED_FOR_REVIEW).length;
         const total = assessments.length;
 
         const completedPercentage = total > 0 ? ((completedCount / total) * 100).toFixed(2) : 0;
