@@ -66,5 +66,7 @@ module.exports = {
   SUB_ADMIN_FECTHED: "Sub admin datta fetch successfully",
   SUB_ADMIN_ROLE_FETCHED: "Sub admin role data fetched successfully",
   SUB_ADMIN_UPDATED: "Sub admin updated successfully",
-  SUB_ADMIN_ROLE_UPDATED: "Sub admin role updated successfully"
+  SUB_ADMIN_ROLE_UPDATED: "Sub admin role updated successfully",
+  SUPPORT_TICKET_CREATED: "Support ticket created successfully",
+  PERMISSION_MODULES:"Modules with permissions fetched successfully"
 };

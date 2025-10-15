@@ -118,7 +118,8 @@ module.exports = {
   MISSING_PDF_DATA: "Missing pdfData: { title, content } required before using PDF middleware.",
   PDF_GENRATED_FAILED: 'PDF generation failed',
   SUCCESS_MESSAGE: "Role id required",
-  UPDATE_FAILED:"Sub admin updated failed",
+  UPDATE_FAILED: "Sub admin updated failed",
   ROLE_ID_REQUIRED: "Role id required",
-  INVALID_REVOKE_KEY: "Invalid revoke value. Must be 'yes' or 'no'"
+  INVALID_REVOKE_KEY: "Invalid revoke value. Must be 'yes' or 'no'",
+  SUPPORT_DATA_REQUIRED: "Type and Issue are required."
 }
