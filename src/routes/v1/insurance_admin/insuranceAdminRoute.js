@@ -61,7 +61,7 @@ router.get('/fetchSubAdmin', verifyInsuranceAdminToken,
 router.put('/updateSubAdmin/:userId', verifyInsuranceAdminToken,
     subAdminController.updateSubAdmin);
 
-router.put('/revokeSubAdmin/:userId', verifyInsuranceAdminToken,
+router.put('/revokeSubAdmin/:subAdminId', verifyInsuranceAdminToken,
     subAdminController.revokeSubAdminPermission);
 
 router.get('/moduleSubAdmin', verifyInsuranceAdminToken,

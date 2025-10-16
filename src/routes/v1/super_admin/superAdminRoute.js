@@ -11,7 +11,7 @@ const { verifySuperAdminToken } = require("../../../middleware/auth.middleware")
 const dashboardController = require("../../../controllers/v1/super_admin/dashboardController");
 const superAdminDashboardValidation = require("../../../validator/superAdminDashboardValidation");
 const superAdminValidate = require("../../../validator/superAdminValidate");
-const { getSupportTicketsSuperAdmin } = require("../../../controllers/v1/super_admin/supportManagementController");
+const { getSupportTicketsSuperAdmin, getSupportTicketByIdSuperAdmin, updateTicketResolved } = require("../../../controllers/v1/super_admin/supportManagementController");
 const router = express.Router();
 
 //router.post("/register", registerSuperAdmin);
@@ -45,7 +45,9 @@ router.delete("/tenant-delete/:tenantId",verifySuperAdminToken, deleteTenants);
 
 //-------------------------------Support-Management--------------------------------------//
 
-router.get("/suppot-list", getSupportTicketsSuperAdmin)
+router.get("/suppot-list", getSupportTicketsSuperAdmin);
+router.get("/suppot-detail/:id", getSupportTicketByIdSuperAdmin);
+router.put("/support-status/:id",updateTicketResolved);
 
 
 module.exports = router;
