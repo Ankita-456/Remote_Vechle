@@ -25,12 +25,12 @@ exports.countSupports = async (query = {}) => {
   }
 };
 
-// exports.getSupportById = async (ticketId) => {
-//   try {
-//     const ticket = await Support.findById(ticketId);
-//     return ticket;
-//   } catch (error) {
-//     console.error("Error in getSupportById DAO:", error);
-//     throw error;
-//   }
-// };
+exports.getSupportById = async (ticketId) => {
+  try {
+    const ticket = await Support.findById(ticketId);
+    return ticket;
+  } catch (error) {
+    console.error("Error in getSupportById DAO:", error);
+    throw error;
+  }
+};

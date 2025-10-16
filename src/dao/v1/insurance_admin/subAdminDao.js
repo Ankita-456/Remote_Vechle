@@ -3,6 +3,7 @@ const PermissionManagement = require("../../../models/permission");
 const Permission = require("../../../models/permission");
 const User = require('../../../models/user');
 const mongoose = require("mongoose");
+const CONST_KEY = require("../../../utils/constantKey");
 
 module.exports.insertManyPermission = (insertData) => {
   return Permission.insertMany(insertData);
@@ -26,9 +27,9 @@ module.exports.updatePermissions = async (userId, updateData) => {
   }
 };
 
-module.exports.findByUserId = async (userId) => {
+module.exports.findByUserId = async (id) => {
   try {
-    return await Permission.find({ created_by: userId });
+    return await Permission.find({ role_id: id });
   } catch (err) {
     console.error("DAO Error - findByUserId:", err);
     throw err;
@@ -152,7 +153,11 @@ exports.getPermissionsForSubAdmin = async (subAdmin) => {
 
 exports.getSubAdminsList = async (created_by) => {
   try {
-    let subAdmins = await User.find({ created_by: created_by })
+
+    let subAdmins = await User.find({
+      created_by: created_by,
+      status: CONST_KEY.STATUS.ACTIVE,
+    })
       .populate({
         path: "role_id",
         select: "_id role editable status",
@@ -164,7 +169,7 @@ exports.getSubAdminsList = async (created_by) => {
       subAdmins.map(async (subAdmin) => {
         const permissions = await Permission.find({
           created_by: subAdmin.created_by,
-          revoke: false,
+          // revoke: false,
         }).lean();
 
         const moduleIds = [

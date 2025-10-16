@@ -68,7 +68,8 @@ module.exports = {
   SUB_ADMIN_UPDATED: "Sub admin updated successfully",
   SUB_ADMIN_ROLE_UPDATED: "Sub admin role updated successfully",
   SUPPORT_TICKET_CREATED: "Support ticket created successfully",
-  PERMISSION_MODULES:"Modules with permissions fetched successfully",
-  SUPPORT_TICKET_UPDATED:"Support ticket updated successfully",
-  SUPPORT_TICKET_FETCHED: "Support ticket fetched successfully"
+  PERMISSION_MODULES: "Modules with permissions fetched successfully",
+  SUPPORT_TICKET_UPDATED: "Support ticket updated successfully",
+  SUPPORT_TICKET_FETCHED: "Support ticket fetched successfully",
+  TICKET_STATUS_UPDATED: "Ticket status as resolved updated successfully"
 };

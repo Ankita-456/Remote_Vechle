@@ -175,7 +175,10 @@ module.exports.getSubAdminRoles = async (req, res) => {
     try {
         const { role_id, search, page = 1, limit = 10 } = req.query;
 
-        let query = { created_by: req.insurance_admin._id };
+        let query = {
+            created_by: req.insurance_admin._id,
+            status: { $ne: CONST_KEY.STATUS.DELETED }
+        };
         if (role_id) query._id = role_id;
         if (search) query.role = { $regex: search, $options: 'i' };
 
@@ -317,6 +320,7 @@ module.exports.updateSubAdminRole = async (req, res) => {
 //     }
 // };
 
+
 exports.getSubAdmins = async (req, res) => {
     try {
         const { page = 1, limit = 10, search = '' } = req.query;
@@ -405,49 +409,58 @@ module.exports.updateSubAdmin = async (req, res) => {
 
 module.exports.revokeSubAdminPermission = async (req, res) => {
     try {
-        const { userId } = req.params;
+        const { subAdminId } = req.params;
+        console.log("==========================111", subAdminId)
         const { revoke } = req.body;
+        console.log("==========================111", revoke)
 
-        if (!userId) {
-            return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.USER_ID_REQUIRED);
+        if (!subAdminId) {
+            return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE, "subAdmin id required");
         }
 
         if (!revoke || !['yes', 'no'].includes(revoke.toLowerCase())) {
             return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.INVALID_REVOKE_KEY);
         }
+        console.log("=========================3333", !revoke || !['yes', 'no'].includes(revoke.toLowerCase()))
 
-        // Fetch all permission records for this user
-        const permissions = await subAdminDao.findByUserId(userId);
+        // Convert "yes" → true, "no" → false
+        const revokeValue = revoke.toLowerCase() === 'yes';
+
+        // Fetch all permissions for this Sub-Admin (created_by = insurance_admin)
+        const permissions = await subAdminDao.findByUserId(subAdminId);
+        console.log("======================444", permissions)
         if (!permissions || permissions.length === 0) {
-            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.PERMISSION_NOT_FOUND);
         }
 
-        const isRevoked = revoke.toLowerCase() === 'yes';
-        const updatePromises = permissions.map(p =>
-            subAdminDao.updatePermissions(p._id, { revoke: isRevoked })
+        // Update revoke status for all permissions of this sub-admin
+        await Promise.all(
+            permissions.map((perm) =>
+                subAdminDao.updatePermissions(perm._id, { revoke: revokeValue })
+            )
         );
-        await Promise.all(updatePromises);
 
         return successResponse(
             req,
             res,
             {
-                userId,
-                revoked: isRevoked,
-                permissions: permissions.map(p => ({
+                subAdminId,
+                revoke: revokeValue,
+                updatedCount: permissions.length,
+                updatedPermissions: permissions.map((p) => ({
                     module_id: p.module_id,
-                    privilege_type: p.privilege_type
-                }))
+                    privilege_type: p.privilege_type,
+                })),
             },
             httpStatus.OK,
             SUCCESS_MESSAGE.PERMISSIONS_UPDATED
         );
-
     } catch (error) {
-        console.error("Error in revokeSubAdminPermission:", error);
+        console.error('Error in revokeSubAdminPermission:', error);
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
     }
 };
+
 
 
 // module.exports.getModulePermissions = async (req, res) => {
