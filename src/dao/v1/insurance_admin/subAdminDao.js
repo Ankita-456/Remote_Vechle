@@ -1,15 +1,12 @@
 const Insurance_Admin_Module = require("../../../models/insurance_admin_module");
 const PermissionManagement = require("../../../models/permission");
 const Permission = require("../../../models/permission");
+const User = require('../../../models/user');
 const mongoose = require("mongoose");
 
 module.exports.insertManyPermission = (insertData) => {
   return Permission.insertMany(insertData);
 };
-
-// module.exports.getPermissionsByRole = async (role_id) => {
-//   return Permission.find({ role_id });
-// };
 
 module.exports.deletePermissionsByRole = async (role_id) => {
   return Permission.deleteMany({ role_id });
@@ -68,52 +65,14 @@ module.exports.findAllModules = async () => {
 exports.findModules = async () => {
   try {
     return await Insurance_Admin_Module.find(
-      { revoke: false },  
-      { _id: 1, module_name: 1 } 
+      { revoke: false },
+      { _id: 1, module_name: 1 }
     ).lean();
   } catch (error) {
     console.error("Error in findAllModules DAO:", error);
     throw error;
   }
 };
-
-// exports.getPermissions = async (roleId) => {
-//   try {
-//     const objectRoleId = new mongoose.Types.ObjectId(roleId);
-
-//     const permissions = await Permission.find({
-//       role_id: objectRoleId,
-//       revoke: false
-//     }).lean();
-
-//     if (!permissions.length) return [];
-
-//     const moduleIds = [...new Set(permissions.map(p => p.module_id.toString()))]
-//       .map(id => new mongoose.Types.ObjectId(id));
-
-//     const modules = await Insurance_Admin_Module.find(
-//       { _id: { $in: moduleIds } },
-//       { _id: 1, name: 1 }
-//     ).lean();
-
-//     const moduleMap = modules.reduce((acc, m) => {
-//       acc[m._id.toString()] = m.name || null;
-//       return acc;
-//     }, {});
-//     return permissions.map(p => ({
-//       _id: p._id,
-//       role_id: p.role_id,
-//       module_id: p.module_id,
-//       module_name: moduleMap[p.module_id?.toString()] || null,
-//       privilege_type: p.privilege_type
-//     }));
-
-//   } catch (err) {
-//     console.error("Error in getPermissionsByRole DAO:", err);
-//     throw err;
-//   }
-// };
-
 
 module.exports.getPermissions = async (roleId) => {
   try {
@@ -144,7 +103,106 @@ module.exports.getPermissions = async (roleId) => {
       privilege_type: p.privilege_type
     }));
   } catch (err) {
-    console.error("Error in getPermissionsByRole DAO:", err);
+    console.error("Error in getPermissions DAO:", err);
     throw err;
   }
 };
+
+exports.getPermissionsForSubAdmin = async (subAdmin) => {
+  try {
+    const roleId = new mongoose.Types.ObjectId(subAdmin.role_id._id);
+    const createdBy = new mongoose.Types.ObjectId(subAdmin.created_by);
+
+    // Permissions filter: role_id + created_by + revoke:false
+    const permissions = await Permission.find({
+      role_id: roleId,
+      created_by: createdBy,
+      revoke: false
+    }).lean();
+
+    if (!permissions.length) return [];
+
+    const moduleIds = [...new Set(permissions.map(p => p.module_id.toString()))]
+      .map(id => new mongoose.Types.ObjectId(id));
+
+    const modules = await Insurance_Admin_Module.find(
+      { _id: { $in: moduleIds } },
+      { _id: 1, name: 1 }
+    ).lean();
+
+    const moduleMap = modules.reduce((acc, m) => {
+      acc[m._id.toString()] = m.name || null;
+      return acc;
+    }, {});
+
+    return permissions.map(p => ({
+      _id: p._id,
+      module_id: p.module_id,
+      module_name: moduleMap[p.module_id.toString()] || null,
+      privilege_type: p.privilege_type,
+      revoke: p.revoke,
+      created_by: p.created_by
+    }));
+
+  } catch (error) {
+    console.error("Error in getPermissionsForSubAdmin DAO:", error);
+    throw error;
+  }
+};
+
+exports.getSubAdminsList = async (created_by) => {
+  try {
+    let subAdmins = await User.find({ created_by: created_by })
+      .populate({
+        path: "role_id",
+        select: "_id role editable status",
+      })
+      .lean();
+
+    if (!Array.isArray(subAdmins)) subAdmins = subAdmins ? [subAdmins] : [];
+    const subAdminsWithPermissions = await Promise.all(
+      subAdmins.map(async (subAdmin) => {
+        const permissions = await Permission.find({
+          created_by: subAdmin.created_by,
+          revoke: false,
+        }).lean();
+
+        const moduleIds = [
+          ...new Set(permissions.map((p) => p.module_id.toString())),
+        ].map((id) => new mongoose.Types.ObjectId(id));
+
+        const modules = await Insurance_Admin_Module.find(
+          { _id: { $in: moduleIds } },
+          { _id: 1, name: 1 }
+        ).lean();
+
+        const moduleMap = modules.reduce((acc, m) => {
+          acc[m._id.toString()] = m.name || null;
+          return acc;
+        }, {});
+        const permissionsWithModule = permissions.map((p) => ({
+          _id: p._id,
+          module_id: p.module_id,
+          role_id: p.role_id,
+          module_name: moduleMap[p.module_id.toString()] || null,
+          privilege_type: p.privilege_type,
+          revoke: p.revoke,
+          created_by: p.created_by,
+        }));
+
+        delete subAdmin.password;
+
+        return {
+          ...subAdmin,
+          permissions: permissionsWithModule,
+        };
+      })
+    );
+
+    return subAdminsWithPermissions;
+  } catch (err) {
+    console.error("Error in getAllSubAdminsWithPermissions DAO:", err);
+    throw err;
+  }
+};
+
