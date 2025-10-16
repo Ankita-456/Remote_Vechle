@@ -172,54 +172,162 @@ module.exports.deleteSubAdmin = async (req, res) => {
     }
 };
 
+// module.exports.getSubAdminRoles = async (req, res) => {
+//     try {
+//         const { role_id, search, page = 1, limit = 10 } = req.query;
+
+//         let query = {
+//             created_by: req.insurance_admin._id
+//         };
+//         if (role_id) query._id = role_id;
+
+//         if (search) query.role = { $regex: search, $options: 'i' };
+
+//         const pageNumber = parseInt(page, 10);
+//         const limitNumber = parseInt(limit, 10);
+//         const skip = (pageNumber - 1) * limitNumber;
+
+//         const total = await roleDao.countRoles(query);
+//         let roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
+
+//         roles = await Promise.all(
+//             roles.map(async (role) => {
+//                 const permissions = await subAdminDao.getPermissionsByRole(role._id);
+//                 return {
+//                     ...role.toObject(),
+//                     permissions
+//                 };
+//             })
+//         );
+//         return successResponse(
+//             req,
+//             res,
+//             {
+//                 roles,
+//                 pagination: {
+//                     total,
+//                     page: pageNumber,
+//                     limit: limitNumber,
+//                     totalPages: Math.ceil(total / limitNumber)
+//                 }
+//             },
+//             httpStatus.OK,
+//             SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
+//         );
+
+//     } catch (error) {
+//         console.error(error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+//     }
+// };
+
 module.exports.getSubAdminRoles = async (req, res) => {
-    try {
-        const { role_id, search, page = 1, limit = 10 } = req.query;
+  try {
+    const { role_id, search, page = 1, limit = 10 } = req.query;
 
-        let query = {
-            created_by: req.insurance_admin._id
+    let query = { created_by: req.insurance_admin._id };
+    if (role_id) query._id = role_id;
+    if (search) query.role = { $regex: search, $options: 'i' };
+
+    const pageNumber = parseInt(page, 10);
+    const limitNumber = parseInt(limit, 10);
+    const skip = (pageNumber - 1) * limitNumber;
+
+    const total = await roleDao.countRoles(query);
+    let roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
+
+    roles = await Promise.all(
+      roles.map(async (role) => {
+        const permissions = await subAdminDao.getPermissions(role._id);
+        return {
+          ...role.toObject(),
+          permissions
         };
-        if (role_id) query._id = role_id;
+      })
+    );
 
-        if (search) query.role = { $regex: search, $options: 'i' };
-
-        const pageNumber = parseInt(page, 10);
-        const limitNumber = parseInt(limit, 10);
-        const skip = (pageNumber - 1) * limitNumber;
-
-        const total = await roleDao.countRoles(query);
-        let roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
-
-        roles = await Promise.all(
-            roles.map(async (role) => {
-                const permissions = await subAdminDao.getPermissionsByRole(role._id);
-                return {
-                    ...role.toObject(),
-                    permissions
-                };
-            })
-        );
-        return successResponse(
-            req,
-            res,
-            {
-                roles,
-                pagination: {
-                    total,
-                    page: pageNumber,
-                    limit: limitNumber,
-                    totalPages: Math.ceil(total / limitNumber)
-                }
-            },
-            httpStatus.OK,
-            SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
-        );
-
-    } catch (error) {
-        console.error(error);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
-    }
+    return successResponse(
+      req,
+      res,
+      {
+        roles,
+        pagination: {
+          total,
+          page: pageNumber,
+          limit: limitNumber,
+          totalPages: Math.ceil(total / limitNumber)
+        }
+      },
+      httpStatus.OK,
+      SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
+    );
+  } catch (error) {
+    console.error(error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+  }
 };
+
+
+// module.exports.getSubAdminRoles = async (req, res) => {
+//     try {
+//         const { role_id, search, page = 1, limit = 10 } = req.query;
+
+//         let query = {
+//             created_by: req.insurance_admin._id
+//         };
+//         if (role_id) query._id = role_id;
+//         if (search) query.role = { $regex: search, $options: 'i' };
+
+//         const pageNumber = parseInt(page, 10);
+//         const limitNumber = parseInt(limit, 10);
+//         const skip = (pageNumber - 1) * limitNumber;
+
+//         const total = await roleDao.countRoles(query);
+//         let roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
+
+//         // Fetch all modules
+//         const allModules = await subAdminDao.findModules();
+
+//         roles = await Promise.all(
+//             roles.map(async (role) => {
+//                 const permissions = await subAdminDao.getPermissions(role._id);
+
+//                 const permissionsWithModule = permissions.map(p => {
+//                     const module = allModules.find(m => m._id.toString() === p.module_id.toString());
+//                     return {
+//                         ...p,
+//                         module_name: module ? module.module_name : null
+//                     };
+//                 });
+
+//                 return {
+//                     ...role.toObject(),
+//                     permissions: permissionsWithModule
+//                 };
+//             })
+//         );
+
+//         return successResponse(
+//             req,
+//             res,
+//             {
+//                 roles,
+//                 pagination: {
+//                     total,
+//                     page: pageNumber,
+//                     limit: limitNumber,
+//                     totalPages: Math.ceil(total / limitNumber)
+//                 }
+//             },
+//             httpStatus.OK,
+//             SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
+//         );
+
+//     } catch (error) {
+//         console.error(error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+//     }
+// };
 
 module.exports.updateSubAdminRole = async (req, res) => {
     const { role_id } = req.params;
@@ -426,101 +534,100 @@ module.exports.revokeSubAdminPermission = async (req, res) => {
 };
 
 
+// module.exports.getModulePermissions = async (req, res) => {
+//     try {
+//         if (!req.insurance_admin?._id) {
+//             return errorResponse(req, res, httpStatus.UNAUTHORIZED, "Insurance admin not found");
+//         }
+
+//         const role = await roleDao.findRoleById(req.insurance_admin.role_id);
+//         if (!role) return errorResponse(req, res, httpStatus.NOT_FOUND, "Role not found");
+
+//         const modules = await subAdminDao.findAllModules();
+
+//         const modulesWithAccess = await Promise.all(
+//             modules.map(async (mod) => {
+//                 const access = await subAdminDao.getPermissionsByRoleAndModule(
+//                     new mongoose.Types.ObjectId(role._id),
+//                     new mongoose.Types.ObjectId(mod._id)
+//                 );
+//                 console.log("=======================", access)
+//                 return {
+//                     module_id: mod._id,
+//                     module_name: mod.name,
+//                     access
+//                 };
+//             })
+//         );
+
+//         return successResponse(
+//             req,
+//             res,
+//             { modules: modulesWithAccess },
+//             httpStatus.OK,
+//             "Modules with permissions fetched successfully"
+//         );
+
+//     } catch (error) {
+//         console.error(error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Server error");
+//     }
+// };
+
 
 module.exports.getModulePermissions = async (req, res) => {
     try {
-        if (!req.insurance_admin?._id) {
-            return errorResponse(req, res, httpStatus.UNAUTHORIZED, "Insurance admin not found");
+        const insuranceAdminId = req.insurance_admin?._id;
+        if (!insuranceAdminId) {
+            return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED);
         }
 
         const role = await roleDao.findRoleById(req.insurance_admin.role_id);
-        if (!role) return errorResponse(req, res, httpStatus.NOT_FOUND, "Role not found");
+        if (!role) {
+            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.ROLE_NOT_FOUND);
+        }
 
         const modules = await subAdminDao.findAllModules();
+        const allPermissions = await subAdminDao.findAllModules({
+            role_id: role._id,
+            revoke: false,
+        });
 
-        const modulesWithAccess = await Promise.all(
-            modules.map(async (mod) => {
-                const access = await subAdminDao.getPermissionsByRoleAndModule(
-                    new mongoose.Types.ObjectId(role._id),
-                    new mongoose.Types.ObjectId(mod._id)
-                );
-                console.log("=======================", access)
-                return {
-                    module_id: mod._id,
-                    module_name: mod.name,
-                    access
-                };
-            })
-        );
+        const permissionMap = {};
+        allPermissions.forEach((perm) => {
+            if (!permissionMap[perm.module_id]) {
+                permissionMap[perm.module_id] = [];
+            }
+            permissionMap[perm.module_id].push(perm.privilege_type);
+        });
+
+        const modulesWithAccess = modules.map((mod) => {
+            const privileges = permissionMap[mod._id] || [];
+
+            const access = privileges.map((p) => ({ name: p }));
+            return {
+                module_id: mod._id,
+                module_name: mod.name,
+                access: access.length ? access : [
+                    { name: "Add" },
+                    { name: "Edit" },
+                    { name: "View" },
+                    { name: "Delete" },
+                    { name: "All" },
+                ]
+            };
+        });
 
         return successResponse(
             req,
             res,
             { modules: modulesWithAccess },
             httpStatus.OK,
-            "Modules with permissions fetched successfully"
+            SUCCESS_MESSAGE.PERMISSION_MODULES
         );
 
     } catch (error) {
-        console.error(error);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, "Server error");
+        console.error("getModulePermissions error:", error);
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
     }
-};
-
-
-module.exports.getModulePermissions = async (req, res) => {
-  try {
-    const insuranceAdminId = req.insurance_admin?._id;
-    if (!insuranceAdminId) {
-      return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED);
-    }
-
-    const role = await roleDao.findRoleById(req.insurance_admin.role_id);
-    if (!role) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.ROLE_NOT_FOUND);
-    }
-
-    const modules = await subAdminDao.findAllModules();
-    const allPermissions = await subAdminDao.findAllModules({
-      role_id: role._id,
-      revoke: false,
-    });
-
-    const permissionMap = {};
-    allPermissions.forEach((perm) => {
-      if (!permissionMap[perm.module_id]) {
-        permissionMap[perm.module_id] = [];
-      }
-      permissionMap[perm.module_id].push(perm.privilege_type);
-    });
-
-    const modulesWithAccess = modules.map((mod) => {
-      const privileges = permissionMap[mod._id] || [];
-
-      const access = privileges.map((p) => ({ name: p }));
-      return {
-        module_id: mod._id,
-        module_name: mod.name,
-        access: access.length ? access : [
-          { name: "Add" },
-          { name: "Edit" },
-          { name: "View" },
-          { name: "Delete" },
-          { name: "All" },
-        ]
-      };
-    });
-
-    return successResponse(
-      req,
-      res,
-      { modules: modulesWithAccess },
-      httpStatus.OK,
-      SUCCESS_MESSAGE.PERMISSION_MODULES
-    );
-
-  } catch (error) {
-    console.error("getModulePermissions error:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
-  }
 };
