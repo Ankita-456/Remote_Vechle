@@ -7,8 +7,6 @@ const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
 const insuranceAdminAuthDao = require("../../../dao/v1/insurance_admin/insuranceAdminAuthDao");
 const CONST_KEY = require("../../../utils/constantKey");
 const bcrypt = require('bcrypt');
-const success_messages = require("../../../helpers/success_messages");
-const { default: mongoose } = require("mongoose");
 
 module.exports.createSubAdminRole = async (req, res) => {
     const { role, module_permission } = req.body;
@@ -172,162 +170,52 @@ module.exports.deleteSubAdmin = async (req, res) => {
     }
 };
 
-// module.exports.getSubAdminRoles = async (req, res) => {
-//     try {
-//         const { role_id, search, page = 1, limit = 10 } = req.query;
-
-//         let query = {
-//             created_by: req.insurance_admin._id
-//         };
-//         if (role_id) query._id = role_id;
-
-//         if (search) query.role = { $regex: search, $options: 'i' };
-
-//         const pageNumber = parseInt(page, 10);
-//         const limitNumber = parseInt(limit, 10);
-//         const skip = (pageNumber - 1) * limitNumber;
-
-//         const total = await roleDao.countRoles(query);
-//         let roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
-
-//         roles = await Promise.all(
-//             roles.map(async (role) => {
-//                 const permissions = await subAdminDao.getPermissionsByRole(role._id);
-//                 return {
-//                     ...role.toObject(),
-//                     permissions
-//                 };
-//             })
-//         );
-//         return successResponse(
-//             req,
-//             res,
-//             {
-//                 roles,
-//                 pagination: {
-//                     total,
-//                     page: pageNumber,
-//                     limit: limitNumber,
-//                     totalPages: Math.ceil(total / limitNumber)
-//                 }
-//             },
-//             httpStatus.OK,
-//             SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
-//         );
-
-//     } catch (error) {
-//         console.error(error);
-//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
-//     }
-// };
 
 module.exports.getSubAdminRoles = async (req, res) => {
-  try {
-    const { role_id, search, page = 1, limit = 10 } = req.query;
+    try {
+        const { role_id, search, page = 1, limit = 10 } = req.query;
 
-    let query = { created_by: req.insurance_admin._id };
-    if (role_id) query._id = role_id;
-    if (search) query.role = { $regex: search, $options: 'i' };
+        let query = { created_by: req.insurance_admin._id };
+        if (role_id) query._id = role_id;
+        if (search) query.role = { $regex: search, $options: 'i' };
 
-    const pageNumber = parseInt(page, 10);
-    const limitNumber = parseInt(limit, 10);
-    const skip = (pageNumber - 1) * limitNumber;
+        const pageNumber = parseInt(page, 10);
+        const limitNumber = parseInt(limit, 10);
+        const skip = (pageNumber - 1) * limitNumber;
 
-    const total = await roleDao.countRoles(query);
-    let roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
+        const total = await roleDao.countRoles(query);
+        let roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
 
-    roles = await Promise.all(
-      roles.map(async (role) => {
-        const permissions = await subAdminDao.getPermissions(role._id);
-        return {
-          ...role.toObject(),
-          permissions
-        };
-      })
-    );
+        roles = await Promise.all(
+            roles.map(async (role) => {
+                const permissions = await subAdminDao.getPermissions(role._id);
+                return {
+                    ...role.toObject(),
+                    permissions
+                };
+            })
+        );
 
-    return successResponse(
-      req,
-      res,
-      {
-        roles,
-        pagination: {
-          total,
-          page: pageNumber,
-          limit: limitNumber,
-          totalPages: Math.ceil(total / limitNumber)
-        }
-      },
-      httpStatus.OK,
-      SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
-    );
-  } catch (error) {
-    console.error(error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
-  }
+        return successResponse(
+            req,
+            res,
+            {
+                roles,
+                pagination: {
+                    total,
+                    page: pageNumber,
+                    limit: limitNumber,
+                    totalPages: Math.ceil(total / limitNumber)
+                }
+            },
+            httpStatus.OK,
+            SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
+        );
+    } catch (error) {
+        console.error(error);
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+    }
 };
-
-
-// module.exports.getSubAdminRoles = async (req, res) => {
-//     try {
-//         const { role_id, search, page = 1, limit = 10 } = req.query;
-
-//         let query = {
-//             created_by: req.insurance_admin._id
-//         };
-//         if (role_id) query._id = role_id;
-//         if (search) query.role = { $regex: search, $options: 'i' };
-
-//         const pageNumber = parseInt(page, 10);
-//         const limitNumber = parseInt(limit, 10);
-//         const skip = (pageNumber - 1) * limitNumber;
-
-//         const total = await roleDao.countRoles(query);
-//         let roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
-
-//         // Fetch all modules
-//         const allModules = await subAdminDao.findModules();
-
-//         roles = await Promise.all(
-//             roles.map(async (role) => {
-//                 const permissions = await subAdminDao.getPermissions(role._id);
-
-//                 const permissionsWithModule = permissions.map(p => {
-//                     const module = allModules.find(m => m._id.toString() === p.module_id.toString());
-//                     return {
-//                         ...p,
-//                         module_name: module ? module.module_name : null
-//                     };
-//                 });
-
-//                 return {
-//                     ...role.toObject(),
-//                     permissions: permissionsWithModule
-//                 };
-//             })
-//         );
-
-//         return successResponse(
-//             req,
-//             res,
-//             {
-//                 roles,
-//                 pagination: {
-//                     total,
-//                     page: pageNumber,
-//                     limit: limitNumber,
-//                     totalPages: Math.ceil(total / limitNumber)
-//                 }
-//             },
-//             httpStatus.OK,
-//             SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
-//         );
-
-//     } catch (error) {
-//         console.error(error);
-//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
-//     }
-// };
 
 module.exports.updateSubAdminRole = async (req, res) => {
     const { role_id } = req.params;
@@ -381,50 +269,78 @@ module.exports.updateSubAdminRole = async (req, res) => {
     }
 };
 
-module.exports.getSubAdmins = async (req, res) => {
+// module.exports.getSubAdmins = async (req, res) => {
+//     try {
+//         const { role_id, search, page = 1, limit = 10 } = req.query;
+
+//         let query = {
+//             created_by: req.insurance_admin._id,
+//         };
+//         if (role_id) query.role_id = role_id;
+
+//         if (search) query.name = { $regex: search, $options: 'i' };
+
+//         const pageNumber = parseInt(page, 10);
+//         const limitNumber = parseInt(limit, 10);
+//         const skip = (pageNumber - 1) * limitNumber;
+
+//         const total = await insuranceAdminAuthDao.countInsuranceAdmin(query);
+
+//         let subAdmins = await insuranceAdminAuthDao.findInsuranceAdminDetail(query, { skip, limit: limitNumber });
+
+//         if (!Array.isArray(subAdmins)) subAdmins = subAdmins ? [subAdmins] : [];
+//         subAdmins = subAdmins.map(admin => {
+//             const obj = admin.toObject();
+//             delete obj.password;
+//             return obj;
+//         });
+
+//         return successResponse(
+//             req,
+//             res,
+//             {
+//                 subAdmins,
+//                 pagination: {
+//                     total,
+//                     page: pageNumber,
+//                     limit: limitNumber,
+//                     totalPages: Math.ceil(total / limitNumber)
+//                 }
+//             },
+//             httpStatus.OK,
+//             SUCCESS_MESSAGE.SUB_ADMIN_FECTHED
+//         );
+
+//     } catch (error) {
+//         console.error(error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+//     }
+// };
+
+exports.getSubAdmins = async (req, res) => {
     try {
-        const { role_id, search, page = 1, limit = 10 } = req.query;
+        const { page = 1, limit = 10, search = '' } = req.query;
 
         let query = {
             created_by: req.insurance_admin._id,
         };
-        if (role_id) query.role_id = role_id;
 
-        if (search) query.name = { $regex: search, $options: 'i' };
-
-        const pageNumber = parseInt(page, 10);
-        const limitNumber = parseInt(limit, 10);
-        const skip = (pageNumber - 1) * limitNumber;
-
-        const total = await insuranceAdminAuthDao.countInsuranceAdmin(query);
-
-        let subAdmins = await insuranceAdminAuthDao.findInsuranceAdminDetail(query, { skip, limit: limitNumber });
-
-        if (!Array.isArray(subAdmins)) subAdmins = subAdmins ? [subAdmins] : [];
-        subAdmins = subAdmins.map(admin => {
-            const obj = admin.toObject();
-            delete obj.password;
-            return obj;
-        });
-
+        const subAdminsData = await subAdminDao.getSubAdminsList(
+            req.insurance_admin._id,
+            parseInt(page),
+            parseInt(limit),
+            search
+        );
         return successResponse(
             req,
             res,
-            {
-                subAdmins,
-                pagination: {
-                    total,
-                    page: pageNumber,
-                    limit: limitNumber,
-                    totalPages: Math.ceil(total / limitNumber)
-                }
-            },
+            subAdminsData,
             httpStatus.OK,
             SUCCESS_MESSAGE.SUB_ADMIN_FECTHED
         );
 
     } catch (error) {
-        console.error(error);
+        console.error("Error in getSubAdmins API:", error);
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
     }
 };
