@@ -13,45 +13,52 @@ module.exports.deletePermissionsByRole = async (role_id) => {
   return Permission.deleteMany({ role_id });
 };
 
-module.exports.updatePermissions = async (userId, updateData) => {
+module.exports.updatePermissionRevoke = async (permissionId, revokeValue) => {
   try {
+    const permObjectId = new mongoose.Types.ObjectId(permissionId);
+
     const updated = await Permission.findByIdAndUpdate(
-      userId,
-      { $set: updateData },
-      { new: true }
+      permObjectId,
+      { $set: { revoke: revokeValue } }, 
+      { new: true, timestamps: true }   
     );
+
     return updated;
+
   } catch (err) {
-    console.error("DAO Error - updatePermissions:", err);
+    console.error("DAO Error - updatePermissionRevoke:", err);
     throw err;
   }
 };
 
-module.exports.findByUserId = async (id) => {
-  try {
-    return await Permission.find({ role_id: id });
-  } catch (err) {
-    console.error("DAO Error - findByUserId:", err);
-    throw err;
-  }
-};
 
-module.exports.getPermissionsByRole = async (roleId, moduleId) => {
+module.exports.findPermissionsBySubAdminId = async (subAdminId) => {
   try {
-    const roleObjectId = new mongoose.Types.ObjectId(roleId);
-    const moduleObjectId = new mongoose.Types.ObjectId(moduleId);
-    const permissions = await PermissionManagement.find({
-      role_id: roleObjectId,
-      module_id: moduleObjectId,
-      revoke: false
-    }).select("privilege_type -_id");
-
+    const subAdminObjectId = new mongoose.Types.ObjectId(subAdminId);
+    const permissions = await Permission.find({ created_by: subAdminObjectId });
     return permissions;
-  } catch (error) {
-    console.error(" getPermissionsByRole error:", error);
-    return [];
+  } catch (err) {
+    console.error("DAO Error - findPermissionsBySubAdminId:", err);
+    throw err;
   }
-};
+},
+
+  module.exports.getPermissionsByRole = async (roleId, moduleId) => {
+    try {
+      const roleObjectId = new mongoose.Types.ObjectId(roleId);
+      const moduleObjectId = new mongoose.Types.ObjectId(moduleId);
+      const permissions = await PermissionManagement.find({
+        role_id: roleObjectId,
+        module_id: moduleObjectId,
+        revoke: false
+      }).select("privilege_type -_id");
+
+      return permissions;
+    } catch (error) {
+      console.error(" getPermissionsByRole error:", error);
+      return [];
+    }
+  };
 
 module.exports.findAllModules = async () => {
   try {
@@ -163,7 +170,6 @@ exports.getSubAdminsList = async (created_by) => {
         select: "_id role editable status",
       })
       .lean();
-
     if (!Array.isArray(subAdmins)) subAdmins = subAdmins ? [subAdmins] : [];
     const subAdminsWithPermissions = await Promise.all(
       subAdmins.map(async (subAdmin) => {
@@ -210,4 +216,3 @@ exports.getSubAdminsList = async (created_by) => {
     throw err;
   }
 };
-
