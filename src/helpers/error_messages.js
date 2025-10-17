@@ -123,5 +123,7 @@ module.exports = {
   INVALID_REVOKE_KEY: "Invalid revoke value. Must be 'yes' or 'no'",
   SUPPORT_DATA_REQUIRED: "Type and Issue are required.",
   SUPPORT_TICKET_NOT_FOUND: "Support ticket not found",
-  TICKET_ID_REQUIRED: "Ticket id required"
+  TICKET_ID_REQUIRED: "Ticket id required",
+  INVALID_TYPE:"Invalid type",
+  TICKET_NOT_FOUND: "Ticket not found"
 }

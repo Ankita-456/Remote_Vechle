@@ -9,8 +9,8 @@ const success_messages = require("../../../helpers/success_messages");
 // Create new Support Ticket
 exports.createSupportTicket = async (req, res) => {
     try {
-        const { type, issue } = req.body;
-        if (!type || !issue) {
+        const { description, issue } = req.body;
+        if (!description || !issue) {
             return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.SUPPORT_DATA_REQUIRED);
         }
 
@@ -27,7 +27,7 @@ exports.createSupportTicket = async (req, res) => {
         const supportData = {
             user_id: userInfo._id,
             agent_name: userInfo.name,
-            type,
+            description,
             issue,
             ticket_status: CONST_KEY.TICKET_STATUS.IN_PROGRESS,
             imageUpload, // save array of URLs
@@ -39,7 +39,7 @@ exports.createSupportTicket = async (req, res) => {
 
         const responseData = {
             _id: newTicket._id,
-            type: newTicket.type,
+            description: newTicket.description,
             issue: newTicket.issue,
             status: newTicket.status,
             ticket_status: newTicket.ticket_status,
@@ -66,7 +66,7 @@ exports.createSupportTicket = async (req, res) => {
 exports.updateSupportTicket = async (req, res) => {
     try {
         const { id } = req.params;
-        const { type, issue, ticket_status } = req.body;
+        const { description, issue, ticket_status } = req.body;
         const loggedInAdmin = req.insurance_admin;
 
         console.log("req.body =====>", req.body);
@@ -78,7 +78,7 @@ exports.updateSupportTicket = async (req, res) => {
 
         const updatedData = { updated_by: loggedInAdmin._id };
 
-        if (type !== undefined) updatedData.type = type;
+        if (description !== undefined) updatedData.description = description;
         if (issue !== undefined) updatedData.issue = issue;
         if (ticket_status !== undefined) updatedData.ticket_status = ticket_status;
 
@@ -92,7 +92,7 @@ exports.updateSupportTicket = async (req, res) => {
 
         const responseData = {
             _id: updatedTicket._id,
-            type: updatedTicket.type,
+            description: updatedTicket.description,
             issue: updatedTicket.issue,
             ticket_status: updatedTicket.ticket_status,
             createdAt: updatedTicket.createdAt,
@@ -146,7 +146,7 @@ exports.getSupportTicketById = async (req, res) => {
 
     const responseData = {
       _id: ticket._id,
-      type: ticket.type,
+      description: ticket.description,
       issue: ticket.issue,
       ticket_status: ticket.ticket_status,
       createdAt: ticket.createdAt,
