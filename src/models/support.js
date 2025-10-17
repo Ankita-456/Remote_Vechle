@@ -11,13 +11,15 @@ const supportSchema = new Schema(
         },
         type: {
             type: String,
+            enum: ["user", "insurance_admin"],
+            default: null
         },
         issue: {
             type: String,
         },
         ticket_status: {
             type: Number,
-            default: CONST_KEY.TICKET_STATUS
+            default: CONST_KEY.TICKET_STATUS.IN_PROGRESS
         },
         review: {
             type: String,
@@ -25,6 +27,17 @@ const supportSchema = new Schema(
         },
         imageUpload: {
             type: String,
+        },
+        description: {
+            type: String,
+        },
+        user_response: {
+            type: String,
+            default: null,
+        },
+        admin_response: {
+            type: String,
+            default: null,
         },
         created_by: {
             type: Schema.Types.ObjectId,
