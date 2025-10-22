@@ -124,7 +124,10 @@ exports.getSupportTickets = async (req, res) => {
             limit: parseInt(limit),
         };
 
-        const tickets = await supportDao.getSupports(query, options);
+        // const tickets = await supportDao.getSupports(query, options);
+        const tickets = await supportDao
+            .getSupports(query, options)
+            .populate("user_id", "name email type");
 
         return successResponse(req, res, tickets, httpStatus.OK, success_messages.SUPPORT_TICKET_FETCHED);
     } catch (error) {
@@ -134,30 +137,75 @@ exports.getSupportTickets = async (req, res) => {
 };
 
 // Fecth Details ById
+// exports.getSupportTicketById = async (req, res) => {
+//     try {
+//         const { id } = req.params;
+
+//         const ticket = await supportDao.getSupportById(id);
+
+//         if (!ticket) {
+//             return errorResponse(req, res, 404, "Support ticket not found");
+//         }
+
+//         const responseData = {
+//             _id: ticket._id,
+//             description: ticket.description,
+//             issue: ticket.issue,
+//             ticket_status: ticket.ticket_status,
+//             createdAt: ticket.createdAt,
+//             updatedAt: ticket.updatedAt,
+//             user_name: ticket.created_by?.name || null,
+//             imageUpload: ticket.imageUpload || null,
+//         };
+//         console.log("=========================", responseData)
+
+//         return successResponse(req, res, responseData, 200, "Support ticket details fetched successfully");
+//     } catch (error) {
+//         console.error("Error in getSupportTicketById:", error);
+//         return errorResponse(req, res, 500, "Server error");
+//     }
+// };
+
 exports.getSupportTicketById = async (req, res) => {
-  try {
-    const { id } = req.params;
+    try {
+        const { id } = req.params;
 
-    const ticket = await supportDao.getSupportById(id);
+        const ticket = await supportDao
+            .getSupportById(id)
+            .populate("created_by", "name email type");
 
-    if (!ticket) {
-      return errorResponse(req, res, 404, "Support ticket not found");
+        if (!ticket) {
+            return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+        }
+
+        const responseData = {
+            _id: ticket._id,
+            issue: ticket.issue,
+            description: ticket.description,
+            ticket_status: ticket.ticket_status,
+            imageUpload: ticket.imageUpload || null,
+            createdAt: ticket.createdAt,
+            updatedAt: ticket.updatedAt,
+
+            // return user details
+            user: ticket.created_by
+                ? {
+                    _id: ticket.created_by._id,
+                    name: ticket.created_by.name,
+                    email: ticket.created_by.email,
+                    type: ticket.created_by.type,
+                }
+                : null,
+        };
+
+        return successResponse(
+            req,
+            res,
+            responseData,
+            httpStatus.OK, success_messages.SUPPORT_TICKET_FETCHED
+        );
+    } catch (error) {
+        console.error("Error in getSupportTicketById:", error);
+        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
     }
-
-    const responseData = {
-      _id: ticket._id,
-      description: ticket.description,
-      issue: ticket.issue,
-      ticket_status: ticket.ticket_status,
-      createdAt: ticket.createdAt,
-      updatedAt: ticket.updatedAt,
-      user_name: ticket.created_by?.name || null,
-      imageUpload: ticket.imageUpload || null,
-    };
-
-    return successResponse(req, res, responseData, 200, "Support ticket details fetched successfully");
-  } catch (error) {
-    console.error("Error in getSupportTicketById:", error);
-    return errorResponse(req, res, 500, "Server error");
-  }
 };
