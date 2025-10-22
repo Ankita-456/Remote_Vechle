@@ -119,52 +119,38 @@ exports.getSupportTickets = async (req, res) => {
             query.issue = { $regex: search, $options: "i" };
         }
 
-        const options = {
-            skip: (page - 1) * limit,
-            limit: parseInt(limit),
-        };
+        const skip = (page - 1) * limit;
+        const limitNum = parseInt(limit);
 
-        // const tickets = await supportDao.getSupports(query, options);
+        //  total count for pagination
+        const totalCount = await supportDao.countSupports(query);
+
         const tickets = await supportDao
-            .getSupports(query, options)
+            .getSupports(query, { skip, limit: limitNum })
             .populate("user_id", "name email type");
 
-        return successResponse(req, res, tickets, httpStatus.OK, success_messages.SUPPORT_TICKET_FETCHED);
+        const pagination = {
+            totalRecords: totalCount,
+            currentPage: parseInt(page),
+            totalPages: Math.ceil(totalCount / limitNum),
+            pageSize: limitNum,
+        };
+
+        return successResponse(
+            req,
+            res,
+            {
+                tickets,
+                pagination,
+            },
+            httpStatus.OK,
+            success_messages.SUPPORT_TICKET_FETCHED
+        );
     } catch (error) {
         console.error("Error in getSupportTickets:", error);
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
     }
 };
-
-// Fecth Details ById
-// exports.getSupportTicketById = async (req, res) => {
-//     try {
-//         const { id } = req.params;
-
-//         const ticket = await supportDao.getSupportById(id);
-
-//         if (!ticket) {
-//             return errorResponse(req, res, 404, "Support ticket not found");
-//         }
-
-//         const responseData = {
-//             _id: ticket._id,
-//             description: ticket.description,
-//             issue: ticket.issue,
-//             ticket_status: ticket.ticket_status,
-//             createdAt: ticket.createdAt,
-//             updatedAt: ticket.updatedAt,
-//             user_name: ticket.created_by?.name || null,
-//             imageUpload: ticket.imageUpload || null,
-//         };
-//         console.log("=========================", responseData)
-
-//         return successResponse(req, res, responseData, 200, "Support ticket details fetched successfully");
-//     } catch (error) {
-//         console.error("Error in getSupportTicketById:", error);
-//         return errorResponse(req, res, 500, "Server error");
-//     }
-// };
 
 exports.getSupportTicketById = async (req, res) => {
     try {
@@ -193,7 +179,7 @@ exports.getSupportTicketById = async (req, res) => {
                     _id: ticket.created_by._id,
                     name: ticket.created_by.name,
                     email: ticket.created_by.email,
-                    type: ticket.created_by.type,
+                    // type: ticket.created_by.type,
                 }
                 : null,
         };
