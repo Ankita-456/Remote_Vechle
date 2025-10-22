@@ -9,33 +9,15 @@ module.exports.createSupport = async (data) => {
   }
 };
 
-// module.exports.getSupports = async (query = {}, options = {}) => {
-//   try {
-//     return await Support.find(query)
-//       .sort({ createdAt: -1 })
-//       .skip(options.skip || 0)
-//       .limit(options.limit || 0)
-//       .lean();
-//   } catch (err) {
-//     console.error("DAO Error - getSupports:", err);
-//     throw err;
-//   }
-// };
-
 exports.getSupports = (query, options) => {
   return Support.find(query, null, options)
-    .populate("user_id", "name email type") 
+    .populate("user_id", "name email type")
     .sort({ createdAt: -1 });
 };
 
-// module.exports.getSupportById = async (id) => {
-//   try {
-//     return await Support.findById(id);
-//   } catch (err) {
-//     console.error("DAO Error - getSupportById:", err);
-//     throw err;
-//   }
-// };
+exports.countSupports = (query) => {
+  return Support.countDocuments(query);
+};
 
 exports.getSupportById = (id) => {
   return Support.findById(id)
