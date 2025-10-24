@@ -16,7 +16,7 @@ exports.generatePdf = async (data) => {
             damage_analysis: data.damage_analysis
         });
 
-        const outputDir = path.join(process.cwd(), "src/uploads/customerPdfReport");
+        const outputDir = path.join(process.cwd(), "src/uploads/pdfReport");
         await fs.mkdir(outputDir, { recursive: true });
 
         const pdfPath = path.join(outputDir, `Assessment_${data.assessment_details._id || Date.now()}.pdf`);
