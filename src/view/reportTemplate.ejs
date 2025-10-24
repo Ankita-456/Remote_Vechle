@@ -158,21 +158,28 @@
         <th>Image</th>
         <th>Message</th>
       </tr>
-      <% (damage_analysis || []).forEach(dmg=> { %>
+      <% (damage_analysis || []).forEach(dmg=> {
+        // Check for AI message inside overlaps
+        let aiMsg = null;
+        if (dmg.overlaps && dmg.overlaps.length > 0) {
+        const found = dmg.overlaps.find(o => o.ai_message && o.ai_message.trim() !== '');
+        if (found) aiMsg = found.ai_message;
+        }
+        %>
         <tr>
           <td>
             <%= dmg.side_of_image || '—' %>
           </td>
           <td>
-            <% if(dmg.annotated_image_url) { %>
+            <% if (dmg.annotated_image_url) { %>
               <img src="<%= dmg.annotated_image_url %>" width="150" />
               <% } else { %>
                 —
                 <% } %>
           </td>
           <td>
-            <% if(dmg.overlaps && dmg.overlaps.length> 0) { %>
-              <%= dmg.overlaps[0].ai_message || '—' %>
+            <% if (aiMsg) { %>
+              <%= aiMsg %>
                 <% } else { %>
                   <%= dmg.message || '—' %>
                     <% } %>
