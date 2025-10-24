@@ -28,10 +28,11 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
 const { createSupportTicket, updateSupportTicket, getSupportTickets, getSupportTicketById } = require("../../../controllers/v1/insurance_admin/supportAdminController");
 const supportAdminValidate = require("../../../validator/supportAdminValidate");
 const { imageUpload } = require("../../../utils/fileUpload");
+const customerAssessmentValidation = require("../../../validator/customerAssessmentValidation");
 
-router.post('/login', insuranceAdminAuthController.insuranceAdminLogin)
-router.post('/forgotPassword', insuranceAdminAuthController.forgotPassword)
-router.post('/resetPassword', insuranceAdminAuthController.resetPassword)
+router.post('/login', validate(insuranceAdminvalidate.loginAdmin), insuranceAdminAuthController.insuranceAdminLogin)
+router.post('/forgotPassword', validate(insuranceAdminvalidate.forgotPasswordAdmin), insuranceAdminAuthController.forgotPassword)
+router.post('/resetPassword', validate(insuranceAdminvalidate.resetPasswordAdmin), insuranceAdminAuthController.resetPassword)
 router.post("/change", verifyInsuranceAdminToken, insuranceAdminAuthController.changePassword);
 router.post("/logout", verifyInsuranceAdminToken, insuranceAdminAuthController.logout);
 router.get("/profile", verifyInsuranceAdminToken, insuranceAdminAuthController.getProfile);
@@ -59,6 +60,7 @@ router.get('/fetchSubAdmin', verifyInsuranceAdminToken,
     subAdminController.getSubAdmins);
 
 router.put('/updateSubAdmin/:userId', verifyInsuranceAdminToken,
+    validate(insuranceAdminvalidate.updateSubAdmin),
     subAdminController.updateSubAdmin);
 
 router.put('/revokeSubAdmin/:subAdminId', verifyInsuranceAdminToken,
@@ -70,19 +72,23 @@ router.get('/moduleSubAdmin', verifyInsuranceAdminToken,
 //--------------------------Assessment_Management---------------------------------------//
 
 // Customer-Assessment-related routes under /user
-router.post("/start-assessment", verifyInsuranceAdminToken, sendAssessmentLink);
-router.post("/resend-link", verifyInsuranceAdminToken, resendAssessmentLink);
+router.post("/start-assessment", verifyInsuranceAdminToken,
+    validate(customerAssessmentValidation.sendAssessmentLinkValidation), sendAssessmentLink
+);
+router.post("/resend-link", verifyInsuranceAdminToken,
+    validate(customerAssessmentValidation.resendAssessmentLinkValidation), resendAssessmentLink);
 //router.get("/fetch-list", getAllAssessments);
 router.get("/assessment_details/:id", getAssessmentById);
 router.get("/assessment_status", verifyInsuranceAdminToken, getAssessmentsByStatus);
 router.put("/status/:assessmentId", updateAssessmentStatus);
-router.put("/flag/:assessmentId", flagForReview);
-router.put("/action/:assessmentId", updateAssessmentActionOnly);
+router.put("/flag/:assessmentId",
+    validate(customerAssessmentValidation.flagForReviewValidation), flagForReview);
+router.put("/action/:assessmentId", validate(customerAssessmentValidation.updateAssessmentActionValidation), updateAssessmentActionOnly);
 router.get("/submit/:id", getSubmittedAssessmentWithDetails);
 router.put("/expired/:assessmentId", updateExpiredAssessmentById);
 router.put("/decoder/:assessmentId", uploadVINDecoder);
 router.put("/damage-images/:assessmentId", detectVehicleDamage);
-router.get("/export/:userId", getAssessmentWithPdf)
+router.get("/export/:id", getAssessmentWithPdf);
 
 //----------------------customer-management----------------------------//
 router.get("/customer-list", getCustomerList);

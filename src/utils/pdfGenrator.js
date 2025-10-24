@@ -5,24 +5,22 @@ const htmlPdf = require("html-pdf");
 
 exports.generatePdf = async (data) => {
     try {
-        // Template path
         const templatePath = path.join(process.cwd(), "src/view/reportTemplate.ejs");
-        console.log(" Final Template Path:", templatePath);
-
         await fs.access(templatePath);
         const templateString = await fs.readFile(templatePath, "utf-8");
 
-        if (!templateString.trim()) throw new Error("Template file is empty!");
-
-        const html = ejs.render(templateString, { data });
+        const html = ejs.render(templateString, {
+            decoded: data.decoded,
+            assessment_details: data.assessment_details,
+            user: data.user,
+            damage_analysis: data.damage_analysis
+        });
 
         const outputDir = path.join(process.cwd(), "src/uploads/customerPdfReport");
         await fs.mkdir(outputDir, { recursive: true });
 
-        // PDF file path
-        const pdfPath = path.join(outputDir, `Assessment_${data._id}.pdf`);
+        const pdfPath = path.join(outputDir, `Assessment_${data.assessment_details._id || Date.now()}.pdf`);
 
-        // Create PDF
         await new Promise((resolve, reject) => {
             htmlPdf.create(html).toFile(pdfPath, (err, res) => {
                 if (err) return reject(err);
@@ -30,7 +28,6 @@ exports.generatePdf = async (data) => {
             });
         });
 
-        console.log(" PDF saved at:", pdfPath);
         return pdfPath;
     } catch (err) {
         console.error("PDF Generation Error:", err);

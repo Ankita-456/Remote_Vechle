@@ -3,8 +3,32 @@ const CONST_KEY = require('../utils/constantKey');
 
 exports.loginAdmin = {
   body: Joi.object().keys({
-    email: Joi.string().required(),
-    password: Joi.string().required(),
+    email: Joi.string().required().messages({
+      "string.email": "Please enter a valid email",
+      "string.empty": "Email is required",
+      "any.required": "Email is required",
+    }),
+    password: Joi.string().required().messages({
+      "string.empty": "Password is required",
+      "any.required": "Password is required",
+    }),
+  }),
+};
+
+exports.forgotPasswordAdmin = {
+  body: Joi.object().keys({
+    email: Joi.string().email().required().messages({
+      'string.empty': 'Email is required',
+      'string.email': 'Email must be a valid email'
+    }),
+  }),
+};
+
+exports.resetPasswordAdmin = {
+  body: Joi.object().keys({
+    token: Joi.string().required(),
+    newPassword: Joi.string().required(),
+    confirmPassword: Joi.string().required()
   }),
 };
 
@@ -57,4 +81,19 @@ exports.updateSubAdminRole = {
   params: Joi.object().keys({
     role_id: Joi.string().required()
   })
+};
+
+exports.updateSubAdmin = {
+  body: Joi.object().keys({
+    role_id: Joi.string().required(),
+    name: Joi.string().optional(),
+    email: Joi.string().required().messages({
+      "string.email": "Please enter a valid email",
+      "string.empty": "Email is required",
+    }),
+    password: Joi.string().required().messages({
+      "string.empty": "Password is required",
+      "any.required": "Password is required",
+    }),
+  }),
 };

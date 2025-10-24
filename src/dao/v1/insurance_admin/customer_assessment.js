@@ -191,7 +191,7 @@ const updateFlag = async (id, description) => {
 };
 
 const updateStatus = async (id, status) => {
-  return await Assessment.findByIdAndUpdate(
+  return await CustomerAssessment.findByIdAndUpdate(
     id,
     { status },
     { new: true }

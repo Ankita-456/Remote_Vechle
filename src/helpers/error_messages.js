@@ -124,6 +124,11 @@ module.exports = {
   SUPPORT_DATA_REQUIRED: "Type and Issue are required.",
   SUPPORT_TICKET_NOT_FOUND: "Support ticket not found",
   TICKET_ID_REQUIRED: "Ticket id required",
-  INVALID_TYPE:"Invalid type",
-  TICKET_NOT_FOUND: "Ticket not found"
+  INVALID_TYPE: "Invalid type",
+  TICKET_NOT_FOUND: "Ticket not found",
+  EMAIL_ALREADY_USED: "This email address has already been used. Please use a different email.",
+  PHONE_ALREADY_USED: "This phone number has already been used. Please use a different phone number.",
+  VIN_NUMBER_NOT_EXTRACTED: "VIN number could not be extracted. Please try again with a clearer image.",
+  BRANDING_FIELDS_REQUIRED: "All branding fields (footer, primaryColor, secondaryColor, textAlignment) are required when branding is enabled.",
+
 }

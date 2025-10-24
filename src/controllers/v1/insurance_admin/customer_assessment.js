@@ -20,6 +20,27 @@ exports.sendAssessmentLink = async (req, res) => {
     const { name, status, phone_number, email, policy_number, preferred_language, license_plate } = req.body;
     const adminId = req.insurance_admin?._id || null;
 
+    //email check 
+    const existingEmailUser = await userDao.findByEmail(email);
+    if (existingEmailUser) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_messages.EMAIL_ALREADY_USED
+      );
+    }
+    //phone_number:check
+    const existingPhoneUser = await userDao.findByPhoneNumber(phone_number);
+    if (existingPhoneUser) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_messages.PHONE_ALREADY_USED
+      );
+    }
+
     const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
     let existingUser = await userDao.findByPhoneNumber(phone_number);
 
@@ -675,10 +696,108 @@ exports.updateExpiredAssessmentById = async (req, res) => {
 };
 
 // assessment- UploadVINDecoder 
+// exports.uploadVINDecoder = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+
+//     if (!assessmentId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+//     }
+
+//     // ---------------- VIN IMAGE FETCH ----------------
+//     const vinDetail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+//     if (!vinDetail) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
+//     }
+
+//     const vinImageUrl = vinDetail.vin_image;
+//     if (!vinImageUrl) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
+//     }
+
+//     console.log("Using VIN image from DB:", vinImageUrl);
+
+//     // ---------------- AI VIN Extraction ----------------
+//     const aiUrl = process.env.VIN_AI_URL;
+//     const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+
+//     const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
+//     const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
+
+//     if (!vinNumber) {
+//       const msg = aiResponse?.data?.Message || error_messages.VIN_NUMBER_EXTRACTED;
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
+//     }
+
+//     const vinUpper = vinNumber.toUpperCase();
+//     console.log("VIN Extracted by AI:", vinUpper);
+
+//     // ---------------- VIN DECODER ----------------
+//     const apiKey = process.env.VINDECODER_API_KEY;
+//     const secretKey = process.env.VINDECODER_SECRET_KEY;
+//     const baseUrl = process.env.VINDECODER_BASE_URL;
+//     const id = "decode";
+
+//     const hash = crypto
+//       .createHash("sha1")
+//       .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
+//       .digest("hex")
+//       .substring(0, 10);
+
+//     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+//     console.log("VIN Decoder URL:", vinDecoderUrl);
+
+//     const vinResp = await axios.get(vinDecoderUrl);
+//     const decodeArray = vinResp?.data?.decode || [];
+
+//     const getValue = (label) => {
+//       const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
+//       return item ? item.value : null;
+//     };
+
+//     const vehicleInfo = {
+//       make: getValue("Make"),
+//       model: getValue("Model"),
+//       year: getValue("Model Year"),
+//       engine: getValue("Engine Code"),
+//       body: getValue("Body"),
+//       color: getValue("Color"),
+//       gearbox: getValue("Number of Gears"),
+//     };
+//     console.log("Decoded Vehicle Info:", vehicleInfo);
+
+//     // ---------------- SAVE IN CUSTOMER_ASSESSMENT ----------------
+//     const assessment = await customerAssessmentDao.getById(assessmentId);
+//     if (!assessment) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+//     }
+
+//     assessment.vin_number = vinUpper;
+//     assessment.decoded = vehicleInfo;
+//     await assessment.save();
+
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         assessment_id: assessmentId,
+//         vin_image: vinImageUrl,
+//         vin_number: vinUpper,
+//         decoded: vehicleInfo
+//       },
+//       httpStatus.OK,
+//       success_messages.VIN_DECODED
+//     );
+
+//   } catch (error) {
+//     console.error("Error in uploadVINDecoder:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
+//   }
+// };
+
 exports.uploadVINDecoder = async (req, res) => {
   try {
     const { assessmentId } = req.params;
-
     if (!assessmentId) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
     }
@@ -746,14 +865,18 @@ exports.uploadVINDecoder = async (req, res) => {
     console.log("Decoded Vehicle Info:", vehicleInfo);
 
     // ---------------- SAVE IN CUSTOMER_ASSESSMENT ----------------
-    const assessment = await customerAssessmentDao.getById(assessmentId);
+    const assessment = await customerAssessmentDao.getById(assessmentId); // Correct DAO Model
     if (!assessment) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
     }
 
+    // Assign decoded & VIN properly
     assessment.vin_number = vinUpper;
     assessment.decoded = vehicleInfo;
-    await assessment.save();
+
+    // Use `save()` properly
+    const savedAssessment = await assessment.save();
+    console.log("Decoded info saved:", savedAssessment.decoded);
 
     return successResponse(
       req,
@@ -762,7 +885,7 @@ exports.uploadVINDecoder = async (req, res) => {
         assessment_id: assessmentId,
         vin_image: vinImageUrl,
         vin_number: vinUpper,
-        decoded: vehicleInfo
+        decoded: savedAssessment.decoded
       },
       httpStatus.OK,
       success_messages.VIN_DECODED
@@ -773,6 +896,7 @@ exports.uploadVINDecoder = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
   }
 };
+
 
 //assessment- damageDetect
 exports.detectVehicleDamage = async (req, res) => {
@@ -1175,106 +1299,45 @@ exports.updateCustomerBlockStatus = async (req, res) => {
 
 //-------------------------------------------------------------------------------------//
 
-// exports.getAssessmentWithPdf = async (req, res) => {
-//   try {
-//     const { id } = req.params;
-//     const assessment = await customerAssessmentDao.getById(id);
-//     if (!assessment) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOT_FOUND)
-//     }
-//     const dataObj = assessment.toObject ? assessment.toObject() : assessment;
-
-//     let user = null;
-//     if (dataObj.user_id) {
-//       user = await userDao.findById(dataObj.user_id);
-//     }
-
-//     const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(dataObj._id);
-
-//     const data = {
-//       ...dataObj,
-//       user,
-//       assessment_details: assessmentDetails || []
-//     };
-
-//     const safeData = JSON.parse(JSON.stringify(data));
-//     console.log("Final PDF data object:", safeData);
-
-//     const pdfPath = await pdfGenerator.generatePdf(data);
-
-//     // const downloadUrl = `${req.protocol}://${req.get('host')}/customerPdfReport/${path.basename(pdfPath)}`;
-//     const downloadUrl = `${process.env.BASE_URL}/customerPdfReport/${path.basename(pdfPath)}`;
-//     return successResponse(
-//       req,
-//       res,
-//       {
-//         data,
-//         pdf_download_link: downloadUrl
-//       },
-//       httpStatus.OK,
-//       success_messages.ASSESSMENT_REPORTED_FETCH
-//     );
-//   } catch (err) {
-//     console.error("Error:", err);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       error_messages.ASSESSMENT_FETCH_FAILED
-//     );
-//   }
-// };
-
-
 exports.getAssessmentWithPdf = async (req, res) => {
   try {
-    const { userId } = req.params;
+    const { id } = req.params;
+    const assessment = await customerAssessmentDao.getById(id);
 
-    const user = await userDao.findById(userId);
-    if (!user) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
-    }
-    const assessments = await customerAssessmentDao.getByAssessmentWiseID(userId);
-    if (!assessments || !assessments.length) {
+    if (!assessment) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOT_FOUND);
     }
-    const assessmentsWithDetails = await Promise.all(
-      assessments.map(async (a) => {
-        const details = await customerAssessmentDetailsDao.getByAssessmentId(a._id);
-        return {
-          ...a.toObject(),
-          assessment_details: details || {}
-        };
-      })
-    );
-    const data = {
-      user,
-      assessments: assessmentsWithDetails
+
+    const dataObj = assessment.toObject();
+    let user = null;
+    if (dataObj.user_id) {
+      user = await userDao.findById(dataObj.user_id);
+    }
+    const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(dataObj._id);
+
+    const damage_analysis = dataObj.damage_analysis || [];
+
+    const finalData = {
+      decoded: dataObj.decoded || {},
+      assessment_details: assessmentDetails || {},
+      user: user || {},
+      damage_analysis
     };
 
-    console.log("Final PDF data object:", JSON.parse(JSON.stringify(data)));
-    const pdfPath = await pdfGenerator.generatePdf(data);
-    const firstAssessmentId = assessmentsWithDetails[0]?._id || 'unknown';
-    const downloadUrl = `${process.env.BASE_URL}/customerPdfReport/Assessment_${firstAssessmentId}.pdf`;
+    // Generate PDF
+    const pdfPath = await pdfGenerator.generatePdf(finalData);
+    const pdfDownloadLink = `${process.env.BASE_URL}/customerPdfReport/${path.basename(pdfPath)}`;
 
-    return successResponse(
-      req,
-      res,
-      {
-        data,
-        pdf_download_link: downloadUrl
-      },
-      httpStatus.OK,
-      success_messages.ASSESSMENT_REPORTED_FETCH
-    );
+    return res.status(httpStatus.OK).json({
+      code: httpStatus.OK,
+      success: true,
+      message: success_messages.ASSESSMENT_REPORTED_FETCH,
+      assessment: finalData,
+      pdf_download_link: pdfDownloadLink
+    });
 
   } catch (err) {
-    console.error("Error:", err);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_FETCH_FAILED
-    );
+    console.error(err);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
   }
 };
