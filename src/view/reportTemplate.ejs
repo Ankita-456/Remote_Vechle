@@ -110,79 +110,89 @@
     </tr>
   </table>
 
-  <!-- Vehicle Photos -->
-  <h4>Vehicle Photos</h4>
-  <table border="1" cellspacing="0" cellpadding="4" style="width:100%; text-align:center;">
-    <tr>
-      <td>Front<br>
-        <img src="<%= assessment_details?.front_image 
+  <!-- Vehicle Location Map -->
+  <h3>Vehicle Location</h3>
+  <% const lat=assessment_details?.location_coordinates?.latitude || 0; const
+    lng=assessment_details?.location_coordinates?.longitude || 0; %>
+    <img
+      src="https://static-maps.yandex.ru/1.x/?lang=en-US&ll=<%= lng %>,<%= lat %>&size=600,300&z=2&l=map&pt=<%= lng %>,<%= lat %>,pm2rdm"
+      width="600" />
+    <p>Coordinates: <%= lat %>, <%= lng %>
+    </p>
+
+    <!-- Vehicle Photos -->
+    <h4>Vehicle Photos</h4>
+    <table border="1" cellspacing="0" cellpadding="4" style="width:100%; text-align:center;">
+      <tr>
+        <td>Front<br>
+          <img src="<%= assessment_details?.front_image 
                      || (damage_analysis.find(d => d.side_of_image==='front_image')?.annotated_image_url) 
                      || '' %>" width="200" />
-      </td>
-      <td>Rear<br><img src="<%= assessment_details?.rear_image || '' %>" width="200" /></td>
-    </tr>
-    <tr>
-      <td>Front-Left<br><img src="<%= assessment_details?.front_left_image || '' %>" width="200" /></td>
-      <td>Front-Right<br><img src="<%= assessment_details?.front_right_image || '' %>" width="200" /></td>
-    </tr>
-    <tr>
-      <td>Rear-Left<br><img src="<%= assessment_details?.rear_left_image || '' %>" width="200" /></td>
-      <td>Rear-Right<br><img src="<%= assessment_details?.rear_right_image || '' %>" width="200" /></td>
-    </tr>
-  </table>
+        </td>
+        <td>Rear<br><img src="<%= assessment_details?.rear_image || '' %>" width="200" /></td>
+      </tr>
+      <tr>
+        <td>Front-Left<br><img src="<%= assessment_details?.front_left_image || '' %>" width="200" /></td>
+        <td>Front-Right<br><img src="<%= assessment_details?.front_right_image || '' %>" width="200" /></td>
+      </tr>
+      <tr>
+        <td>Rear-Left<br><img src="<%= assessment_details?.rear_left_image || '' %>" width="200" /></td>
+        <td>Rear-Right<br><img src="<%= assessment_details?.rear_right_image || '' %>" width="200" /></td>
+      </tr>
+    </table>
 
-  <!-- VIN & Odometer -->
-  <h4>VIN & Odometer</h4>
-  <table>
-    <tr>
-      <td>VIN<br><img src="<%= assessment_details?.vin_image || '' %>" width="200" /></td>
-      <td>Odometer<br><img src="<%= assessment_details?.odo_image || '' %>" width="200" /></td>
-    </tr>
-  </table>
+    <!-- VIN & Odometer -->
+    <h4>VIN & Odometer</h4>
+    <table>
+      <tr>
+        <td>VIN<br><img src="<%= assessment_details?.vin_image || '' %>" width="200" /></td>
+        <td>Odometer<br><img src="<%= assessment_details?.odo_image || '' %>" width="200" /></td>
+      </tr>
+    </table>
 
-  <!-- Damage Analysis -->
-  <h4>Damage Analysis</h4>
-  <table>
-    <tr>
-      <th>Side</th>
-      <th>Image</th>
-      <th>Message</th>
-    </tr>
-    <% (damage_analysis || []).forEach(dmg=> { %>
+    <!-- Damage Analysis -->
+    <h4>Damage Analysis</h4>
+    <table>
+      <tr>
+        <th>Side</th>
+        <th>Image</th>
+        <th>Message</th>
+      </tr>
+      <% (damage_analysis || []).forEach(dmg=> { %>
+        <tr>
+          <td>
+            <%= dmg.side_of_image || '—' %>
+          </td>
+          <td>
+            <% if(dmg.annotated_image_url) { %>
+              <img src="<%= dmg.annotated_image_url %>" width="150" />
+              <% } else { %>
+                —
+                <% } %>
+          </td>
+          <td>
+            <% if(dmg.overlaps && dmg.overlaps.length> 0) { %>
+              <%= dmg.overlaps[0].ai_message || '—' %>
+                <% } else { %>
+                  <%= dmg.message || '—' %>
+                    <% } %>
+          </td>
+        </tr>
+        <% }) %>
+    </table>
+    <!-- Customer Signature -->
+    <h4>Customer Signature</h4>
+    <table>
       <tr>
         <td>
-          <%= dmg.side_of_image || '—' %>
-        </td>
-        <td>
-          <% if(dmg.annotated_image_url) { %>
-            <img src="<%= dmg.annotated_image_url %>" width="150" />
+          <% if (assessment_details?.signature_image) { %>
+            <img src="<%= assessment_details.signature_image %>" width="200" />
             <% } else { %>
-              —
+              <span>No signature available</span>
               <% } %>
         </td>
-        <td>
-          <% if(dmg.overlaps && dmg.overlaps.length> 0) { %>
-            <%= dmg.overlaps[0].ai_message || '—' %>
-              <% } else { %>
-                <%= dmg.message || '—' %>
-                  <% } %>
-        </td>
       </tr>
-      <% }) %>
-  </table>
-  <!-- Customer Signature -->
-  <h4>Customer Signature</h4>
-  <table>
-    <tr>
-      <td>
-        <% if (assessment_details?.signature_image) { %>
-          <img src="<%= assessment_details.signature_image %>" width="200" />
-          <% } else { %>
-            <span>No signature available</span>
-            <% } %>
-      </td>
-    </tr>
-  </table>
+    </table>
 
 </body>
 

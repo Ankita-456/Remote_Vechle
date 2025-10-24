@@ -1326,7 +1326,7 @@ exports.getAssessmentWithPdf = async (req, res) => {
 
     // Generate PDF
     const pdfPath = await pdfGenerator.generatePdf(finalData);
-    const pdfDownloadLink = `${process.env.BASE_URL}/customerPdfReport/${path.basename(pdfPath)}`;
+    const pdfDownloadLink = `${process.env.BASE_URL}/pdfReport/${path.basename(pdfPath)}`;
 
     return res.status(httpStatus.OK).json({
       code: httpStatus.OK,
@@ -1337,7 +1337,7 @@ exports.getAssessmentWithPdf = async (req, res) => {
     });
 
   } catch (err) {
-    console.error(err);
+    console.error("erro=====================>>>>>>>>>>>>>",err);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
   }
 };
