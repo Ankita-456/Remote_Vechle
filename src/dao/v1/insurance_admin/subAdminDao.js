@@ -19,8 +19,8 @@ module.exports.updatePermissionRevoke = async (permissionId, revokeValue) => {
 
     const updated = await Permission.findByIdAndUpdate(
       permObjectId,
-      { $set: { revoke: revokeValue } }, 
-      { new: true, timestamps: true }   
+      { $set: { revoke: revokeValue } },
+      { new: true, timestamps: true }
     );
 
     return updated;
@@ -215,4 +215,14 @@ exports.getSubAdminsList = async (created_by) => {
     console.error("Error in getAllSubAdminsWithPermissions DAO:", err);
     throw err;
   }
+};
+
+// permissionDao.js
+exports.findPermissions = async (query) => {
+  console.log("=============== PERMISSION 33333333333333333:", query);
+  const result = await Permission.find(query)
+    .populate("module_id", "name")
+    .lean();
+  console.log("========================PERMISSION99999:", result);
+  return result;
 };
