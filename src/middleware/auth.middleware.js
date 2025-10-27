@@ -59,6 +59,14 @@ const verifyInsuranceAdminToken = async (req, res, next) => {
     if (decoded.exp < currentTime) {
       return errorResponse(req,res,httpStatus.UNAUTHORIZED, error_messages.TOKEN_IS_EXPIRED)
     }   
+
+     //  admin or sub-admin
+    if (admin.created_by) {
+      req.is_sub_admin = true; // helper flag
+    } else {
+      req.is_sub_admin = false;
+    }
+    
     req.insurance_admin = admin;
     req.insurance_admin_token = token
 
