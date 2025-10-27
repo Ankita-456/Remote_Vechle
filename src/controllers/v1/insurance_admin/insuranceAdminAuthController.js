@@ -12,6 +12,8 @@ const { sendMail } = require("../../../utils/mail");
 const config = require("../../../config/config");
 const error_messages = require("../../../helpers/error_messages");
 const insuranceAdminDetailsDao = require("../../../dao/v1/insurance_admin/insuranceAdminDetailsDao");
+const subAdminDao = require("../../../dao/v1/insurance_admin/subAdminDao");
+const mongoose = require("mongoose");
 
 module.exports.insuranceAdminLogin = async (req, res) => {
     const { email, password } = req.body;
@@ -202,52 +204,92 @@ exports.logout = async (req, res) => {
 
 //---------------------------get_profile-----------------------------//
 
-// exports.getProfile = async (req, res) => {
-//   try {
-//     const userId = req.insurance_admin._id;
-//     const user = await insuranceAdminAuthDao.findUserById(userId);
-//     if (!user) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
-//     }
-
-//     const { password, ...profileData } = user._doc;
-
-//     return successResponse(req, res, profileData, httpStatus.OK, SUCCESS_MESSAGE.PROFILE_FETCHED);
-//   } catch (error) {
-//     console.error("Get profile error:", error);
-//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
-//   }
-// };
-
 exports.getProfile = async (req, res) => {
-    try {
-        const userId = req.insurance_admin._id;
+  try {
+    const userId = req.insurance_admin._id;
 
-        const user = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
-        if (!user) {
-            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
-        }
-        const detail = await insuranceAdminDetailsDao.findByUserId(userId);
-        const adminData = {
-            _id: user._id,
-            role_id: user.role_id,
-            name: user.name,
-            email: user.email,
-            phone_number: user.phone_number,
-            status: user.status,
-            detail: detail || null,
-            created_by: user.created_by || null,
-        };
-
-        return successResponse(
-            req,
-            res,
-            { admin: adminData },
-            httpStatus.OK,
-            SUCCESS_MESSAGE.PROFILE_FETCHED
-        );
-    } catch (error) {
-        console.error("Get profile error:", error);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+    const user = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
+    if (!user) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
     }
+
+    const detail = await insuranceAdminDetailsDao.findByUserId(userId);
+
+    const query = {
+      created_by: new mongoose.Types.ObjectId(user._id),
+    };
+
+    console.log("=============== PERMISSION", query);
+
+    const permissions = await subAdminDao.findPermissions(query);
+    console.log("======================== PERMISSIONS11111111", permissions.length);
+
+    const moduleMap = {};
+    permissions.forEach((perm) => {
+      const moduleId = perm.module_id?._id?.toString() || perm.module_id?.toString();
+      const moduleName = perm.module_id?.name || "";
+      if (!moduleMap[moduleId]) {
+        moduleMap[moduleId] = {
+          module_id: moduleId,
+          module_name: moduleName,
+          privilege: [],
+        };
+      }
+      if (!perm.revoke) {
+        moduleMap[moduleId].privilege.push(perm.privilege_type);
+      }
+    });
+
+    const groupedPermissions = Object.values(moduleMap);
+
+    const adminData = {
+      _id: user._id,
+      role_id: user.role_id,
+      name: user.name,
+      email: user.email,
+      phone_number: user.phone_number,
+      status: user.status,
+      detail: detail || null,
+      created_by: user.created_by || null,
+      permissions: groupedPermissions,
+    };
+
+    return successResponse(req, res, { admin: adminData }, httpStatus.OK, SUCCESS_MESSAGE.PROFILE_FETCHED);
+  } catch (error) {
+    console.error("Get profile error:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+  }
 };
+
+// exports.getProfile = async (req, res) => {
+//     try {
+//         const userId = req.insurance_admin._id;
+
+//         const user = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
+//         if (!user) {
+//             return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+//         }
+//         const detail = await insuranceAdminDetailsDao.findByUserId(userId);
+//         const adminData = {
+//             _id: user._id,
+//             role_id: user.role_id,
+//             name: user.name,
+//             email: user.email,
+//             phone_number: user.phone_number,
+//             status: user.status,
+//             detail: detail || null,
+//             created_by: user.created_by || null,
+//         };
+
+//         return successResponse(
+//             req,
+//             res,
+//             { admin: adminData },
+//             httpStatus.OK,
+//             SUCCESS_MESSAGE.PROFILE_FETCHED
+//         );
+//     } catch (error) {
+//         console.error("Get profile error:", error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+//     }
+// };
