@@ -217,12 +217,27 @@ exports.getSubAdminsList = async (created_by) => {
   }
 };
 
-// permissionDao.js
-exports.findPermissions = async (query) => {
-  console.log("=============== PERMISSION 33333333333333333:", query);
-  const result = await Permission.find(query)
-    .populate("module_id", "name")
-    .lean();
-  console.log("========================PERMISSION99999:", result);
+
+exports.findByRoleIdAndCreator = async (role_id, created_by) => {
+  console.log("Created_by in DAO ===>", created_by);
+
+  let result = [];
+
+  if (role_id && created_by) {
+    result = await Permission.find({ role_id, created_by })
+      .populate("module_id", "name")
+      .select("module_id privilege_type revoke") 
+      .lean();
+  }
+
+  if (!result.length && created_by) {
+    console.log("created_by only permissions...=============");
+    result = await Permission.find({ created_by })
+      .populate("module_id", "name")
+      .select("module_id privilege_type revoke")
+      .lean();
+  }
+
+  console.log("PERMISSION RESULT ===>", result);
   return result;
 };

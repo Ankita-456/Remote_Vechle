@@ -204,44 +204,137 @@ exports.logout = async (req, res) => {
 
 //---------------------------get_profile-----------------------------//
 
+// exports.getProfile = async (req, res) => {
+//     try {
+//         const userId = req.insurance_admin._id; // logged-in user ID
+//         const user = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
+
+//         if (!user) {
+//             return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+//         }
+//         if (user.created_by) {
+//             const parentAdmin = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: user.created_by });
+
+//             console.log("==================1235", user.created_by)
+//             const subAdminRole = await roleDao.findRoleById(user.role_id); // get sub admin role
+//             const permissions = await subAdminDao.findByRoleIdAndCreator(
+//                 user.role_id._id,
+//                 user.created_by
+//             );
+
+//             const formattedPermissions = permissions.map((p) => ({
+//                 module_id: p.module_id?._id || null,
+//                 module_name: p.module_id?.name || null,
+//                 privilege_type: p.privilege_type || null,
+//                 revoke: p.revoke ?? false,
+//             }));
+//             const subAdminData = {
+//                 _id: user._id,
+//                 name: user.name,
+//                 email: user.email,
+//                 phone_number: user.phone_number || null,
+//                 status: user.status,
+//                 created_by: user.created_by,
+//                 parent_admin: parentAdmin ? parentAdmin.name : null,
+//                 role: subAdminRole
+//                     ? {
+//                         _id: subAdminRole._id,
+//                         role: subAdminRole.role,
+//                         editable: subAdminRole.editable,
+//                         status: subAdminRole.status,
+//                     }
+//                     : null,
+//                 permissions: formattedPermissions,
+//             };
+
+
+//             return successResponse(
+//                 req,
+//                 res,
+//                 { sub_admin: subAdminData },
+//                 httpStatus.OK,
+//                 SUCCESS_MESSAGE.PROFILE_FETCHED
+//             );
+//         }
+
+//         const detail = await insuranceAdminDetailsDao.findByUserId(userId);
+//         const adminData = {
+//             _id: user._id,
+//             role_id: user.role_id,
+//             name: user.name,
+//             email: user.email,
+//             phone_number: user.phone_number,
+//             status: user.status,
+//             detail: detail || null,
+//             created_by: user.created_by || null,
+//         };
+
+//         return successResponse(
+//             req,
+//             res,
+//             { admin: adminData },
+//             httpStatus.OK,
+//             SUCCESS_MESSAGE.PROFILE_FETCHED
+//         );
+//     } catch (error) {
+//         console.error("Get profile error:", error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+//     }
+// };
+
 exports.getProfile = async (req, res) => {
   try {
     const userId = req.insurance_admin._id;
-
     const user = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
+
     if (!user) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
     }
-
     const detail = await insuranceAdminDetailsDao.findByUserId(userId);
 
-    const query = {
-      created_by: new mongoose.Types.ObjectId(user._id),
-    };
+    //  Sub-admin condition
+    if (user.created_by) {
+      const parentAdmin = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: user.created_by });
+      const subAdminRole = await roleDao.findRoleById(user.role_id);
+      const permissions = await subAdminDao.findByRoleIdAndCreator(user.role_id._id, user.created_by);
 
-    console.log("=============== PERMISSION", query);
+      const formattedPermissions = permissions.map((p) => ({
+        module_id: p.module_id?._id || null,
+        module_name: p.module_id?.name || null,
+        privilege_type: p.privilege_type || null,
+        revoke: p.revoke ?? false,
+      }));
 
-    const permissions = await subAdminDao.findPermissions(query);
-    console.log("======================== PERMISSIONS11111111", permissions.length);
+      const subAdminData = {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        phone_number: user.phone_number || null,
+        status: user.status,
+        created_by: user.created_by,
+        parent_admin: parentAdmin ? parentAdmin.name : null,
+        role: subAdminRole
+          ? {
+              _id: subAdminRole._id,
+              role: subAdminRole.role,
+              editable: subAdminRole.editable,
+              status: subAdminRole.status,
+            }
+          : null,
+        permissions: formattedPermissions,
+        detail: detail || null, 
+      };
 
-    const moduleMap = {};
-    permissions.forEach((perm) => {
-      const moduleId = perm.module_id?._id?.toString() || perm.module_id?.toString();
-      const moduleName = perm.module_id?.name || "";
-      if (!moduleMap[moduleId]) {
-        moduleMap[moduleId] = {
-          module_id: moduleId,
-          module_name: moduleName,
-          privilege: [],
-        };
-      }
-      if (!perm.revoke) {
-        moduleMap[moduleId].privilege.push(perm.privilege_type);
-      }
-    });
+      return successResponse(
+        req,
+        res,
+        { sub_admin: subAdminData },
+        httpStatus.OK,
+        SUCCESS_MESSAGE.PROFILE_FETCHED
+      );
+    }
 
-    const groupedPermissions = Object.values(moduleMap);
-
+    //Admin condition
     const adminData = {
       _id: user._id,
       role_id: user.role_id,
@@ -249,12 +342,18 @@ exports.getProfile = async (req, res) => {
       email: user.email,
       phone_number: user.phone_number,
       status: user.status,
-      detail: detail || null,
+      detail: detail || null, 
       created_by: user.created_by || null,
-      permissions: groupedPermissions,
     };
 
-    return successResponse(req, res, { admin: adminData }, httpStatus.OK, SUCCESS_MESSAGE.PROFILE_FETCHED);
+    return successResponse(
+      req,
+      res,
+      { admin: adminData },
+      httpStatus.OK,
+      SUCCESS_MESSAGE.PROFILE_FETCHED
+    );
+
   } catch (error) {
     console.error("Get profile error:", error);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
