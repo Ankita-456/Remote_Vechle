@@ -26,10 +26,7 @@ exports.sendAssessmentLinkValidation = {
                 "string.pattern.base": "Country code must start with + and be 1 to 4 digits (e.g., +91, +1)",
                 "any.required": "Country code is required",
             }),
-        policy_number: Joi.string().trim().optional().invalid("").messages({
-            "any.required": "Policy number is required",
-            "any.invalid": "Policy number cannot be empty",
-        }),
+        policy_number: Joi.string().allow("").optional(),
         preferred_language: Joi.string().trim().optional().invalid("").messages({
             "any.required": "Preferred language is required",
             "any.invalid": "Preferred language cannot be empty",
