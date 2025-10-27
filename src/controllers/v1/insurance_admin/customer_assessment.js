@@ -17,7 +17,7 @@ const path = require("path");
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
   try {
-    const { name, status, phone_number, email, policy_number, preferred_language, license_plate } = req.body;
+    const { name, status, phone_number, email, country_code, policy_number, preferred_language, license_plate } = req.body;
     const adminId = req.insurance_admin?._id || null;
 
     //email check 
@@ -64,6 +64,7 @@ exports.sendAssessmentLink = async (req, res) => {
         email,
         phone_number,
         status,
+        country_code,
         role_id: userRole._id,
       });
       console.log(`user created: ${existingUser._id}`);

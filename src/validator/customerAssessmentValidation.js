@@ -18,6 +18,14 @@ exports.sendAssessmentLinkValidation = {
                 "string.pattern.base": "Phone number must be 10 to 15 digits and may start with +",
                 "string.empty": "Phone number is required",
             }),
+        country_code: Joi.string()
+            .pattern(/^\+\d{1,4}$/)
+            .required()
+            .messages({
+                "string.empty": "Country code is required",
+                "string.pattern.base": "Country code must start with + and be 1 to 4 digits (e.g., +91, +1)",
+                "any.required": "Country code is required",
+            }),
         policy_number: Joi.string().trim().optional().invalid("").messages({
             "any.required": "Policy number is required",
             "any.invalid": "Policy number cannot be empty",
