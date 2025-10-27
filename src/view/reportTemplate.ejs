@@ -109,17 +109,6 @@
       </td>
     </tr>
   </table>
-
-  <!-- Vehicle Location Map -->
-  <h3>Vehicle Location</h3>
-  <% const lat=assessment_details?.location_coordinates?.latitude || 0; const
-    lng=assessment_details?.location_coordinates?.longitude || 0; %>
-    <img
-      src="https://static-maps.yandex.ru/1.x/?lang=en-US&ll=<%= lng %>,<%= lat %>&size=600,300&z=2&l=map&pt=<%= lng %>,<%= lat %>,pm2rdm"
-      width="600" />
-    <p>Coordinates: <%= lat %>, <%= lng %>
-    </p>
-
     <!-- Vehicle Photos -->
     <h4>Vehicle Photos</h4>
     <table border="1" cellspacing="0" cellpadding="4" style="width:100%; text-align:center;">
