@@ -6,8 +6,10 @@ const htmlPdf = require("html-pdf");
 exports.generatePdf = async (data) => {
     try {
         const templatePath = path.join(process.cwd(), "src/view/reportTemplate.ejs");
+        console.log("======templatePath==============", templatePath)
         await fs.access(templatePath);
         const templateString = await fs.readFile(templatePath, "utf-8");
+        console.log("======templateString==============", templateString)
 
         const html = ejs.render(templateString, {
             decoded: data.decoded,
@@ -15,12 +17,15 @@ exports.generatePdf = async (data) => {
             user: data.user,
             damage_analysis: data.damage_analysis
         });
+        console.log("======html==============", html)
 
         const outputDir = path.join(process.cwd(), "src/uploads/pdfReport");
+        console.log("======outputDir==============", outputDir)
+
         await fs.mkdir(outputDir, { recursive: true });
 
         const pdfPath = path.join(outputDir, `Assessment_${data.assessment_details._id || Date.now()}.pdf`);
-
+        console.log("===================pdfPath=============", pdfPath)
         await new Promise((resolve, reject) => {
             htmlPdf.create(html).toFile(pdfPath, (err, res) => {
                 if (err) return reject(err);
@@ -30,7 +35,7 @@ exports.generatePdf = async (data) => {
 
         return pdfPath;
     } catch (err) {
-        console.error("PDF Generation Error:", err);
+        console.error("PDF Generation Error:==================", err);
         throw err;
     }
 };
