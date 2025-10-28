@@ -1034,33 +1034,105 @@ exports.updateNotesByAssessment = async (req, res) => {
 //-------------------------------customer_management-------------------------------//
 
 //customer-list 
+// exports.getCustomerList = async (req, res) => {
+//   try {
+//     const { page = 1, limit = 10, searchQuery = "" } = req.query;
+
+//     const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
+//     console.log("========================1", role);
+//     if (!role) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
+//     }
+
+//     const filter = { role_id: role._id };
+//     if (searchQuery) {
+//       filter.name = { $regex: searchQuery, $options: "i" };
+//     }
+
+//     // Pagination options
+//     const skip = (parseInt(page) - 1) * parseInt(limit);
+//     const users = await userDao.findUsers(filter, { skip, limit: parseInt(limit) });
+//     if (!users || users.length === 0) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
+//     }
+//     console.log("========================2", users);
+
+//     //  Fetch latest assessment for each user
+//     const customerData = await Promise.all(
+//       users.map(async (user) => {
+//         const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(user._id);
+//         return {
+//           user_id: user._id,
+//           name: user.name,
+//           email: user.email,
+//           phone_number: user.phone_number,
+//           license_plate: assessment?.license_plate || null,
+//           vin_number: assessment?.vin_number || null,
+//           decoded: assessment?.decoded || {
+//             make: null,
+//             model: null,
+//             year: null,
+//             engine: null,
+//             body: null,
+//             color: null,
+//             gearbox: null
+//           },
+//           created_at: assessment?.createdAt || null,
+//           updated_at: assessment?.updatedAt || null,
+//         };
+//       })
+//     );
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         total: await userDao.countUsers(filter),
+//         page: parseInt(page),
+//         limit: parseInt(limit),
+//         data: customerData
+//       },
+//       httpStatus.OK,
+//       success_messages.CUSTOMER_LIST_FETCHED
+//     );
+
+//   } catch (error) {
+//     console.error("Error fetching customer list:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.CUSTOMER_LIST_FAILED
+//     );
+//   }
+// };
+
 exports.getCustomerList = async (req, res) => {
   try {
-    const { page = 1, limit = 10, searchQuery = "" } = req.query;
+    const {
+      page = 1,
+      limit = 10,
+      searchQuery = "",
+      vin_number = "",
+      model = ""
+    } = req.query;
 
     const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
-    console.log("========================1", role);
     if (!role) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
     }
 
     const filter = { role_id: role._id };
-    if (searchQuery) {
-      filter.name = { $regex: searchQuery, $options: "i" };
-    }
 
-    // Pagination options
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const users = await userDao.findUsers(filter, { skip, limit: parseInt(limit) });
+
     if (!users || users.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
     }
-    console.log("========================2", users);
-
-    //  Fetch latest assessment for each user
     const customerData = await Promise.all(
       users.map(async (user) => {
         const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(user._id);
+
         return {
           user_id: user._id,
           name: user.name,
@@ -1082,14 +1154,44 @@ exports.getCustomerList = async (req, res) => {
         };
       })
     );
+
+    let filteredData = [...customerData];
+    if (vin_number) {
+      filteredData = filteredData.filter(item =>
+        item.vin_number?.toLowerCase().includes(vin_number.toLowerCase())
+      );
+      if (searchQuery) {
+        filteredData = filteredData.filter(item =>
+          item.name?.toLowerCase().includes(searchQuery.toLowerCase()) 
+        );
+      }
+    }
+    else if (model) {
+      filteredData = filteredData.filter(item =>
+        item.decoded?.model?.toLowerCase().includes(model.toLowerCase())
+      );
+      if (searchQuery) {
+        filteredData = filteredData.filter(item =>
+          item.name?.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }
+    }
+
+    else if (searchQuery) {
+      filteredData = filteredData.filter(item =>
+        item.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.phone_number?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
     return successResponse(
       req,
       res,
       {
-        total: await userDao.countUsers(filter),
+        total: filteredData.length,
         page: parseInt(page),
         limit: parseInt(limit),
-        data: customerData
+        data: filteredData
       },
       httpStatus.OK,
       success_messages.CUSTOMER_LIST_FETCHED
@@ -1105,7 +1207,6 @@ exports.getCustomerList = async (req, res) => {
     );
   }
 };
-
 
 //customer-view
 // exports.getCustomerDetailsView = async (req, res) => {
