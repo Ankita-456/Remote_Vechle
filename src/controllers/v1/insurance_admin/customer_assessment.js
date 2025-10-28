@@ -1162,7 +1162,7 @@ exports.getCustomerList = async (req, res) => {
       );
       if (searchQuery) {
         filteredData = filteredData.filter(item =>
-          item.name?.toLowerCase().includes(searchQuery.toLowerCase()) 
+          item.name?.toLowerCase().includes(searchQuery.toLowerCase())
         );
       }
     }
@@ -1420,6 +1420,7 @@ exports.getAssessmentWithPdf = async (req, res) => {
       user = await userDao.findById(dataObj.user_id);
     }
     const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(dataObj._id);
+    console.log("===================>>>>>assessmentDetails<<<<===============", assessmentDetails)
 
     const damage_analysis = dataObj.damage_analysis || [];
 
@@ -1429,11 +1430,13 @@ exports.getAssessmentWithPdf = async (req, res) => {
       user: user || {},
       damage_analysis
     };
+    console.log("===================finalData===============", finalData)
 
     // Generate PDF
     const pdfPath = await pdfGenerator.generatePdf(finalData);
+    console.log("===================pdfPath===============", pdfPath)
     const pdfDownloadLink = `${process.env.BASE_URL}/pdfReport/${path.basename(pdfPath)}`;
-
+    console.log("===================pdfDownloadLink===============", pdfDownloadLink)
     return res.status(httpStatus.OK).json({
       code: httpStatus.OK,
       success: true,
@@ -1443,7 +1446,7 @@ exports.getAssessmentWithPdf = async (req, res) => {
     });
 
   } catch (err) {
-    console.error("erro=====================>>>>>>>>>>>>>",err);
+    console.error("erro=====================>>>>>>>>>>>>>", err);
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
   }
 };
