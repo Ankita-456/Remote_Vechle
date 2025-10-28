@@ -10,61 +10,49 @@ const userDao = require("../../../dao/v1/user/userDao");
 // Assessment count fetch 
 exports.getDashboardAdminAssessmentCount = async (req, res) => {
   try {
-    let { filterType, startDate, endDate } = req.query;
+    let { filterType } = req.query;
 
     let start, end;
     let dateFilter = {};
-
-    if (!filterType && !startDate && !endDate) {
-      dateFilter = {}; // no date restriction
+    if (!filterType) {
+      dateFilter = {};
     } else {
       switch (filterType) {
         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.TODAY:
-          start = startDate ? moment(startDate).startOf("day").toDate() : moment().startOf("day").toDate();
-          end = endDate ? moment(endDate).endOf("day").toDate() : moment().endOf("day").toDate();
+          start = moment().startOf("day").toDate();
+          end = moment().endOf("day").toDate();
           break;
 
         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.WEEK:
-          start = startDate ? moment(startDate).startOf("day").toDate() : moment().startOf("week").toDate();
-          end = endDate ? moment(endDate).endOf("day").toDate() : moment().endOf("week").toDate();
+          start = moment().startOf("week").toDate();
+          end = moment().endOf("week").toDate();
           break;
 
         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.MONTH:
-          start = startDate ? moment(startDate).startOf("day").toDate() : moment().startOf("month").toDate();
-          end = endDate ? moment(endDate).endOf("day").toDate() : moment().endOf("month").toDate();
+          start = moment().startOf("month").toDate();
+          end = moment().endOf("month").toDate();
           break;
 
         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.YEAR:
-          start = startDate ? moment(startDate).startOf("day").toDate() : moment().startOf("year").toDate();
-          end = endDate ? moment(endDate).endOf("day").toDate() : moment().endOf("year").toDate();
-          break;
-
-        case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.CUSTOM:
-          if (!startDate || !endDate) {
-            return errorResponse(
-              req,
-              res,
-              httpStatus.BAD_REQUEST,
-              ERROR_MESSAGE.FROMDATE_TODATE_REQUIRED
-            );
-          }
-          start = moment(startDate).startOf("day").toDate();
-          end = moment(endDate).endOf("day").toDate();
+          start = moment().startOf("year").toDate();
+          end = moment().endOf("year").toDate();
           break;
 
         default:
-          if (startDate && endDate) {
-            start = moment(startDate).startOf("day").toDate();
-            end = moment(endDate).endOf("day").toDate();
-          } else {
-            dateFilter = {}; // return all
-          }
-          break;
+          return errorResponse(
+            req,
+            res,
+            httpStatus.BAD_REQUEST,
+            "Invalid filter type"
+          );
       }
+
       if (start && end) {
         dateFilter.createdAt = { $gte: start, $lte: end };
       }
     }
+
+    // Fetch assessments
     const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(dateFilter);
     let completedCount = 0;
     let pendingCount = 0;
@@ -91,6 +79,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
         }
       });
     }
+
     const total = assessments?.length || 0;
     const completedPercentage =
       total > 0 ? ((completedCount / total) * 100).toFixed(2) + "%" : "0.00%";
@@ -111,6 +100,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
       httpStatus.OK,
       SUCCESS_MESSAGE.DASHBOARD_ASSESSMENT_SUCCESS
     );
+
   } catch (error) {
     console.error("Dashboard error:", error);
     return errorResponse(
@@ -122,16 +112,20 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
   }
 };
 
+
 //Assessment list fetch all
 exports.getAssessmentsList = async (req, res) => {
   try {
-    const { page = 1, limit = 10 } = req.query;
+    const { page = 1, limit = 10, status } = req.query;
     const insurance_admin_id = req.insurance_admin._id;
-    const { data: assessments, pagination } = await dashboardAdminDao.getAllWithPagination(
-      page,
-      limit,
-      insurance_admin_id
-    );
+
+    const filter = { insurance_admin_id };
+
+    if (status && !isNaN(Number(status))) {
+      filter.status = Number(status);
+    }
+    const { data: assessments, pagination } =
+      await dashboardAdminDao.getAllWithPagination(page, limit, filter);
     const enrichedAssessments = assessments?.length
       ? await Promise.all(
           assessments.map(async (assessment) => {
@@ -139,11 +133,11 @@ exports.getAssessmentsList = async (req, res) => {
             try {
               user = await userDao.getById(assessment.user_id);
             } catch (e) {
-              console.error("Error fetching user for assessment:", assessment._id, e);
+              console.error("Error fetching user:", assessment._id, e);
             }
 
             return {
-              ...assessment.toObject(),
+              ...assessment,
               user: user
                 ? {
                     _id: user._id,
