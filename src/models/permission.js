@@ -15,12 +15,13 @@ const PermissionManagementSchema = new Schema(
     },
     privilege_type: {
       type: String,
-       enum: [CONST_KEY.PRIVILEGE_TYPE.ADD,CONST_KEY.PRIVILEGE_TYPE.EDIT,
-        CONST_KEY.PRIVILEGE_TYPE.VIEW,CONST_KEY.PRIVILEGE_TYPE.DELETE]
+      enum: [CONST_KEY.PRIVILEGE_TYPE.ADD, CONST_KEY.PRIVILEGE_TYPE.EDIT,
+      CONST_KEY.PRIVILEGE_TYPE.VIEW, CONST_KEY.PRIVILEGE_TYPE.DELETE,
+      CONST_KEY.PRIVILEGE_TYPE.ALL_ACTIONS]
     },
-    revoke: { 
-      type: Boolean, 
-      default: false 
+    revoke: {
+      type: Boolean,
+      default: false
     },
     created_by: {
       type: mongoose.Schema.Types.ObjectId,
@@ -33,6 +34,6 @@ const PermissionManagementSchema = new Schema(
 );
 
 // Create a model based on the schema
-const PermissionManagement = mongoose.model("permission_management", PermissionManagementSchema,"permission_management");
+const PermissionManagement = mongoose.model("permission_management", PermissionManagementSchema, "permission_management");
 
 module.exports = PermissionManagement;
