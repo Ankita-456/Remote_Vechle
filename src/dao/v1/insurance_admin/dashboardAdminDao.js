@@ -10,18 +10,25 @@ module.exports.getDashboardAdminCustomerAssessment = async (query) => {
     }
 }
 
-module.exports.getAllWithPagination = async (page, limit, insurance_admin_id) => {
-    try {
-        const skip = (page - 1) * limit;
-        const query = { insurance_admin_id };
-        const data = await Customer_Assessment.find(query)
-            .skip(skip)
-            .limit(Number(limit))
-            .sort({ createdAt: -1 });
-        const total = await Customer_Assessment.countDocuments(query);
-        const pagination = { total, page: Number(page), limit: Number(limit) };
-        return { data, pagination };
-    } catch (error) {
-        throw error;
-    }
-}
+
+exports.getAllWithPagination = async (page, limit, filter = {}) => {
+  const skip = (page - 1) * limit;
+
+  const [data, total] = await Promise.all([
+    Customer_Assessment.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit))
+      .lean(),
+    Customer_Assessment.countDocuments(filter),
+  ]);
+
+  const pagination = {
+    total,
+    page: Number(page),
+    limit: Number(limit),
+  };
+
+  return { data, pagination };
+};
+
