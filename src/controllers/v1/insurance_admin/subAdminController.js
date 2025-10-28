@@ -464,59 +464,149 @@ module.exports.revokeSubAdminPermission = async (req, res) => {
 
 
 
+// module.exports.getModulePermissions = async (req, res) => {
+//     try {
+//         const insuranceAdminId = req.insurance_admin?._id;
+//         if (!insuranceAdminId) {
+//             return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED);
+//         }
+
+//         const role = await roleDao.findRoleById(req.insurance_admin.role_id);
+//         if (!role) {
+//             return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.ROLE_NOT_FOUND);
+//         }
+
+//         const modules = await subAdminDao.findAllModules();
+//         const allPermissions = await subAdminDao.findAllModules({
+//             role_id: role._id,
+//             revoke: false,
+//         });
+
+//         const permissionMap = {};
+//         allPermissions.forEach((perm) => {
+//             if (!permissionMap[perm.module_id]) {
+//                 permissionMap[perm.module_id] = [];
+//             }
+//             permissionMap[perm.module_id].push(perm.privilege_type);
+//         });
+
+//         const modulesWithAccess = modules.map((mod) => {
+//             const privileges = permissionMap[mod._id] || [];
+
+//             const access = privileges.map((p) => ({ name: p }));
+//             return {
+//                 module_id: mod._id,
+//                 module_name: mod.name,
+//                 access: access.length ? access : [
+//                     { name: "Add" },
+//                     { name: "Edit" },
+//                     { name: "View" },
+//                     { name: "Delete" },
+//                     { name: "All" },
+//                 ]
+//             };
+//         });
+
+//         return successResponse(
+//             req,
+//             res,
+//             { modules: modulesWithAccess },
+//             httpStatus.OK,
+//             SUCCESS_MESSAGE.PERMISSION_MODULES
+//         );
+
+//     } catch (error) {
+//         console.error("getModulePermissions error:", error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+//     }
+// };
+
+
 module.exports.getModulePermissions = async (req, res) => {
-    try {
-        const insuranceAdminId = req.insurance_admin?._id;
-        if (!insuranceAdminId) {
-            return errorResponse(req, res, httpStatus.UNAUTHORIZED, ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED);
-        }
-
-        const role = await roleDao.findRoleById(req.insurance_admin.role_id);
-        if (!role) {
-            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.ROLE_NOT_FOUND);
-        }
-
-        const modules = await subAdminDao.findAllModules();
-        const allPermissions = await subAdminDao.findAllModules({
-            role_id: role._id,
-            revoke: false,
-        });
-
-        const permissionMap = {};
-        allPermissions.forEach((perm) => {
-            if (!permissionMap[perm.module_id]) {
-                permissionMap[perm.module_id] = [];
-            }
-            permissionMap[perm.module_id].push(perm.privilege_type);
-        });
-
-        const modulesWithAccess = modules.map((mod) => {
-            const privileges = permissionMap[mod._id] || [];
-
-            const access = privileges.map((p) => ({ name: p }));
-            return {
-                module_id: mod._id,
-                module_name: mod.name,
-                access: access.length ? access : [
-                    { name: "Add" },
-                    { name: "Edit" },
-                    { name: "View" },
-                    { name: "Delete" },
-                    { name: "All" },
-                ]
-            };
-        });
-
-        return successResponse(
-            req,
-            res,
-            { modules: modulesWithAccess },
-            httpStatus.OK,
-            SUCCESS_MESSAGE.PERMISSION_MODULES
-        );
-
-    } catch (error) {
-        console.error("getModulePermissions error:", error);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, ERROR_MESSAGE.SERVER_ERROR);
+  try {
+    const insuranceAdminId = req.insurance_admin?._id;
+    if (!insuranceAdminId) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.UNAUTHORIZED,
+        ERROR_MESSAGE.INSURANCE_ADMIN_NOT_AUTHORIZED
+      );
     }
+
+    const role = await roleDao.findRoleById(req.insurance_admin.role_id);
+    if (!role) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        ERROR_MESSAGE.ROLE_NOT_FOUND
+      );
+    }
+
+    const modules = await subAdminDao.findAllModules();
+    const allPermissions = await subAdminDao.findAll({
+      role_id: role._id,
+      revoke: false,
+    });
+
+    const permissionMap = {};
+    allPermissions.forEach((perm) => {
+      if (!permissionMap[perm.module_id]) {
+        permissionMap[perm.module_id] = [];
+      }
+      permissionMap[perm.module_id].push(perm.privilege_type);
+    });
+    const defaultAccessMap = {
+      "Dashboard": [{ name: "View" }],
+      "Assessments Management": [
+        { name: "Add" },
+        { name: "View" },
+        { name: "All_Actions" },
+      ],
+      "Customer Management": [
+        { name: "View" },
+        { name: "All_Actions" },
+      ],
+      "Sub-Admin Management": [
+        { name: "Add" },
+        { name: "Edit" },
+        { name: "View" },
+        { name: "Delete" },
+        { name: "All" },
+      ],
+      "Help And Support": [
+        { name: "Add" },
+        { name: "View" },
+      ],
+    };
+    const modulesWithAccess = modules.map((mod) => {
+      const privileges = permissionMap[mod._id] || [];
+      const access = privileges.length
+        ? privileges.map((p) => ({ name: p }))
+        : (defaultAccessMap[mod.name] || []);
+
+      return {
+        module_id: mod._id,
+        module_name: mod.name,
+        access,
+      };
+    });
+
+    return successResponse(
+      req,
+      res,
+      { modules: modulesWithAccess },
+      httpStatus.OK,
+      SUCCESS_MESSAGE.PERMISSION_MODULES
+    );
+  } catch (error) {
+    console.error("getModulePermissions error:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      ERROR_MESSAGE.SERVER_ERROR
+    );
+  }
 };

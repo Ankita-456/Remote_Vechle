@@ -241,3 +241,31 @@ exports.findByRoleIdAndCreator = async (role_id, created_by) => {
   console.log("PERMISSION RESULT ===>", result);
   return result;
 };
+
+
+
+exports.findAllPermissions = async (filter = {}) => {
+  try {
+    console.log(" Permission Filter============ =>", filter);
+
+    // convert role_id and created_by to ObjectId
+    if (filter.role_id) filter.role_id = new mongoose.Types.ObjectId(filter.role_id);
+    if (filter.created_by) filter.created_by = new mongoose.Types.ObjectId(filter.created_by);
+
+    const permissions = await Permission.find(filter)
+      .select("module_id privilege_type revoke role_id created_by")
+      .lean();
+
+    console.log("Permissions fetched:", permissions.length);
+    return permissions;
+  } catch (error) {
+    console.error("Error in findAllPermissions DAO:", error);
+    throw error;
+  }
+};
+
+exports.findAll = async (filter = {}) => {
+  return await PermissionManagement.find(filter)
+    .select("module_id privilege_type revoke")
+    .lean();
+};
