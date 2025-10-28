@@ -11,64 +11,67 @@ const userDao = require("../../../dao/v1/user/userDao");
 exports.getDashboardAdminAssessmentCount = async (req, res) => {
   try {
     let { filterType, startDate, endDate } = req.query;
-    if (!filterType) {
-      filterType = CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.TODAY;
-    }
 
     let start, end;
-    switch (filterType) {
-      case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.TODAY:
-        start = moment().startOf("day").toDate();
-        end = moment().endOf("day").toDate();
-        break;
+    let dateFilter = {};
 
-      case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.WEEK:
-        start = moment().startOf("week").toDate();
-        end = moment().endOf("week").toDate();
-        break;
+    if (!filterType && !startDate && !endDate) {
+      dateFilter = {}; // no date restriction
+    } else {
+      switch (filterType) {
+        case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.TODAY:
+          start = startDate ? moment(startDate).startOf("day").toDate() : moment().startOf("day").toDate();
+          end = endDate ? moment(endDate).endOf("day").toDate() : moment().endOf("day").toDate();
+          break;
 
-      case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.MONTH:
-        start = moment().startOf("month").toDate();
-        end = moment().endOf("month").toDate();
-        break;
+        case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.WEEK:
+          start = startDate ? moment(startDate).startOf("day").toDate() : moment().startOf("week").toDate();
+          end = endDate ? moment(endDate).endOf("day").toDate() : moment().endOf("week").toDate();
+          break;
 
-      case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.YEAR:
-        start = moment().startOf("year").toDate();
-        end = moment().endOf("year").toDate();
-        break;
+        case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.MONTH:
+          start = startDate ? moment(startDate).startOf("day").toDate() : moment().startOf("month").toDate();
+          end = endDate ? moment(endDate).endOf("day").toDate() : moment().endOf("month").toDate();
+          break;
 
-      case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.CUSTOM:
-        if (!startDate || !endDate) {
-          return errorResponse(
-            req,
-            res,
-            httpStatus.BAD_REQUEST,
-            ERROR_MESSAGE.FROMDATE_TODATE_REQUIRED
-          );
-        }
-        start = moment(startDate).startOf("day").toDate();
-        end = moment(endDate).endOf("day").toDate();
-        break;
+        case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.YEAR:
+          start = startDate ? moment(startDate).startOf("day").toDate() : moment().startOf("year").toDate();
+          end = endDate ? moment(endDate).endOf("day").toDate() : moment().endOf("year").toDate();
+          break;
 
-      default:
-        return errorResponse(
-          req,
-          res,
-          httpStatus.BAD_REQUEST,
-          "Invalid filter type"
-        );
+        case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.CUSTOM:
+          if (!startDate || !endDate) {
+            return errorResponse(
+              req,
+              res,
+              httpStatus.BAD_REQUEST,
+              ERROR_MESSAGE.FROMDATE_TODATE_REQUIRED
+            );
+          }
+          start = moment(startDate).startOf("day").toDate();
+          end = moment(endDate).endOf("day").toDate();
+          break;
+
+        default:
+          if (startDate && endDate) {
+            start = moment(startDate).startOf("day").toDate();
+            end = moment(endDate).endOf("day").toDate();
+          } else {
+            dateFilter = {}; // return all
+          }
+          break;
+      }
+      if (start && end) {
+        dateFilter.createdAt = { $gte: start, $lte: end };
+      }
     }
-
-    // Fetch all assessments within date range
-    const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment({
-      createdAt: { $gte: start, $lte: end },
-    });
+    const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(dateFilter);
     let completedCount = 0;
     let pendingCount = 0;
     let expiredCount = 0;
     let flaggedCount = 0;
 
-    if (assessments?.length) {
+    if (Array.isArray(assessments) && assessments.length > 0) {
       assessments.forEach((a) => {
         switch (a.status) {
           case CONST_KEY.STATUS.COMPLETED:
@@ -88,10 +91,9 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
         }
       });
     }
-
     const total = assessments?.length || 0;
     const completedPercentage =
-      total > 0 ? ((completedCount / total) * 100).toFixed(2) + "%" : "0%";
+      total > 0 ? ((completedCount / total) * 100).toFixed(2) + "%" : "0.00%";
 
     const result = {
       total,
