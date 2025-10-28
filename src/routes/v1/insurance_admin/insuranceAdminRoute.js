@@ -29,6 +29,7 @@ const { createSupportTicket, updateSupportTicket, getSupportTickets, getSupportT
 const supportAdminValidate = require("../../../validator/supportAdminValidate");
 const { imageUpload } = require("../../../utils/fileUpload");
 const customerAssessmentValidation = require("../../../validator/customerAssessmentValidation");
+const { getDashboardAdminAssessmentCount, getAssessmentsList } = require("../../../controllers/v1/insurance_admin/dashboardAdminController");
 
 router.post('/login', validate(insuranceAdminvalidate.loginAdmin), insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', validate(insuranceAdminvalidate.forgotPasswordAdmin), insuranceAdminAuthController.forgotPassword)
@@ -105,5 +106,9 @@ router.put("/update-ticket/:id", verifyInsuranceAdminToken, imageUpload.array("f
 router.get("/fetchlist-ticket", verifyInsuranceAdminToken, getSupportTickets);
 router.get("/details-list/:id", verifyInsuranceAdminToken, getSupportTicketById);
 
+//------------Dashboard Api -------------------------------------//
+router.get('/getDashboardAdmin', verifyInsuranceAdminToken,
+    getDashboardAdminAssessmentCount);
+router.get("/getAssessment", verifyInsuranceAdminToken, getAssessmentsList)
 
 module.exports = router;
