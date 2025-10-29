@@ -24,7 +24,8 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     updateNotesByAssessment,
     updateCustomerBlockStatus,
     getExportCustomerDetailsView,
-    getAssessmentWithPdf } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+    getAssessmentWithPdf,
+    exportCustomerDetailsPdf } = require("../../../controllers/v1/insurance_admin/customer_assessment");
 const { createSupportTicket, updateSupportTicket, getSupportTickets, getSupportTicketById } = require("../../../controllers/v1/insurance_admin/supportAdminController");
 const supportAdminValidate = require("../../../validator/supportAdminValidate");
 const { imageUpload } = require("../../../utils/fileUpload");
@@ -96,6 +97,7 @@ router.get("/customer-list", getCustomerList);
 router.get("/customer-view/:userId", getCustomerDetailsView);
 router.put("/block-unblock/:userId", updateCustomerBlockStatus);
 router.put("/internal-notes/:userId", updateNotesByAssessment);
+router.get("/report-export/:userId", exportCustomerDetailsPdf)
 
 //---------------------------Help-Support-------------------------------//
 

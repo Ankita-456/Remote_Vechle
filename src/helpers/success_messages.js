@@ -74,5 +74,6 @@ module.exports = {
   TICKET_STATUS_UPDATED: "Ticket status as resolved updated successfully",
   RESPONSE_CRETAED: "Ticket response created successfully",
   RESPONSE_SUBMITTED: "description submitted successfully",
-  PROFILE_FETCHED:"Profile fetch successfully!"
+  PROFILE_FETCHED: "Profile fetch successfully!",
+  CUSTOMER_EXPORT_REPORT: "Customer PDF report generated successfully."
 };
