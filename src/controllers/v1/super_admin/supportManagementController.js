@@ -6,28 +6,80 @@ const error_messages = require("../../../helpers/error_messages");
 const CONST_KEY = require("../../../utils/constantKey");
 
 //Get- Support-ticket
+// exports.getSupportTicketsSuperAdmin = async (req, res) => {
+//   try {
+//     const { page = 1, limit = 10, search } = req.query;
+
+//     const query = {};
+//     if (search) {
+//       query.issue = { $regex: search, $options: "i" };
+//     }
+
+//     const options = {
+//       skip: (parseInt(page) - 1) * parseInt(limit),
+//       limit: parseInt(limit),
+//       sort: { createdAt: -1 }
+//     };
+//     // Fetch tickets
+//     const tickets = await supportManagementDao.getSupports(query, options);
+//     const total = await supportManagementDao.countSupports(query);
+
+//     // Populate user data
+//     const ticketsWithUser = await Promise.all(
+//       tickets.map(async (ticket) => {
+//         await ticket.populate("user_id", "name email"); // populate user_id, not name
+//         return {
+//           ticket_id: ticket._id,
+//           issue: ticket.type,
+//           description: ticket.issue,
+//           ticket_status: ticket.ticket_status,
+//           createdAt: ticket.createdAt,
+//           updatedAt: ticket.updatedAt,
+//           imageUpload: ticket.imageUpload || null,
+//           user: ticket.user_id
+//             ? {
+//               tenant_name: ticket.user_id.name,
+//               email: ticket.user_id.email
+//             }
+//             : null
+//         };
+//       })
+//     );
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         tickets: ticketsWithUser,
+//         page: parseInt(page),
+//         limit: parseInt(limit),
+//         total,
+//         totalPages: Math.ceil(total / parseInt(limit))
+//       },
+//       httpStatus.OK,
+//       success_messages.SUPPORT_TICKET_FETCHED
+//     );
+//   } catch (error) {
+//     console.error("Error in getSupportTicketsSuperAdmin:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
+//   }
+// };
+
 exports.getSupportTicketsSuperAdmin = async (req, res) => {
   try {
-    const { page = 1, limit = 10, search } = req.query;
-
-    const query = {};
-    if (search) {
-      query.issue = { $regex: search, $options: "i" };
-    }
+    const { page = 1, limit = 10, search, status } = req.query;
 
     const options = {
       skip: (parseInt(page) - 1) * parseInt(limit),
       limit: parseInt(limit),
-      sort: { createdAt: -1 }
+      sort: { createdAt: -1 },
+      search,
+      status,
     };
-    // Fetch tickets
-    const tickets = await supportManagementDao.getSupports(query, options);
-    const total = await supportManagementDao.countSupports(query);
-
-    // Populate user data
+    const tickets = await supportManagementDao.getSupports({}, options);
+    const total = await supportManagementDao.countSupports(options);
     const ticketsWithUser = await Promise.all(
       tickets.map(async (ticket) => {
-        await ticket.populate("user_id", "name email"); // populate user_id, not name
+        await ticket.populate("user_id", "name email");
         return {
           ticket_id: ticket._id,
           issue: ticket.type,
@@ -38,13 +90,14 @@ exports.getSupportTicketsSuperAdmin = async (req, res) => {
           imageUpload: ticket.imageUpload || null,
           user: ticket.user_id
             ? {
-              tenant_name: ticket.user_id.name,
-              email: ticket.user_id.email
-            }
-            : null
+                tenant_name: ticket.user_id.name,
+                email: ticket.user_id.email,
+              }
+            : null,
         };
       })
     );
+
     return successResponse(
       req,
       res,
@@ -53,14 +106,19 @@ exports.getSupportTicketsSuperAdmin = async (req, res) => {
         page: parseInt(page),
         limit: parseInt(limit),
         total,
-        totalPages: Math.ceil(total / parseInt(limit))
+        totalPages: Math.ceil(total / parseInt(limit)),
       },
       httpStatus.OK,
       success_messages.SUPPORT_TICKET_FETCHED
     );
   } catch (error) {
     console.error("Error in getSupportTicketsSuperAdmin:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.SERVER_ERROR
+    );
   }
 };
 
