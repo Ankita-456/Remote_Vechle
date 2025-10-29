@@ -18,7 +18,7 @@ const path = require("path");
 exports.sendAssessmentLink = async (req, res) => {
   try {
     const { name, status, phone_number, email, country_code, policy_number, 
-      defaultLanguages, license_plate } = req.body;
+      preferred_language, license_plate } = req.body;
     const adminId = req.insurance_admin?._id || null;
 
     //email check 
@@ -82,7 +82,7 @@ exports.sendAssessmentLink = async (req, res) => {
       user_id: existingUser._id,
       insurance_admin_id: adminId,
       policy_number,
-      preferred_language:[defaultLanguages],
+      preferred_language,
       license_plate,
       status: CONST_KEY.STATUS.PENDING,
       expiresAt: assessmentExpiry,
