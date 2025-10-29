@@ -1580,3 +1580,67 @@ exports.uploadVINDecoder = async (req, res) => {
   }
 };
 
+
+exports.exportCustomerDetailsPdf = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
+    }
+
+    const user = await userDao.findOne({ _id: userId });
+    if (!user) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
+    }
+    const assessments = await customerAssessmentDao.findByUserId(userId);
+    const data = {
+      userDetails: {
+        name: user.name,
+        email: user.email,
+        phone_number: user.phone_number,
+        customer_note: user.customer_note || "N/A",
+        status: user.status,
+      },
+      assessments_history: Array.isArray(assessments)
+        ? assessments.map((a) => {
+          const allAiMessages = a.damage_analysis
+            ?.flatMap((d) => d.overlaps?.map((o) => o.ai_message).filter(Boolean))
+            .filter(Boolean);
+
+          return {
+            assessment_id: a._id,
+            outcome: allAiMessages?.length ? allAiMessages.join(", ") : "No damage detection",
+            assessment_status: a.status,
+            created_at: a.createdAt,
+            updated_at: a.updatedAt,
+          };
+        })
+        : [],
+    };
+    const pdfPath = await pdfGenerator.generateCustomerDetailsPdf(data);
+    const downloadLink = `${process.env.BASE_URL}/customerPdfReport/${path.basename(pdfPath)}`;
+
+    return successResponse(
+      req,
+      res,
+      {
+        userDetails: data.userDetails,
+        assessments_history: data.assessments_history,
+        pdf_download_link: downloadLink,
+      },
+      httpStatus.OK,
+      success_messages.CUSTOMER_EXPORT_REPORT
+    );
+  } catch (error) {
+    console.error("Error generating customer PDF:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.CUSTOMER_DETAILS_FAILED,
+      error.message
+    );
+  }
+};
+
