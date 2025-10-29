@@ -87,6 +87,9 @@ exports.getSupportTicketByIdSuperAdmin = async (req, res) => {
       createdAt: ticket.createdAt,
       updatedAt: ticket.updatedAt,
       imageUpload: ticket.imageUpload || null,
+      type: ticket.type,
+      user_response: ticket.user_response,
+      admin_response: ticket.admin_response,
       user: ticket.user_id
         ? {
           _id: ticket.user_id._id,
@@ -139,30 +142,67 @@ exports.updateTicketResolved = async (req, res) => {
 };
 
 //Submit-Response
+// module.exports.submitResponse = async (req, res) => {
+//   try {
+//     const { ticket_id } = req.params;
+//     const { type, description } = req.body;
+
+//     if (!type || !description) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_FIELDS);
+//     }
+
+//     if (!["user", "insurance_admin"].includes(type)) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_TYPE);
+//     }
+
+//     const ticket = await supportManagementDao.getSupportById(ticket_id);
+//     if (!ticket) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.TICKET_NOT_FOUND);
+//     }
+
+//     if (type === "user") {
+//       ticket.user_response = description;
+//     } else if (type === "insurance_admin") {
+//       ticket.admin_response = description;
+//     }
+//     ticket.type = type;
+
+//     await ticket.save();
+
+//     return successResponse(
+//       req,
+//       res,
+//       ticket,
+//       httpStatus.OK,
+//       success_messages.RESPONSE_SUBMITTED
+//     );
+//   } catch (error) {
+//     console.error("Error in submitResponse:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
+//   }
+// };
+
 module.exports.submitResponse = async (req, res) => {
   try {
     const { ticket_id } = req.params;
-    const { type, description } = req.body;
-
-    if (!type || !description) {
+    const { user_response, admin_response } = req.body;
+    if (!user_response && !admin_response) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_FIELDS);
     }
-
-    if (!["user", "insurance_admin"].includes(type)) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_TYPE);
-    }
-
     const ticket = await supportManagementDao.getSupportById(ticket_id);
     if (!ticket) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.TICKET_NOT_FOUND);
     }
 
-    if (type === "user") {
-      ticket.user_response = description;
-    } else if (type === "insurance_admin") {
-      ticket.admin_response = description;
+    if (user_response) {
+      ticket.user_response = user_response;
     }
-    ticket.type = type;
+
+    if (admin_response) {
+      ticket.admin_response = admin_response;
+    }
+
+    ticket.last_updated_at = new Date();
 
     await ticket.save();
 
@@ -178,6 +218,3 @@ module.exports.submitResponse = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
   }
 };
-
-
-
