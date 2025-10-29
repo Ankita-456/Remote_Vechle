@@ -43,7 +43,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
             req,
             res,
             httpStatus.BAD_REQUEST,
-            "Invalid filter type"
+            ERROR_MESSAGE.INVALID_FILTER_TYPE
           );
       }
 
@@ -58,6 +58,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
     let pendingCount = 0;
     let expiredCount = 0;
     let flaggedCount = 0;
+    let SubmittedCount = 0;
 
     if (Array.isArray(assessments) && assessments.length > 0) {
       assessments.forEach((a) => {
@@ -73,6 +74,9 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
             break;
           case CONST_KEY.STATUS.FLAGGED_FOR_REVIEW:
             flaggedCount++;
+            break;
+          case CONST_KEY.STATUS.SUBMITTED:
+            SubmittedCount++;
             break;
           default:
             break;
@@ -90,6 +94,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
       pending: pendingCount,
       expired: expiredCount,
       flaggedReview: flaggedCount,
+      submitted: SubmittedCount,
       completedPercentage,
     };
 
@@ -114,9 +119,66 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
 
 
 //Assessment list fetch all
+// exports.getAssessmentsList = async (req, res) => {
+//   try {
+//     const { page = 1, limit = 10, status } = req.query;
+//     const insurance_admin_id = req.insurance_admin._id;
+
+//     const filter = { insurance_admin_id };
+
+//     if (status && !isNaN(Number(status))) {
+//       filter.status = Number(status);
+//     }
+//     const { data: assessments, pagination } =
+//       await dashboardAdminDao.getAllWithPagination(page, limit, filter);
+//     const enrichedAssessments = assessments?.length
+//       ? await Promise.all(
+//         assessments.map(async (assessment) => {
+//           let user = null;
+//           try {
+//             user = await userDao.getById(assessment.user_id);
+//           } catch (e) {
+//             console.error("Error fetching user:", assessment._id, e);
+//           }
+
+//           return {
+//             ...assessment,
+//             user: user
+//               ? {
+//                 _id: user._id,
+//                 name: user.name,
+//                 email: user.email,
+//                 status: user.status,
+//                 phone_number: user.phone_number,
+//               }
+//               : null,
+//           };
+//         })
+//       )
+//       : [];
+
+//     return successResponse(
+//       req,
+//       res,
+//       { assessments: enrichedAssessments, pagination },
+//       httpStatus.OK,
+//       SUCCESS_MESSAGE.ASSESSMENT_LIST
+//     );
+//   } catch (error) {
+//     console.error("Error fetching assessments:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       ERROR_MESSAGE.SERVER_ERROR
+//     );
+//   }
+// };
+
+
 exports.getAssessmentsList = async (req, res) => {
   try {
-    const { page = 1, limit = 10, status } = req.query;
+    const { page = 1, limit = 10, status, search = "" } = req.query;
     const insurance_admin_id = req.insurance_admin._id;
 
     const filter = { insurance_admin_id };
@@ -124,34 +186,47 @@ exports.getAssessmentsList = async (req, res) => {
     if (status && !isNaN(Number(status))) {
       filter.status = Number(status);
     }
+    const pageNumber = parseInt(page, 10);
+    const limitNumber = parseInt(limit, 10);
+
     const { data: assessments, pagination } =
-      await dashboardAdminDao.getAllWithPagination(page, limit, filter);
-    const enrichedAssessments = assessments?.length
-      ? await Promise.all(
-          assessments.map(async (assessment) => {
-            let user = null;
-            try {
-              user = await userDao.getById(assessment.user_id);
-            } catch (e) {
-              console.error("Error fetching user:", assessment._id, e);
-            }
+      await dashboardAdminDao.getAllWithPagination(pageNumber, limitNumber, filter);
 
-            return {
-              ...assessment,
-              user: user
-                ? {
-                    _id: user._id,
-                    name: user.name,
-                    email: user.email,
-                    status: user.status,
-                    phone_number: user.phone_number,
-                  }
-                : null,
-            };
-          })
-        )
-      : [];
+    let enrichedAssessments = [];
 
+    if (assessments?.length) {
+      enrichedAssessments = await Promise.all(
+        assessments.map(async (assessment) => {
+          let user = null;
+          try {
+            user = await userDao.getById(assessment.user_id);
+          } catch (e) {
+            console.error("Error fetching user:", assessment._id, e);
+          }
+
+          return {
+            ...assessment,
+            user: user
+              ? {
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                status: user.status,
+                phone_number: user.phone_number,
+              }
+              : null,
+          };
+        })
+      );
+      if (search) {
+        const regex = new RegExp(search, "i");
+        enrichedAssessments = enrichedAssessments.filter(
+          (a) =>
+            a.user &&
+            (regex.test(a.user.name || "") || regex.test(a.user.email || ""))
+        );
+      }
+    }
     return successResponse(
       req,
       res,

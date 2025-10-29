@@ -27,10 +27,8 @@ exports.sendAssessmentLinkValidation = {
                 "any.required": "Country code is required",
             }),
         policy_number: Joi.string().allow("").optional(),
-        preferred_language: Joi.string().trim().optional().invalid("").messages({
-            "any.required": "Preferred language is required",
-            "any.invalid": "Preferred language cannot be empty",
-        }),
+        defaultLanguages: Joi.string().required().valid(CONST_KEY.TENANT_LANGUAGE.ENGLISH,
+            CONST_KEY.TENANT_LANGUAGE.RUSSIAN, CONST_KEY.TENANT_LANGUAGE.GREEK, CONST_KEY.TENANT_LANGUAGE.HIBRU),
         license_plate: Joi.string().trim().optional().invalid("").messages({
             "any.required": "License plate is required",
             "any.invalid": "License plate cannot be empty",

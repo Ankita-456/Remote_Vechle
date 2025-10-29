@@ -158,24 +158,100 @@ exports.getPermissionsForSubAdmin = async (subAdmin) => {
   }
 };
 
-exports.getSubAdminsList = async (created_by) => {
-  try {
+// exports.getSubAdminsList = async (created_by) => {
+//   try {
 
-    let subAdmins = await User.find({
-      created_by: created_by,
+//     let subAdmins = await User.find({
+//       created_by: created_by,
+//       status: CONST_KEY.STATUS.ACTIVE,
+//     })
+//       .populate({
+//         path: "role_id",
+//         select: "_id role editable status",
+//       })
+//       .lean();
+//     if (!Array.isArray(subAdmins)) subAdmins = subAdmins ? [subAdmins] : [];
+//     const subAdminsWithPermissions = await Promise.all(
+//       subAdmins.map(async (subAdmin) => {
+//         const permissions = await Permission.find({
+//           created_by: subAdmin.created_by,
+//           // revoke: false,
+//         }).lean();
+
+//         const moduleIds = [
+//           ...new Set(permissions.map((p) => p.module_id.toString())),
+//         ].map((id) => new mongoose.Types.ObjectId(id));
+
+//         const modules = await Insurance_Admin_Module.find(
+//           { _id: { $in: moduleIds } },
+//           { _id: 1, name: 1 }
+//         ).lean();
+
+//         const moduleMap = modules.reduce((acc, m) => {
+//           acc[m._id.toString()] = m.name || null;
+//           return acc;
+//         }, {});
+//         const permissionsWithModule = permissions.map((p) => ({
+//           _id: p._id,
+//           module_id: p.module_id,
+//           role_id: p.role_id,
+//           module_name: moduleMap[p.module_id.toString()] || null,
+//           privilege_type: p.privilege_type,
+//           revoke: p.revoke,
+//           created_by: p.created_by,
+//         }));
+
+//         delete subAdmin.password;
+
+//         return {
+//           ...subAdmin,
+//           permissions: permissionsWithModule,
+//         };
+//       })
+//     );
+
+//     return subAdminsWithPermissions;
+//   } catch (err) {
+//     console.error("Error in getAllSubAdminsWithPermissions DAO:", err);
+//     throw err;
+//   }
+// };
+
+
+
+exports.getSubAdminsList = async (created_by, page, limit, search = "") => {
+  try {
+    const skip = (page - 1) * limit;
+
+    // Build filter with search
+    const filter = {
+      created_by,
       status: CONST_KEY.STATUS.ACTIVE,
-    })
+      ...(search
+        ? {
+            $or: [
+              { name: { $regex: search, $options: "i" } },
+              { email: { $regex: search, $options: "i" } },
+            ],
+          }
+        : {}),
+    };
+
+    let subAdmins = await User.find(filter)
       .populate({
         path: "role_id",
         select: "_id role editable status",
       })
+      .skip(skip)
+      .limit(limit)
       .lean();
+
     if (!Array.isArray(subAdmins)) subAdmins = subAdmins ? [subAdmins] : [];
+
     const subAdminsWithPermissions = await Promise.all(
       subAdmins.map(async (subAdmin) => {
         const permissions = await Permission.find({
           created_by: subAdmin.created_by,
-          // revoke: false,
         }).lean();
 
         const moduleIds = [
@@ -191,6 +267,7 @@ exports.getSubAdminsList = async (created_by) => {
           acc[m._id.toString()] = m.name || null;
           return acc;
         }, {});
+
         const permissionsWithModule = permissions.map((p) => ({
           _id: p._id,
           module_id: p.module_id,
