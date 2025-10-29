@@ -17,7 +17,7 @@ const path = require("path");
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
   try {
-    const { name, status, phone_number, email, country_code, policy_number, 
+    const { name, status, phone_number, email, country_code, policy_number,
       preferred_language, license_plate } = req.body;
     const adminId = req.insurance_admin?._id || null;
 
@@ -921,7 +921,7 @@ exports.detectVehicleDamage = async (req, res) => {
     if (!vehicleRecord) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
     }
-
+    console.log("==================920", vehicleRecord)
     const imageFields = [
       "front_image",
       "front_left_image",
@@ -938,6 +938,7 @@ exports.detectVehicleDamage = async (req, res) => {
         side_of_image: field,
         id: assessmentId
       }));
+    console.log("==================941", imagesPayload)
 
     if (imagesPayload.length === 0) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.DAMAGE_DETECTION_NOT_FOUND);
@@ -949,8 +950,9 @@ exports.detectVehicleDamage = async (req, res) => {
       assessment_id: assessmentId,
       images: imagesPayload
     });
-
+    console.log("===========================953", aiUrl)
     const aiResults = aiResponse.data.results;
+    console.log("===========================955", aiResults)
 
     const formattedResults = aiResults.map(item => ({
       side_of_image: item.side_of_image,
@@ -959,6 +961,7 @@ exports.detectVehicleDamage = async (req, res) => {
       overlaps: item.overlaps || [],
       message: item.message || null
     }));
+    console.log("====================964",formattedResults)
     assessmentRecord.damage_analysis = formattedResults;
     await assessmentRecord.save();
     return successResponse(
@@ -973,7 +976,7 @@ exports.detectVehicleDamage = async (req, res) => {
     if (error.response) {
       console.error("AI Error Response:", error.response.data);
     } else {
-      console.error("detectVehicleDamage error:", error.message);
+      console.error("============detectVehicleDamage error============:", error.message);
     }
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.DAMAGE_ANALYSIS_FAILED, error);
   }
@@ -1478,7 +1481,7 @@ exports.uploadVINDecoder = async (req, res) => {
       aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
     } catch (aiError) {
       const aiMsg = aiError?.response?.data?.message || aiError.message || "AI VIN extraction failed";
-      console.error("AI Error:", aiMsg);
+      console.error("======================aiResponse", aiMsg);
 
       return successResponse(
         req,
