@@ -635,11 +635,48 @@ exports.flagForReview = async (req, res) => {
 exports.getSubmittedAssessmentWithDetails = async (req, res) => {
   try {
     const { id } = req.params;
-
     const { latitude = null, longitude = null } = req.body;
+    console.log("==============639",latitude)
+    const assessment = await customerAssessmentDao.getById(id);
+    if (!assessment) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+    }
+
+    const updatedDetails = await customerAssessmentDetailsDao.updateLocationCoordinates(
+      assessment._id,
+      { latitude, longitude }
+    );
+    const user = await userDao.getById(assessment.user_id);
+    return successResponse(
+      req,
+      res,
+      {
+        ...assessment.toObject(),
+        user: user
+          ? {
+              name: user.name,
+              email: user.email,
+              status: user.status,
+              phone_number: user.phone_number,
+            }
+          : null,
+        details: updatedDetails || {},
+      },
+      httpStatus.OK,
+      success_messages.ASSESSMENT_DETAIL
+    );
+  } catch (error) {
+    console.error("Error - getSubmittedAssessmentWithDetails:", error);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED, error);
+  }
+};
+
+exports.getSubmittedAssessmentWithDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
 
     // Get main assessment
-    let assessment = await customerAssessmentDao.getById(id);
+    const assessment = await customerAssessmentDao.getById(id);
     if (!assessment) {
       return errorResponse(
         req,
@@ -649,24 +686,24 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
       );
     }
 
-    assessment.location_coordinates = {
-      latitude,
-      longitude,
-    };
     await assessment.save();
-    let user = await userDao.getById(assessment.user_id);
 
+    // Fetch user details
+    const user = await userDao.getById(assessment.user_id);
+
+    // Fetch customer assessment details
     let assessmentDetails = await customerAssessmentDetailsDao.findOne({
       customer_assessment_id: assessment._id,
     });
-    if (assessmentDetails) {
-      await customerAssessmentDetailsDao.updateByAssessmentId(assessment._id, {
-        location_coordinates: {
-          latitude,
-          longitude,
-        },
-      });
+
+    if (!assessmentDetails) {
+      assessmentDetails = {};
     }
+
+    assessmentDetails.location_coordinates = assessmentDetails.location_coordinates || {
+      latitude: null,
+      longitude: null,
+    };
 
     // Final response
     return successResponse(
@@ -682,15 +719,12 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
               phone_number: user.phone_number,
             }
           : null,
-        details: assessmentDetails || [],
-        location_coordinates: {
-          latitude,
-          longitude,
-        },
+        details: assessmentDetails,
       },
       httpStatus.OK,
       success_messages.ASSESSMENT_DETAIL
     );
+
   } catch (error) {
     console.error("Error - getSubmittedAssessmentWithDetails:", error);
     return errorResponse(
@@ -702,6 +736,7 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
     );
   }
 };
+
 
 //update-expired-status
 exports.updateExpiredAssessmentById = async (req, res) => {
