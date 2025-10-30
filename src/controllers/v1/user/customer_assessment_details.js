@@ -11,96 +11,96 @@ const CONST_KEY = require("../../../utils/constantKey");
 const userDao = require("../../../dao/v1/user/userDao");
 
 // Vin Details - uploded
-exports.uploadVINDetails = async (req, res) => {
-  try {
-    const { assessmentId } = req.params;
+// exports.uploadVINDetails = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
 
-    if (!assessmentId) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
-    }
-    if (!req.file) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_VIN_FILE);
-    }
+//     if (!assessmentId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+//     }
+//     if (!req.file) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_VIN_FILE);
+//     }
 
-    // const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
-    const vinImageUrl = `${process.env.BASE_URL}/vinImage/${req.file.filename}`;
-    const detail = await customerAssessmentDetailsDao.create({
-      customer_assessment_id: assessmentId,
-      vin_image: vinImageUrl,
-      status: 1,
-    });
+//     // const vinImageUrl = `${req.protocol}://${req.get("host")}/uploads/vinImage/${req.file.filename}`;
+//     const vinImageUrl = `${process.env.BASE_URL}/vinImage/${req.file.filename}`;
+//     const detail = await customerAssessmentDetailsDao.create({
+//       customer_assessment_id: assessmentId,
+//       vin_image: vinImageUrl,
+//       status: 1,
+//     });
 
-    return successResponse(
-      req,
-      res,
-      {
-        _id: detail._id,
-        customer_assessment_id: detail.customer_assessment_id,
-        vin_image: detail.vin_image,
-        status: detail.status,
-        createdAt: detail.createdAt,
-        updatedAt: detail.updatedAt,
-      },
-      httpStatus.OK,
-      success_messages.VIN_UPLODED
-    );
-  } catch (error) {
-    console.error("Error in uploadVINDetails:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_UPLOAD_FAILED, error_messages);
-  }
-};
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         _id: detail._id,
+//         customer_assessment_id: detail.customer_assessment_id,
+//         vin_image: detail.vin_image,
+//         status: detail.status,
+//         createdAt: detail.createdAt,
+//         updatedAt: detail.updatedAt,
+//       },
+//       httpStatus.OK,
+//       success_messages.VIN_UPLODED
+//     );
+//   } catch (error) {
+//     console.error("Error in uploadVINDetails:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_UPLOAD_FAILED, error_messages);
+//   }
+// };
 
 
 // Upload vehicle photos
-exports.uploadAllVehicleImages = async (req, res) => {
-  try {
-    const { assessmentId } = req.params;
+// exports.uploadAllVehicleImages = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(assessmentId)) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
-    }
+//     if (!mongoose.Types.ObjectId.isValid(assessmentId)) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
+//     }
 
-    // const baseUrl = `${process.env.BASE_URL}/uploads/vehicleImage/`;
-    const baseUrl = `${process.env.BASE_URL}/vehicleImage/`;
-    const imageFields = [
-      "front_image",
-      "front_left_image",
-      "rear_left_image",
-      "front_right_image",
-      "rear_right_image",
-      "rear_image",
-      "odo_image"
-    ];
+//     // const baseUrl = `${process.env.BASE_URL}/uploads/vehicleImage/`;
+//     const baseUrl = `${process.env.BASE_URL}/vehicleImage/`;
+//     const imageFields = [
+//       "front_image",
+//       "front_left_image",
+//       "rear_left_image",
+//       "front_right_image",
+//       "rear_right_image",
+//       "rear_image",
+//       "odo_image"
+//     ];
 
-    const imageData = {};
+//     const imageData = {};
 
-    imageFields.forEach(field => {
-      // Check if this field exists in req.files
-      if (req.files && req.files[field] && req.files[field][0]) {
-        imageData[field] = baseUrl + req.files[field][0].filename;
-      }
-    });
+//     imageFields.forEach(field => {
+//       // Check if this field exists in req.files
+//       if (req.files && req.files[field] && req.files[field][0]) {
+//         imageData[field] = baseUrl + req.files[field][0].filename;
+//       }
+//     });
 
-    const updatedDetail = await customerAssessmentDetailsDao.updateCustomerDetail({
-      customer_assessment_id: new mongoose.Types.ObjectId(assessmentId),
-      ...imageData
-    });
+//     const updatedDetail = await customerAssessmentDetailsDao.updateCustomerDetail({
+//       customer_assessment_id: new mongoose.Types.ObjectId(assessmentId),
+//       ...imageData
+//     });
 
-    const responseData = {
-      customer_assessment_id: updatedDetail.customer_assessment_id,
-      ...imageFields.reduce((acc, field) => {
-        acc[field] = updatedDetail[field] || null;
-        return acc;
-      }, {})
-    };
+//     const responseData = {
+//       customer_assessment_id: updatedDetail.customer_assessment_id,
+//       ...imageFields.reduce((acc, field) => {
+//         acc[field] = updatedDetail[field] || null;
+//         return acc;
+//       }, {})
+//     };
 
-    return successResponse(req, res, responseData, httpStatus.OK, success_messages.UPLOAD_VEHICLE_PHOTO);
+//     return successResponse(req, res, responseData, httpStatus.OK, success_messages.UPLOAD_VEHICLE_PHOTO);
 
-  } catch (error) {
-    console.error("uploadAllVehicleImages error:", error);
-    return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VEHICLE_IMAGE_UPLOAD_FAILED);
-  }
-};
+//   } catch (error) {
+//     console.error("uploadAllVehicleImages error:", error);
+//     return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VEHICLE_IMAGE_UPLOAD_FAILED);
+//   }
+// };
 
 // Upload signature image
 exports.submitSignatureImage = async (req, res) => {
@@ -720,7 +720,7 @@ exports.uploadVINDecoder = async (req, res) => {
 
 
 //upload image + damage detction
-exports.uploadAllVehicleImagesAndDetectDamage = async (req, res) => {
+exports.uploadAllVehicleImages = async (req, res) => {
   try {
     const { assessmentId } = req.params;
 
@@ -836,7 +836,7 @@ exports.uploadAllVehicleImagesAndDetectDamage = async (req, res) => {
 };
 
 //vin upload + decoder
-exports.uploadAndDecodeVIN = async (req, res) => {
+exports.uploadVINDetails = async (req, res) => {
   try {
     const { assessmentId } = req.params;
 

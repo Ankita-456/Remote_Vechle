@@ -8,14 +8,14 @@ const {
 const {
     instructionVin
 } = require("../../../utils/fileUpload");
-const { acceptTerms, uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage, updatePreferredLanguage, createVinInstruction, getVinInstructions, getTermsAndConditions, updatePermissions, submitReview, detectVehicleDamage, getAssessmentById, getCustomerList, uploadAllVehicleImagesAndDetectDamage, uploadAndDecodeVIN } = require("../../../controllers/v1/user/customer_assessment_details");
+const { acceptTerms, uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages, submitSignatureImage, updatePreferredLanguage, createVinInstruction, getVinInstructions, getTermsAndConditions, updatePermissions, submitReview, detectVehicleDamage, getAssessmentById, getCustomerList } = require("../../../controllers/v1/user/customer_assessment_details");
 
 //-------------------------------------- Customer-Assessment details----------------------------//
 
 // router.post("/upload-vin/:assessmentId", vinImageUpload.single('vin_photo_url'), uploadVINDetails);
-router.post("/upload-detect/:assessmentId", vinImageUpload.single("vin_photo_url"), uploadVINDetails);
+router.put("/upload-detect/:assessmentId", vinImageUpload.single("vin_photo_url"), uploadVINDetails);
 router.put("/decoder/:assessmentId", uploadVINDecoder);
-router.post(
+router.put(
     "/upload-photo/:assessmentId",
     vehicleImageUpload.fields([
         { name: 'odo_image', maxCount: 1 },
@@ -38,20 +38,5 @@ router.get("/vin-instruction", getVinInstructions);
 router.post("/update-permission/:assessmentId", updatePermissions);
 router.post("/review-submit/:assessmentId", submitReview);
 router.get("/customer_detail/:assessmentId", getAssessmentById);
-
-router.put(
-    "/upload-photo-damage/:assessmentId",
-    vehicleImageUpload.fields([
-        { name: 'odo_image', maxCount: 1 },
-        { name: 'front_image', maxCount: 1 },
-        { name: 'rear_image', maxCount: 1 },
-        { name: 'front_left_image', maxCount: 1 },
-        { name: 'rear_left_image', maxCount: 1 },
-        { name: 'front_right_image', maxCount: 1 },
-        { name: 'rear_right_image', maxCount: 1 }
-    ]),
-    uploadAllVehicleImagesAndDetectDamage
-);
-router.put("/uploadDetect/:assessmentId", vinImageUpload.single("vin_photo_url"), uploadAndDecodeVIN);
 
 module.exports = router;
