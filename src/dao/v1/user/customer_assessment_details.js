@@ -176,19 +176,37 @@ module.exports = {
     const assessment = await CustomerAssessmentDetails.findOne({ user_id: userId }).sort({ created_at: -1 });
     return assessment;
   },
+
+
+
+  updateVehicleDetail: async (data) => {
+    try {
+      if (!data.customer_assessment_id) {
+        throw new Error("customer_assessment_id is required for updateVehicleDetail");
+      }
+
+      return await CustomerAssessmentDetails.findOneAndUpdate(
+        { customer_assessment_id: new mongoose.Types.ObjectId(data.customer_assessment_id) },
+        { $set: data },
+        { new: true, upsert: true }
+      );
+    } catch (error) {
+      console.error("customerAssessmentDetailsDao.updateVehicleDetail error:", error);
+      throw error;
+    }
+  },
+
+  updateByAssessmentId: async (assessmentId, updateData) => {
+    try {
+      return await CustomerAssessmentDetails.findOneAndUpdate(
+        { customer_assessment_id: new mongoose.Types.ObjectId(assessmentId) },
+        { $set: updateData },
+        { new: true }
+      );
+    } catch (error) {
+      console.error("Error in updateByAssessmentId:", error);
+      throw error;
+    }
+  },
+
 }
-
-
-exports.updateByAssessmentId = async (assessmentId, data) => {
-  try {
-    return await CustomerAssessmentDetails.findOneAndUpdate(
-      { customer_assessment_id: assessmentId },
-      { $set: data },
-      { new: true }
-    );
-  } catch (error) {
-    console.error("Error in updateByAssessmentId (customerAssessmentDetailsDao):", error);
-    throw error;
-  }
-};
-
