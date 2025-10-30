@@ -1515,51 +1515,118 @@ exports.updateCustomerBlockStatus = async (req, res) => {
 
 //-------------------------------------------------------------------------------------//
 
+// exports.getAssessmentWithPdf = async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const assessment = await customerAssessmentDao.getById(id);
+
+//     if (!assessment) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOT_FOUND);
+//     }
+
+//     const dataObj = assessment.toObject();
+//     let user = null;
+//     if (dataObj.user_id) {
+//       user = await userDao.findById(dataObj.user_id);
+//     }
+//     const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(dataObj._id);
+//     console.log("===================>>>>>assessmentDetails<<<<===============", assessmentDetails)
+
+//     const damage_analysis = dataObj.damage_analysis || [];
+
+//     const finalData = {
+//       decoded: dataObj.decoded || {},
+//       assessment_details: assessmentDetails || {},
+//       user: user || {},
+//       damage_analysis
+//     };
+//     console.log("===================finalData===============", finalData)
+
+//     // Generate PDF
+//     const pdfPath = await pdfGenerator.generatePdf(finalData);
+//     console.log("===================pdfPath===============", pdfPath)
+//     const pdfDownloadLink = `${process.env.BASE_URL}/pdfReport/${path.basename(pdfPath)}`;
+//     console.log("===================pdfDownloadLink===============", pdfDownloadLink)
+//     return res.status(httpStatus.OK).json({
+//       code: httpStatus.OK,
+//       success: true,
+//       message: success_messages.ASSESSMENT_REPORTED_FETCH,
+//       assessment: finalData,
+//       pdf_download_link: pdfDownloadLink
+//     });
+
+//   } catch (err) {
+//     console.error("erro=====================>>>>>>>>>>>>>", err);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
+//   }
+// };
+
 exports.getAssessmentWithPdf = async (req, res) => {
   try {
     const { id } = req.params;
-    const assessment = await customerAssessmentDao.getById(id);
 
+    const assessment = await customerAssessmentDao.getById(id);
     if (!assessment) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.ASSESSMENT_NOT_FOUND);
     }
 
-    const dataObj = assessment.toObject();
-    let user = null;
-    if (dataObj.user_id) {
-      user = await userDao.findById(dataObj.user_id);
+    const assessmentObj = assessment.toObject();
+    let user = {};
+    if (assessmentObj.user_id) {
+      user = await userDao.findById(assessmentObj.user_id);
     }
-    const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(dataObj._id);
-    console.log("===================>>>>>assessmentDetails<<<<===============", assessmentDetails)
+    const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(assessmentObj._id);
 
-    const damage_analysis = dataObj.damage_analysis || [];
-
-    const finalData = {
-      decoded: dataObj.decoded || {},
-      assessment_details: assessmentDetails || {},
-      user: user || {},
-      damage_analysis
+    // Safety fallback
+    const detailsObj = assessmentDetails ? assessmentDetails.toObject() : {};
+    const decodedData = detailsObj.decoded || {};
+    const vinImage = detailsObj.vin_image || null;
+    const uploadedImages = {
+      vin_image: vinImage,
+      front_image: detailsObj.front_image || null,
+      front_left_image: detailsObj.front_left_image || null,
+      front_right_image: detailsObj.front_right_image || null,
+      rear_image: detailsObj.rear_image || null,
+      rear_left_image: detailsObj.rear_left_image || null,
+      rear_right_image: detailsObj.rear_right_image || null,
+      odo_image: detailsObj.odo_image || null,
     };
-    console.log("===================finalData===============", finalData)
-
-    // Generate PDF
+    const damage_analysis = Array.isArray(detailsObj.damage_analysis)
+      ? detailsObj.damage_analysis
+      : [];
+    const location_coordinates = detailsObj.location_coordinates || null;
+    const finalData = {
+      decoded: decodedData,
+      assessment_details: {
+        ...detailsObj,
+        location_coordinates,
+        ...uploadedImages,
+        damage_analysis,
+      },
+      user: user || {},
+      damage_analysis, 
+    };
     const pdfPath = await pdfGenerator.generatePdf(finalData);
-    console.log("===================pdfPath===============", pdfPath)
     const pdfDownloadLink = `${process.env.BASE_URL}/pdfReport/${path.basename(pdfPath)}`;
-    console.log("===================pdfDownloadLink===============", pdfDownloadLink)
+    
     return res.status(httpStatus.OK).json({
       code: httpStatus.OK,
       success: true,
       message: success_messages.ASSESSMENT_REPORTED_FETCH,
       assessment: finalData,
-      pdf_download_link: pdfDownloadLink
+      pdf_download_link: pdfDownloadLink,
     });
-
   } catch (err) {
-    console.error("erro=====================>>>>>>>>>>>>>", err);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_FETCH_FAILED);
+    console.error("Error in getAssessmentWithPdf:", err);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.ASSESSMENT_FETCH_FAILED
+    );
   }
 };
+
 
 // exports.uploadVINDecoder = async (req, res) => {
 //   try {
