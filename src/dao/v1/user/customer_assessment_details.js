@@ -209,4 +209,11 @@ module.exports = {
     }
   },
 
+  updateLocationCoordinates: async (assessmentId, coords) => {
+    return await CustomerAssessmentDetails.findOneAndUpdate(
+      { customer_assessment_id: assessmentId },
+      { $set: { location_coordinates: coords } },
+      { new: true }
+    );
+  }
 }
