@@ -576,12 +576,67 @@ exports.flagForReview = async (req, res) => {
 };
 
 //Form-Submit
+// exports.getSubmittedAssessmentWithDetails = async (req, res) => {
+//   try {
+//     const { id } = req.params;
+
+//     // Get main assessment
+//     let assessment = await customerAssessmentDao.getById(id);
+//     if (!assessment) {
+//       return errorResponse(
+//         req,
+//         res,
+//         httpStatus.NOT_FOUND,
+//         error_messages.ASSESSMENT_NOT_FOUND
+//       );
+//     }
+//     // assessment.status = CONST_KEY.STATUS.SUBMITTED;
+//     await assessment.save();
+
+//     // Fetch user details
+//     let user = await userDao.getById(assessment.user_id);
+
+//     // Fetch all customer assessment details
+//     let assessmentDetails = await customerAssessmentDetailsDao.findOne({
+//       customer_assessment_id: assessment._id,
+//     });
+
+//     // Final response
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         ...assessment.toObject(),
+//         user: user
+//           ? {
+//             name: user.name,
+//             email: user.email,
+//             status: user.status,
+//             phone_number: user.phone_number,
+//           }
+//           : null,
+//         details: assessmentDetails || [],
+//       },
+//       httpStatus.OK,
+//       success_messages.ASSESSMENT_DETAIL
+//     );
+//   } catch (error) {
+//     console.error("Error - getSubmittedAssessmentWithDetails:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.ASSESSMENT_FETCH_FAILED,
+//       error
+//     );
+//   }
+// };
+
+
 exports.getSubmittedAssessmentWithDetails = async (req, res) => {
   try {
     const { id } = req.params;
-
-    // Get main assessment
-    let assessment = await customerAssessmentDao.getById(id);
+    const assessment = await customerAssessmentDao.getById(id);
     if (!assessment) {
       return errorResponse(
         req,
@@ -590,18 +645,23 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
         error_messages.ASSESSMENT_NOT_FOUND
       );
     }
-    // assessment.status = CONST_KEY.STATUS.SUBMITTED;
+
     await assessment.save();
 
     // Fetch user details
-    let user = await userDao.getById(assessment.user_id);
+    const user = await userDao.getById(assessment.user_id);
 
-    // Fetch all customer assessment details
     let assessmentDetails = await customerAssessmentDetailsDao.findOne({
       customer_assessment_id: assessment._id,
     });
 
-    // Final response
+    if (req.body && Object.keys(req.body).length > 0) {
+      const updatePayload = { ...req.body };
+      assessmentDetails = await customerAssessmentDetailsDao.updateByAssessmentId(
+        assessment._id,
+        updatePayload
+      );
+    }
     return successResponse(
       req,
       res,
@@ -609,17 +669,18 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
         ...assessment.toObject(),
         user: user
           ? {
-            name: user.name,
-            email: user.email,
-            status: user.status,
-            phone_number: user.phone_number,
-          }
+              name: user.name,
+              email: user.email,
+              status: user.status,
+              phone_number: user.phone_number,
+            }
           : null,
-        details: assessmentDetails || [],
+        details: assessmentDetails || {},
       },
       httpStatus.OK,
       success_messages.ASSESSMENT_DETAIL
     );
+
   } catch (error) {
     console.error("Error - getSubmittedAssessmentWithDetails:", error);
     return errorResponse(
@@ -631,6 +692,74 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
     );
   }
 };
+
+
+exports.getSubmittedAssessmentWithDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Get main assessment
+    const assessment = await customerAssessmentDao.getById(id);
+    if (!assessment) {
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        error_messages.ASSESSMENT_NOT_FOUND
+      );
+    }
+
+    await assessment.save();
+
+    // Fetch user details
+    const user = await userDao.getById(assessment.user_id);
+
+    // Fetch customer assessment details
+    let assessmentDetails = await customerAssessmentDetailsDao.findOne({
+      customer_assessment_id: assessment._id,
+    });
+
+    if (!assessmentDetails) {
+      assessmentDetails = {};
+    }
+
+    assessmentDetails.location_coordinates = assessmentDetails.location_coordinates || {
+      latitude: null,
+      longitude: null,
+    };
+
+    // Final response
+    return successResponse(
+      req,
+      res,
+      {
+        ...assessment.toObject(),
+        user: user
+          ? {
+              name: user.name,
+              email: user.email,
+              status: user.status,
+              phone_number: user.phone_number,
+            }
+          : null,
+        details: assessmentDetails,
+      },
+      httpStatus.OK,
+      success_messages.ASSESSMENT_DETAIL
+    );
+
+  } catch (error) {
+    console.error("Error - getSubmittedAssessmentWithDetails:", error);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.ASSESSMENT_FETCH_FAILED,
+      error
+    );
+  }
+};
+
 
 //update-expired-status
 exports.updateExpiredAssessmentById = async (req, res) => {

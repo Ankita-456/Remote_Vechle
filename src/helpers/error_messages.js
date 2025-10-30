@@ -131,5 +131,6 @@ module.exports = {
   VIN_NUMBER_NOT_EXTRACTED: "VIN number could not be extracted. Please try again with a clearer image.",
   BRANDING_FIELDS_REQUIRED: "All branding fields (footer, primaryColor, secondaryColor, textAlignment) are required when branding is enabled.",
   ROLE_ID_NOT_EXISTS: "Role id not exist or not valid,please correct",
-  INVALID_FILTER_TYPE: "Invalid filter type"
+  INVALID_FILTER_TYPE: "Invalid filter type",
+  VECHLE_IMAGE_AND_DAMAGE: "Images uploaded successfully, but damage analysis failed."
 }

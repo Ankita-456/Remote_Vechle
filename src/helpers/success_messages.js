@@ -75,5 +75,9 @@ module.exports = {
   RESPONSE_CRETAED: "Ticket response created successfully",
   RESPONSE_SUBMITTED: "description submitted successfully",
   PROFILE_FETCHED: "Profile fetch successfully!",
-  CUSTOMER_EXPORT_REPORT: "Customer PDF report generated successfully."
+  CUSTOMER_EXPORT_REPORT: "Customer PDF report generated successfully.",
+  VIN_IMAGE_UPLOADED: "VIN image uploaded successfully",
+  VIN_EXTRACTION: "AI VIN extraction failed",
+  VIN_DECODING: "VIN decoding not performed",
+  IMAGE_UPLOAD_AND_ANALYZED: "Images uploaded and analyzed successfully"
 };
