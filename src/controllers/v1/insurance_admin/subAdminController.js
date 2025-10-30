@@ -233,57 +233,57 @@ module.exports.deleteSubAdmin = async (req, res) => {
 
 
 module.exports.getSubAdminRoles = async (req, res) => {
-  try {
-    const { search = "", page = 1, limit = 10 } = req.query;
-    let query = {
-      created_by: req.insurance_admin._id,
-      status: { $ne: CONST_KEY.STATUS.DELETED }
-    };
-    if (search) {
-      query.role = { $regex: search, $options: "i" };
-    }
-
-    const pageNumber = parseInt(page, 10);
-    const limitNumber = parseInt(limit, 10);
-    const skip = (pageNumber - 1) * limitNumber;
-
-    const total = await roleDao.countRoles(query);
-    const roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
-
-    const rolesWithPermissions = await Promise.all(
-      roles.map(async (role) => {
-        const permissions = await subAdminDao.getPermissions(role._id);
-        return {
-          role,
-          permissions
+    try {
+        const { search = "", page = 1, limit = 10 } = req.query;
+        let query = {
+            created_by: req.insurance_admin._id,
+            status: { $ne: CONST_KEY.STATUS.DELETED }
         };
-      })
-    );
-    return successResponse(
-      req,
-      res,
-      {
-        roles: rolesWithPermissions,
-        pagination: {
-          total,
-          page: pageNumber,
-          limit: limitNumber,
-          totalPages: Math.ceil(total / limitNumber)
+        if (search) {
+            query.role = { $regex: search, $options: "i" };
         }
-      },
-      httpStatus.OK,
-      SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
-    );
 
-  } catch (error) {
-    console.error("Error in getSubAdminRoleList:", error);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      ERROR_MESSAGE.SERVER_ERROR
-    );
-  }
+        const pageNumber = parseInt(page, 10);
+        const limitNumber = parseInt(limit, 10);
+        const skip = (pageNumber - 1) * limitNumber;
+
+        const total = await roleDao.countRoles(query);
+        const roles = await roleDao.findRoles(query, { skip, limit: limitNumber });
+
+        const rolesWithPermissions = await Promise.all(
+            roles.map(async (role) => {
+                const permissions = await subAdminDao.getPermissions(role._id);
+                return {
+                    role,
+                    permissions
+                };
+            })
+        );
+        return successResponse(
+            req,
+            res,
+            {
+                roles: rolesWithPermissions,
+                pagination: {
+                    total,
+                    page: pageNumber,
+                    limit: limitNumber,
+                    totalPages: Math.ceil(total / limitNumber)
+                }
+            },
+            httpStatus.OK,
+            SUCCESS_MESSAGE.SUB_ADMIN_ROLE_FETCHED
+        );
+
+    } catch (error) {
+        console.error("Error in getSubAdminRoleList:", error);
+        return errorResponse(
+            req,
+            res,
+            httpStatus.INTERNAL_SERVER_ERROR,
+            ERROR_MESSAGE.SERVER_ERROR
+        );
+    }
 };
 
 module.exports.updateSubAdminRole = async (req, res) => {
@@ -363,33 +363,33 @@ module.exports.updateSubAdminRole = async (req, res) => {
 
 
 exports.getSubAdmins = async (req, res) => {
-  try {
-    const { page = 1, limit = 10, search = "" } = req.query;
-    const createdById = new mongoose.Types.ObjectId(req.insurance_admin._id);
+    try {
+        const { page = 1, limit = 10, search = "" } = req.query;
+        const createdById = new mongoose.Types.ObjectId(req.insurance_admin._id);
 
-    const subAdminsData = await subAdminDao.getSubAdminsList(
-      createdById,
-      parseInt(page),
-      parseInt(limit),
-      search
-    );
+        const subAdminsData = await subAdminDao.getSubAdminsList(
+            createdById,
+            parseInt(page),
+            parseInt(limit),
+            search
+        );
 
-    return successResponse(
-      req,
-      res,
-      subAdminsData,
-      httpStatus.OK,
-      SUCCESS_MESSAGE.SUB_ADMIN_FECTHED
-    );
-  } catch (error) {
-    console.error("Error in getSubAdmins API:", error);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      ERROR_MESSAGE.SERVER_ERROR
-    );
-  }
+        return successResponse(
+            req,
+            res,
+            subAdminsData,
+            httpStatus.OK,
+            SUCCESS_MESSAGE.SUB_ADMIN_FECTHED
+        );
+    } catch (error) {
+        console.error("Error in getSubAdmins API:", error);
+        return errorResponse(
+            req,
+            res,
+            httpStatus.INTERNAL_SERVER_ERROR,
+            ERROR_MESSAGE.SERVER_ERROR
+        );
+    }
 };
 
 
@@ -593,15 +593,17 @@ module.exports.getModulePermissions = async (req, res) => {
             permissionMap[perm.module_id].push(perm.privilege_type);
         });
         const defaultAccessMap = {
-            "Dashboard": [{ name: "View" }],
+            "Dashboard": [{ name: "View" },{ name: "All" },],
             "Assessments Management": [
                 { name: "Add" },
                 { name: "View" },
-                { name: "All_Actions" },
+                { name: "Edit_Action" },
+                { name: "All" },
             ],
             "Customer Management": [
                 { name: "View" },
-                { name: "All_Actions" },
+                { name: "Edit_Action" },
+                { name: "All" },
             ],
             "Sub-Admin Management": [
                 { name: "Add" },
@@ -613,6 +615,7 @@ module.exports.getModulePermissions = async (req, res) => {
             "Help And Support": [
                 { name: "Add" },
                 { name: "View" },
+                { name: "All" },
             ],
         };
         const modulesWithAccess = modules.map((mod) => {

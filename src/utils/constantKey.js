@@ -30,7 +30,7 @@ const CONST_KEY = {
         EDIT: 'Edit',
         VIEW: 'View',
         DELETE: 'Delete',
-        ALL_ACTIONS: 'All_Action',
+        ALL_ACTIONS: 'Edit_Action',
     },
     ASSESSMENT_STATUS: {
         PENDING: 'Pending',
