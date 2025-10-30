@@ -25,7 +25,8 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     updateCustomerBlockStatus,
     getExportCustomerDetailsView,
     getAssessmentWithPdf,
-    exportCustomerDetailsPdf } = require("../../../controllers/v1/insurance_admin/customer_assessment");
+    exportCustomerDetailsPdf, 
+    getAssessmentView} = require("../../../controllers/v1/insurance_admin/customer_assessment");
 const { createSupportTicket, updateSupportTicket, getSupportTickets, getSupportTicketById } = require("../../../controllers/v1/insurance_admin/supportAdminController");
 const supportAdminValidate = require("../../../validator/supportAdminValidate");
 const { imageUpload } = require("../../../utils/fileUpload");
@@ -88,10 +89,9 @@ router.put("/flag/:assessmentId",
 router.put("/action/:assessmentId", validate(customerAssessmentValidation.updateAssessmentActionValidation), updateAssessmentActionOnly);
 router.get("/submit/:id", getSubmittedAssessmentWithDetails);
 router.put("/expired/:assessmentId", updateExpiredAssessmentById);
-router.put("/decoder/:assessmentId", uploadVINDecoder);
-router.put("/damage-images/:assessmentId", detectVehicleDamage);
+// router.put("/decoder/:assessmentId", uploadVINDecoder);
+// router.put("/damage-images/:assessmentId", detectVehicleDamage);
 router.get("/export/:id", getAssessmentWithPdf);
-
 //----------------------customer-management----------------------------//
 router.get("/customer-list", getCustomerList);
 router.get("/customer-view/:userId", getCustomerDetailsView);

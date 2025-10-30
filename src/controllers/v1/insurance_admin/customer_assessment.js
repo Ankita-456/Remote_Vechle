@@ -697,290 +697,290 @@ exports.updateExpiredAssessmentById = async (req, res) => {
   }
 };
 
-// assessment- UploadVINDecoder 
-// exports.uploadVINDecoder = async (req, res) => {
+// // assessment- UploadVINDecoder 
+// // exports.uploadVINDecoder = async (req, res) => {
+// //   try {
+// //     const { assessmentId } = req.params;
+
+// //     if (!assessmentId) {
+// //       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+// //     }
+
+// //     // ---------------- VIN IMAGE FETCH ----------------
+// //     const vinDetail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+// //     if (!vinDetail) {
+// //       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
+// //     }
+
+// //     const vinImageUrl = vinDetail.vin_image;
+// //     if (!vinImageUrl) {
+// //       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
+// //     }
+
+// //     console.log("Using VIN image from DB:", vinImageUrl);
+
+// //     // ---------------- AI VIN Extraction ----------------
+// //     const aiUrl = process.env.VIN_AI_URL;
+// //     const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+
+// //     const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
+// //     const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
+
+// //     if (!vinNumber) {
+// //       const msg = aiResponse?.data?.Message || error_messages.VIN_NUMBER_EXTRACTED;
+// //       return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
+// //     }
+
+// //     const vinUpper = vinNumber.toUpperCase();
+// //     console.log("VIN Extracted by AI:", vinUpper);
+
+// //     // ---------------- VIN DECODER ----------------
+// //     const apiKey = process.env.VINDECODER_API_KEY;
+// //     const secretKey = process.env.VINDECODER_SECRET_KEY;
+// //     const baseUrl = process.env.VINDECODER_BASE_URL;
+// //     const id = "decode";
+
+// //     const hash = crypto
+// //       .createHash("sha1")
+// //       .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
+// //       .digest("hex")
+// //       .substring(0, 10);
+
+// //     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+// //     console.log("VIN Decoder URL:", vinDecoderUrl);
+
+// //     const vinResp = await axios.get(vinDecoderUrl);
+// //     const decodeArray = vinResp?.data?.decode || [];
+
+// //     const getValue = (label) => {
+// //       const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
+// //       return item ? item.value : null;
+// //     };
+
+// //     const vehicleInfo = {
+// //       make: getValue("Make"),
+// //       model: getValue("Model"),
+// //       year: getValue("Model Year"),
+// //       engine: getValue("Engine Code"),
+// //       body: getValue("Body"),
+// //       color: getValue("Color"),
+// //       gearbox: getValue("Number of Gears"),
+// //     };
+// //     console.log("Decoded Vehicle Info:", vehicleInfo);
+
+// //     // ---------------- SAVE IN CUSTOMER_ASSESSMENT ----------------
+// //     const assessment = await customerAssessmentDao.getById(assessmentId);
+// //     if (!assessment) {
+// //       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+// //     }
+
+// //     assessment.vin_number = vinUpper;
+// //     assessment.decoded = vehicleInfo;
+// //     await assessment.save();
+
+// //     return successResponse(
+// //       req,
+// //       res,
+// //       {
+// //         assessment_id: assessmentId,
+// //         vin_image: vinImageUrl,
+// //         vin_number: vinUpper,
+// //         decoded: vehicleInfo
+// //       },
+// //       httpStatus.OK,
+// //       success_messages.VIN_DECODED
+// //     );
+
+// //   } catch (error) {
+// //     console.error("Error in uploadVINDecoder:", error);
+// //     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
+// //   }
+// // };
+
+// // exports.uploadVINDecoder = async (req, res) => {
+// //   try {
+// //     const { assessmentId } = req.params;
+// //     if (!assessmentId) {
+// //       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+// //     }
+
+// //     // ---------------- VIN IMAGE FETCH ----------------
+// //     const vinDetail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+// //     if (!vinDetail) {
+// //       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
+// //     }
+
+// //     let vinImageUrl = vinDetail.vin_image;
+// //     if (!vinImageUrl) {
+// //       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
+// //     }
+
+// //     console.log("Using VIN image from DB:", vinImageUrl);
+
+// //     // ---------------- AI VIN Extraction ----------------
+// //     const aiUrl = process.env.VIN_AI_URL;
+
+// //     let aiResponse;
+// //     try {
+// //       aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+// //     } catch (aiError) {
+// //       const aiMsg = aiError?.response?.data?.message || aiError.message || "AI VIN extraction failed";
+// //       console.error("AI Error:", aiMsg);
+// //       return errorResponse(req, res, aiError?.response?.status || 500, aiMsg);
+// //     }
+
+// //     const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
+// //     const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
+
+// //     if (!vinNumber) {
+// //       const msg = aiResponse?.data?.message || error_messages.VIN_NUMBER_EXTRACTED;
+// //       return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
+// //     }
+
+// //     const vinUpper = vinNumber.toUpperCase();
+// //     console.log("VIN Extracted by AI:", vinUpper);
+
+// //     const apiKey = process.env.VINDECODER_API_KEY;
+// //     const secretKey = process.env.VINDECODER_SECRET_KEY;
+// //     const baseUrl = process.env.VINDECODER_BASE_URL;
+// //     const id = "decode";
+
+// //     const hash = crypto
+// //       .createHash("sha1")
+// //       .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
+// //       .digest("hex")
+// //       .substring(0, 10);
+
+// //     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+// //     console.log("VIN Decoder URL:", vinDecoderUrl);
+
+// //     const vinResp = await axios.get(vinDecoderUrl);
+// //     const decodeArray = vinResp?.data?.decode || [];
+
+// //     const getValue = (label) => {
+// //       const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
+// //       return item ? item.value : null;
+// //     };
+
+// //     const vehicleInfo = {
+// //       make: getValue("Make"),
+// //       model: getValue("Model"),
+// //       year: getValue("Model Year"),
+// //       engine: getValue("Engine Code"),
+// //       body: getValue("Body"),
+// //       color: getValue("Color"),
+// //       gearbox: getValue("Number of Gears"),
+// //     };
+// //     console.log("Decoded Vehicle Info:", vehicleInfo);
+
+// //     const assessment = await customerAssessmentDao.getById(assessmentId);
+// //     if (!assessment) {
+// //       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+// //     }
+
+// //     assessment.vin_number = vinUpper;
+// //     assessment.decoded = vehicleInfo;
+
+// //     const savedAssessment = await assessment.save();
+// //     console.log("Decoded info saved:", savedAssessment.decoded);
+
+// //     return successResponse(
+// //       req,
+// //       res,
+// //       {
+// //         assessment_id: assessmentId,
+// //         vin_image: vinImageUrl,
+// //         vin_number: vinUpper,
+// //         decoded: savedAssessment.decoded
+// //       },
+// //       httpStatus.OK,
+// //       success_messages.VIN_DECODED
+// //     );
+
+// //   } catch (error) {
+// //     console.error("Error in uploadVINDecoder:", error);
+// //     const msg = error?.message || error_messages.VIN_DECODE_FAILED;
+// //     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
+// //   }
+// // };
+
+// //assessment- damageDetect
+// exports.detectVehicleDamage = async (req, res) => {
 //   try {
 //     const { assessmentId } = req.params;
-
 //     if (!assessmentId) {
 //       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
 //     }
-
-//     // ---------------- VIN IMAGE FETCH ----------------
-//     const vinDetail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
-//     if (!vinDetail) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
-//     }
-
-//     const vinImageUrl = vinDetail.vin_image;
-//     if (!vinImageUrl) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
-//     }
-
-//     console.log("Using VIN image from DB:", vinImageUrl);
-
-//     // ---------------- AI VIN Extraction ----------------
-//     const aiUrl = process.env.VIN_AI_URL;
-//     const aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
-
-//     const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
-//     const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
-
-//     if (!vinNumber) {
-//       const msg = aiResponse?.data?.Message || error_messages.VIN_NUMBER_EXTRACTED;
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
-//     }
-
-//     const vinUpper = vinNumber.toUpperCase();
-//     console.log("VIN Extracted by AI:", vinUpper);
-
-//     // ---------------- VIN DECODER ----------------
-//     const apiKey = process.env.VINDECODER_API_KEY;
-//     const secretKey = process.env.VINDECODER_SECRET_KEY;
-//     const baseUrl = process.env.VINDECODER_BASE_URL;
-//     const id = "decode";
-
-//     const hash = crypto
-//       .createHash("sha1")
-//       .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
-//       .digest("hex")
-//       .substring(0, 10);
-
-//     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
-//     console.log("VIN Decoder URL:", vinDecoderUrl);
-
-//     const vinResp = await axios.get(vinDecoderUrl);
-//     const decodeArray = vinResp?.data?.decode || [];
-
-//     const getValue = (label) => {
-//       const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
-//       return item ? item.value : null;
-//     };
-
-//     const vehicleInfo = {
-//       make: getValue("Make"),
-//       model: getValue("Model"),
-//       year: getValue("Model Year"),
-//       engine: getValue("Engine Code"),
-//       body: getValue("Body"),
-//       color: getValue("Color"),
-//       gearbox: getValue("Number of Gears"),
-//     };
-//     console.log("Decoded Vehicle Info:", vehicleInfo);
-
-//     // ---------------- SAVE IN CUSTOMER_ASSESSMENT ----------------
-//     const assessment = await customerAssessmentDao.getById(assessmentId);
-//     if (!assessment) {
+//     const assessmentRecord = await customerAssessmentDao.getById(assessmentId);
+//     if (!assessmentRecord) {
 //       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
 //     }
 
-//     assessment.vin_number = vinUpper;
-//     assessment.decoded = vehicleInfo;
-//     await assessment.save();
+//     // ---------------- Fetch VIN / Images from Details ----------------
+//     const vehicleRecord = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+//     if (!vehicleRecord) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+//     }
+//     console.log("==================920", vehicleRecord)
+//     const imageFields = [
+//       "front_image",
+//       "front_left_image",
+//       "rear_left_image",
+//       "front_right_image",
+//       "rear_right_image",
+//       "rear_image"
+//     ];
 
+//     const imagesPayload = imageFields
+//       .filter(field => vehicleRecord[field])
+//       .map(field => ({
+//         image_url: vehicleRecord[field],
+//         side_of_image: field,
+//         id: assessmentId
+//       }));
+//     console.log("==================941", imagesPayload)
+
+//     if (imagesPayload.length === 0) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.DAMAGE_DETECTION_NOT_FOUND);
+//     }
+
+//     // ---------------- Send to AI ----------------
+//     const aiUrl = "https://python.remotevehicle.quytech.in/analyze-damage";
+//     const aiResponse = await axios.post(aiUrl, {
+//       assessment_id: assessmentId,
+//       images: imagesPayload
+//     });
+//     console.log("===========================953", aiUrl)
+//     const aiResults = aiResponse.data.results;
+//     console.log("===========================955", aiResults)
+
+//     const formattedResults = aiResults.map(item => ({
+//       side_of_image: item.side_of_image,
+//       annotated_image_url: item.annotated_image_url,
+//       user_id: item.user_id || assessmentId,
+//       overlaps: item.overlaps || [],
+//       message: item.message || null
+//     }));
+//     console.log("====================964",formattedResults)
+//     assessmentRecord.damage_analysis = formattedResults;
+//     await assessmentRecord.save();
 //     return successResponse(
 //       req,
 //       res,
-//       {
-//         assessment_id: assessmentId,
-//         vin_image: vinImageUrl,
-//         vin_number: vinUpper,
-//         decoded: vehicleInfo
-//       },
+//       aiResponse.data,
 //       httpStatus.OK,
-//       success_messages.VIN_DECODED
+//       success_messages.DAMAGE_ANALYSIS_DONE
 //     );
 
 //   } catch (error) {
-//     console.error("Error in uploadVINDecoder:", error);
-//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
+//     if (error.response) {
+//       console.error("AI Error Response:", error.response.data);
+//     } else {
+//       console.error("============detectVehicleDamage error============:", error.message);
+//     }
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.DAMAGE_ANALYSIS_FAILED, error);
 //   }
 // };
-
-// exports.uploadVINDecoder = async (req, res) => {
-//   try {
-//     const { assessmentId } = req.params;
-//     if (!assessmentId) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
-//     }
-
-//     // ---------------- VIN IMAGE FETCH ----------------
-//     const vinDetail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
-//     if (!vinDetail) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
-//     }
-
-//     let vinImageUrl = vinDetail.vin_image;
-//     if (!vinImageUrl) {
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
-//     }
-
-//     console.log("Using VIN image from DB:", vinImageUrl);
-
-//     // ---------------- AI VIN Extraction ----------------
-//     const aiUrl = process.env.VIN_AI_URL;
-
-//     let aiResponse;
-//     try {
-//       aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
-//     } catch (aiError) {
-//       const aiMsg = aiError?.response?.data?.message || aiError.message || "AI VIN extraction failed";
-//       console.error("AI Error:", aiMsg);
-//       return errorResponse(req, res, aiError?.response?.status || 500, aiMsg);
-//     }
-
-//     const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
-//     const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
-
-//     if (!vinNumber) {
-//       const msg = aiResponse?.data?.message || error_messages.VIN_NUMBER_EXTRACTED;
-//       return errorResponse(req, res, httpStatus.BAD_REQUEST, msg);
-//     }
-
-//     const vinUpper = vinNumber.toUpperCase();
-//     console.log("VIN Extracted by AI:", vinUpper);
-
-//     const apiKey = process.env.VINDECODER_API_KEY;
-//     const secretKey = process.env.VINDECODER_SECRET_KEY;
-//     const baseUrl = process.env.VINDECODER_BASE_URL;
-//     const id = "decode";
-
-//     const hash = crypto
-//       .createHash("sha1")
-//       .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
-//       .digest("hex")
-//       .substring(0, 10);
-
-//     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
-//     console.log("VIN Decoder URL:", vinDecoderUrl);
-
-//     const vinResp = await axios.get(vinDecoderUrl);
-//     const decodeArray = vinResp?.data?.decode || [];
-
-//     const getValue = (label) => {
-//       const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
-//       return item ? item.value : null;
-//     };
-
-//     const vehicleInfo = {
-//       make: getValue("Make"),
-//       model: getValue("Model"),
-//       year: getValue("Model Year"),
-//       engine: getValue("Engine Code"),
-//       body: getValue("Body"),
-//       color: getValue("Color"),
-//       gearbox: getValue("Number of Gears"),
-//     };
-//     console.log("Decoded Vehicle Info:", vehicleInfo);
-
-//     const assessment = await customerAssessmentDao.getById(assessmentId);
-//     if (!assessment) {
-//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
-//     }
-
-//     assessment.vin_number = vinUpper;
-//     assessment.decoded = vehicleInfo;
-
-//     const savedAssessment = await assessment.save();
-//     console.log("Decoded info saved:", savedAssessment.decoded);
-
-//     return successResponse(
-//       req,
-//       res,
-//       {
-//         assessment_id: assessmentId,
-//         vin_image: vinImageUrl,
-//         vin_number: vinUpper,
-//         decoded: savedAssessment.decoded
-//       },
-//       httpStatus.OK,
-//       success_messages.VIN_DECODED
-//     );
-
-//   } catch (error) {
-//     console.error("Error in uploadVINDecoder:", error);
-//     const msg = error?.message || error_messages.VIN_DECODE_FAILED;
-//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED, error);
-//   }
-// };
-
-//assessment- damageDetect
-exports.detectVehicleDamage = async (req, res) => {
-  try {
-    const { assessmentId } = req.params;
-    if (!assessmentId) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
-    }
-    const assessmentRecord = await customerAssessmentDao.getById(assessmentId);
-    if (!assessmentRecord) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
-    }
-
-    // ---------------- Fetch VIN / Images from Details ----------------
-    const vehicleRecord = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
-    if (!vehicleRecord) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
-    }
-    console.log("==================920", vehicleRecord)
-    const imageFields = [
-      "front_image",
-      "front_left_image",
-      "rear_left_image",
-      "front_right_image",
-      "rear_right_image",
-      "rear_image"
-    ];
-
-    const imagesPayload = imageFields
-      .filter(field => vehicleRecord[field])
-      .map(field => ({
-        image_url: vehicleRecord[field],
-        side_of_image: field,
-        id: assessmentId
-      }));
-    console.log("==================941", imagesPayload)
-
-    if (imagesPayload.length === 0) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.DAMAGE_DETECTION_NOT_FOUND);
-    }
-
-    // ---------------- Send to AI ----------------
-    const aiUrl = "https://python.remotevehicle.quytech.in/analyze-damage";
-    const aiResponse = await axios.post(aiUrl, {
-      assessment_id: assessmentId,
-      images: imagesPayload
-    });
-    console.log("===========================953", aiUrl)
-    const aiResults = aiResponse.data.results;
-    console.log("===========================955", aiResults)
-
-    const formattedResults = aiResults.map(item => ({
-      side_of_image: item.side_of_image,
-      annotated_image_url: item.annotated_image_url,
-      user_id: item.user_id || assessmentId,
-      overlaps: item.overlaps || [],
-      message: item.message || null
-    }));
-    console.log("====================964",formattedResults)
-    assessmentRecord.damage_analysis = formattedResults;
-    await assessmentRecord.save();
-    return successResponse(
-      req,
-      res,
-      aiResponse.data,
-      httpStatus.OK,
-      success_messages.DAMAGE_ANALYSIS_DONE
-    );
-
-  } catch (error) {
-    if (error.response) {
-      console.error("AI Error Response:", error.response.data);
-    } else {
-      console.error("============detectVehicleDamage error============:", error.message);
-    }
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.DAMAGE_ANALYSIS_FAILED, error);
-  }
-};
 
 //add- internal_notes
 exports.updateNotesByAssessment = async (req, res) => {
@@ -1455,134 +1455,134 @@ exports.getAssessmentWithPdf = async (req, res) => {
   }
 };
 
-exports.uploadVINDecoder = async (req, res) => {
-  try {
-    const { assessmentId } = req.params;
-    if (!assessmentId) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
-    }
+// exports.uploadVINDecoder = async (req, res) => {
+//   try {
+//     const { assessmentId } = req.params;
+//     if (!assessmentId) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
+//     }
 
-    // ---------------- VIN IMAGE FETCH ----------------
-    const vinDetail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
-    if (!vinDetail) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
-    }
+//     // ---------------- VIN IMAGE FETCH ----------------
+//     const vinDetail = await customerAssessmentDetailsDao.findOne({ customer_assessment_id: assessmentId });
+//     if (!vinDetail) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.VEHICLE_NOT_FOUND_UPLOAD_VIN_IMAGES);
+//     }
 
-    const vinImageUrl = vinDetail.vin_image;
-    if (!vinImageUrl) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
-    }
+//     const vinImageUrl = vinDetail.vin_image;
+//     if (!vinImageUrl) {
+//       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.VIN_IMAGE_REQUIRED);
+//     }
 
-    console.log("Using VIN image from DB:", vinImageUrl);
-    const aiUrl = process.env.VIN_AI_URL;
+//     console.log("Using VIN image from DB:", vinImageUrl);
+//     const aiUrl = process.env.VIN_AI_URL;
 
-    let aiResponse;
-    try {
-      aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
-    } catch (aiError) {
-      const aiMsg = aiError?.response?.data?.message || aiError.message || "AI VIN extraction failed";
-      console.error("======================aiResponse", aiMsg);
+//     let aiResponse;
+//     try {
+//       aiResponse = await axios.post(aiUrl, { id: assessmentId, image_url: vinImageUrl });
+//     } catch (aiError) {
+//       const aiMsg = aiError?.response?.data?.message || aiError.message || "AI VIN extraction failed";
+//       console.error("======================aiResponse", aiMsg);
 
-      return successResponse(
-        req,
-        res,
-        {
-          assessment_id: assessmentId,
-          vin_image: vinImageUrl,
-          vin_number: null,
-          decoded: null
-        },
-        httpStatus.OK,
-        aiMsg
-      );
-    }
+//       return successResponse(
+//         req,
+//         res,
+//         {
+//           assessment_id: assessmentId,
+//           vin_image: vinImageUrl,
+//           vin_number: null,
+//           decoded: null
+//         },
+//         httpStatus.OK,
+//         aiMsg
+//       );
+//     }
 
-    const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
-    const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
+//     const vinNumberRaw = aiResponse?.data?.VIN_NUMBER;
+//     const vinNumber = typeof vinNumberRaw === "string" ? vinNumberRaw : vinNumberRaw?.toString?.();
 
-    if (!vinNumber) {
-      const aiMsg = aiResponse?.data?.message || "VIN number could not be extracted.";
-      console.warn("AI VIN extraction message:", aiMsg);
+//     if (!vinNumber) {
+//       const aiMsg = aiResponse?.data?.message || "VIN number could not be extracted.";
+//       console.warn("AI VIN extraction message:", aiMsg);
 
-      return successResponse(
-        req,
-        res,
-        {
-          assessment_id: assessmentId,
-          vin_image: vinImageUrl,
-          vin_number: null,
-          decoded: null
-        },
-        httpStatus.OK,
-        aiMsg
-      );
-    }
+//       return successResponse(
+//         req,
+//         res,
+//         {
+//           assessment_id: assessmentId,
+//           vin_image: vinImageUrl,
+//           vin_number: null,
+//           decoded: null
+//         },
+//         httpStatus.OK,
+//         aiMsg
+//       );
+//     }
 
-    const vinUpper = vinNumber.toUpperCase();
-    console.log("VIN Extracted by AI:", vinUpper);
+//     const vinUpper = vinNumber.toUpperCase();
+//     console.log("VIN Extracted by AI:", vinUpper);
 
-    // ---------------- VIN DECODER API ----------------
-    const apiKey = process.env.VINDECODER_API_KEY;
-    const secretKey = process.env.VINDECODER_SECRET_KEY;
-    const baseUrl = process.env.VINDECODER_BASE_URL;
-    const id = "decode";
+//     // ---------------- VIN DECODER API ----------------
+//     const apiKey = process.env.VINDECODER_API_KEY;
+//     const secretKey = process.env.VINDECODER_SECRET_KEY;
+//     const baseUrl = process.env.VINDECODER_BASE_URL;
+//     const id = "decode";
 
-    const hash = crypto
-      .createHash("sha1")
-      .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
-      .digest("hex")
-      .substring(0, 10);
+//     const hash = crypto
+//       .createHash("sha1")
+//       .update(`${vinUpper}|${id}|${apiKey}|${secretKey}`)
+//       .digest("hex")
+//       .substring(0, 10);
 
-    const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
-    console.log("VIN Decoder URL:", vinDecoderUrl);
+//     const vinDecoderUrl = `${baseUrl}/${apiKey}/${hash}/${id}/${vinUpper}.json`;
+//     console.log("VIN Decoder URL:", vinDecoderUrl);
 
-    const vinResp = await axios.get(vinDecoderUrl);
-    const decodeArray = vinResp?.data?.decode || [];
+//     const vinResp = await axios.get(vinDecoderUrl);
+//     const decodeArray = vinResp?.data?.decode || [];
 
-    const getValue = (label) => {
-      const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
-      return item ? item.value : null;
-    };
+//     const getValue = (label) => {
+//       const item = decodeArray.find((d) => d.label.toLowerCase() === label.toLowerCase());
+//       return item ? item.value : null;
+//     };
 
-    const vehicleInfo = {
-      make: getValue("Make"),
-      model: getValue("Model"),
-      year: getValue("Model Year"),
-      engine: getValue("Engine Code"),
-      body: getValue("Body"),
-      color: getValue("Color"),
-      gearbox: getValue("Number of Gears"),
-    };
+//     const vehicleInfo = {
+//       make: getValue("Make"),
+//       model: getValue("Model"),
+//       year: getValue("Model Year"),
+//       engine: getValue("Engine Code"),
+//       body: getValue("Body"),
+//       color: getValue("Color"),
+//       gearbox: getValue("Number of Gears"),
+//     };
 
-    console.log("Decoded Vehicle Info:", vehicleInfo);
+//     console.log("Decoded Vehicle Info:", vehicleInfo);
 
-    const assessment = await customerAssessmentDao.getById(assessmentId);
-    if (!assessment) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
-    }
+//     const assessment = await customerAssessmentDao.getById(assessmentId);
+//     if (!assessment) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ASSESSMENT_NOT_FOUND);
+//     }
 
-    assessment.vin_number = vinUpper;
-    assessment.decoded = vehicleInfo;
-    await assessment.save();
+//     assessment.vin_number = vinUpper;
+//     assessment.decoded = vehicleInfo;
+//     await assessment.save();
 
-    return successResponse(
-      req,
-      res,
-      {
-        assessment_id: assessmentId,
-        vin_image: vinImageUrl,
-        vin_number: vinUpper,
-        decoded: vehicleInfo
-      },
-      httpStatus.OK,
-      success_messages.VIN_DECODED
-    );
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         assessment_id: assessmentId,
+//         vin_image: vinImageUrl,
+//         vin_number: vinUpper,
+//         decoded: vehicleInfo
+//       },
+//       httpStatus.OK,
+//       success_messages.VIN_DECODED
+//     );
 
-  } catch (error) {
-    console.error("Error in uploadVINDecoder:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED);
-  }
-};
+//   } catch (error) {
+//     console.error("Error in uploadVINDecoder:", error);
+//     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED);
+//   }
+// };
 
 
 exports.exportCustomerDetailsPdf = async (req, res) => {
