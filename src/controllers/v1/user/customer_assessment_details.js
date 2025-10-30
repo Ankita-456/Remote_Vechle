@@ -856,11 +856,18 @@ exports.uploadVINDetails = async (req, res) => {
 
     const vinImageUrl = `${process.env.BASE_URL}/vinImage/${req.file.filename}`;
 
+    const { latitude = null, longitude = null } = req.body;
+
     await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, {
       customer_assessment_id: assessmentId,
       vin_image: vinImageUrl,
       status: 1,
+      location_coordinates: {
+        latitude,
+        longitude,
+      },
     });
+
     let uploadMessage = success_messages.VIN_UPLODED || success_messages.VIN_IMAGE_UPLOADED;
     let aiMessage = "";
     let vinNumber = null;
@@ -894,6 +901,10 @@ exports.uploadVINDetails = async (req, res) => {
           upload_message: uploadMessage,
           ai_message: aiMessage,
           vin_decoded_message: success_messages.VIN_DECODED,
+          location_coordinates: {
+            latitude,
+            longitude,
+          },
         },
         httpStatus.OK,
         `${uploadMessage} | ${aiMessage}`
@@ -939,10 +950,16 @@ exports.uploadVINDetails = async (req, res) => {
       console.error("VIN Decoder API Error:", vinErr.message);
       vinDecodedMessage = error_messages.VIN_DECODE_FAILED;
     }
+
     await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, {
       vin_number: vinUpper,
       decoded: vehicleInfo,
+      location_coordinates: {
+        latitude,
+        longitude,
+      },
     });
+
     return successResponse(
       req,
       res,
@@ -954,6 +971,10 @@ exports.uploadVINDetails = async (req, res) => {
         upload_message: uploadMessage,
         ai_message: aiMessage,
         vin_decoded_message: vinDecodedMessage,
+        location_coordinates: {
+          latitude,
+          longitude,
+        },
       },
       httpStatus.OK,
       `${uploadMessage} | ${aiMessage} | ${vinDecodedMessage}`
@@ -964,3 +985,4 @@ exports.uploadVINDetails = async (req, res) => {
     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.VIN_DECODE_FAILED);
   }
 };
+
