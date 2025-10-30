@@ -85,30 +85,30 @@ const customerAssessmentSchema = new mongoose.Schema({
     license_plate: {
         type: String,
     },
-    vin_number: { type: String },       // SB1JC28E90F071898
-    decoded: {                            // Decoded vehicle info
-        make: String,
-        model: String,
-        year: Number,
-        engine: String,
-        body: String,
-        color: String,
-        gearbox: Number
-    },
-    damage_analysis: [
-        {
-            side_of_image: { type: String },
-            annotated_image_url: { type: String },
-            message: { type: String },
-            overlaps: [
-                {
-                    damage: { type: String },
-                    part: { type: String },
-                    ai_message: { type: String },
-                },
-            ],
-        },
-    ],
+    // vin_number: { type: String },       // SB1JC28E90F071898
+    // decoded: {                            // Decoded vehicle info
+    //     make: String,
+    //     model: String,
+    //     year: Number,
+    //     engine: String,
+    //     body: String,
+    //     color: String,
+    //     gearbox: Number
+    // },
+    // damage_analysis: [
+    //     {
+    //         side_of_image: { type: String },
+    //         annotated_image_url: { type: String },
+    //         message: { type: String },
+    //         overlaps: [
+    //             {
+    //                 damage: { type: String },
+    //                 part: { type: String },
+    //                 ai_message: { type: String },
+    //             },
+    //         ],
+    //     },
+    // ],
 },
     {
         timestamps: true // Adds createdAt and updatedAt

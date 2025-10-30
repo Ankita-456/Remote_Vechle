@@ -14,7 +14,7 @@ const { acceptTerms, uploadVINDetails, uploadVINDecoder, uploadAllVehicleImages,
 
 // router.post("/upload-vin/:assessmentId", vinImageUpload.single('vin_photo_url'), uploadVINDetails);
 router.post("/upload-detect/:assessmentId", vinImageUpload.single("vin_photo_url"), uploadVINDetails);
-// router.post("/upload-decoder/:assessmentId", uploadVINDecoder)
+router.put("/decoder/:assessmentId", uploadVINDecoder);
 router.post(
     "/upload-photo/:assessmentId",
     vehicleImageUpload.fields([
@@ -28,7 +28,7 @@ router.post(
     ]),
     uploadAllVehicleImages
 );
-// router.post("/damage-images/:assessmentId", detectVehicleDamage)
+router.put("/damage-images/:assessmentId", detectVehicleDamage);
 router.post("/signature/:assessmentId", signatureImageUpload.single('signature_image'), submitSignatureImage);
 router.put("/update-language/:assessmentId", updatePreferredLanguage);
 router.put("/terms-condition/:assessmentId", acceptTerms);

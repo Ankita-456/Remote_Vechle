@@ -177,3 +177,18 @@ module.exports = {
     return assessment;
   },
 }
+
+
+exports.updateByAssessmentId = async (assessmentId, data) => {
+  try {
+    return await CustomerAssessmentDetails.findOneAndUpdate(
+      { customer_assessment_id: assessmentId },
+      { $set: data },
+      { new: true }
+    );
+  } catch (error) {
+    console.error("Error in updateByAssessmentId (customerAssessmentDetailsDao):", error);
+    throw error;
+  }
+};
+
