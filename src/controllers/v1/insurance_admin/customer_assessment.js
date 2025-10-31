@@ -21,27 +21,6 @@ exports.sendAssessmentLink = async (req, res) => {
       preferred_language, license_plate } = req.body;
     const adminId = req.insurance_admin?._id || null;
 
-    //email check 
-    const existingEmailUser = await userDao.findByEmail(email);
-    if (existingEmailUser) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.BAD_REQUEST,
-        error_messages.EMAIL_ALREADY_USED
-      );
-    }
-    //phone_number:check
-    const existingPhoneUser = await userDao.findByPhoneNumber(phone_number);
-    if (existingPhoneUser) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.BAD_REQUEST,
-        error_messages.PHONE_ALREADY_USED
-      );
-    }
-
     const assessmentExpiry = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000); // 3 days
     let existingUser = await userDao.findByPhoneNumber(phone_number);
 
@@ -565,11 +544,11 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
         ...assessment.toObject(),
         user: user
           ? {
-              name: user.name,
-              email: user.email,
-              status: user.status,
-              phone_number: user.phone_number,
-            }
+            name: user.name,
+            email: user.email,
+            status: user.status,
+            phone_number: user.phone_number,
+          }
           : null,
         details: assessmentDetails,
       },
@@ -722,31 +701,30 @@ exports.getCustomerList = async (req, res) => {
       model = ""
     } = req.query;
 
-    const role = await roleDao.findRole({ role: CONST_KEY.ROLE.USER });
-    if (!role) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
-    }
-
-    const filter = { role_id: role._id };
-
     const skip = (parseInt(page) - 1) * parseInt(limit);
-    const users = await userDao.findUsers(filter, { skip, limit: parseInt(limit) });
 
-    if (!users || users.length === 0) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.ROLE_NOT_FOUND);
+    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds();
+
+    if (!distinctUserIds || distinctUserIds.length === 0) {
+      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_LIST_NOT_FOUND);
     }
     const customerData = await Promise.all(
-      users.map(async (user) => {
-        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(user._id);
+      distinctUserIds.map(async (userId) => {
+        const user = await userDao.getById(userId);
+        if (!user) return null;
+
+        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId);
+        if (!assessment) return null;
 
         return {
           user_id: user._id,
-          name: user.name,
+          customer_assessment_id: assessment._id,
+          full_name: user.name,
           email: user.email,
           phone_number: user.phone_number,
-          license_plate: assessment?.license_plate || null,
-          vin_number: assessment?.vin_number || null,
-          decoded: assessment?.decoded || {
+          license_plate: assessment.license_plate || null,
+          vin_number: assessment.vin_number || null,
+          decoded: assessment.decoded || {
             make: null,
             model: null,
             year: null,
@@ -755,41 +733,32 @@ exports.getCustomerList = async (req, res) => {
             color: null,
             gearbox: null
           },
-          created_at: assessment?.createdAt || null,
-          updated_at: assessment?.updatedAt || null,
+          created_at: assessment.createdAt || null,
+          updated_at: assessment.updatedAt || null,
         };
       })
     );
 
-    let filteredData = [...customerData];
+    let filteredData = customerData.filter(Boolean);
+    filteredData.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     if (vin_number) {
       filteredData = filteredData.filter(item =>
         item.vin_number?.toLowerCase().includes(vin_number.toLowerCase())
       );
-      if (searchQuery) {
-        filteredData = filteredData.filter(item =>
-          item.name?.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-      }
     }
-    else if (model) {
+    if (model) {
       filteredData = filteredData.filter(item =>
         item.decoded?.model?.toLowerCase().includes(model.toLowerCase())
       );
-      if (searchQuery) {
-        filteredData = filteredData.filter(item =>
-          item.name?.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-      }
     }
-
-    else if (searchQuery) {
+    if (searchQuery) {
       filteredData = filteredData.filter(item =>
-        item.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.phone_number?.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
+    const paginatedData = filteredData.slice(skip, skip + parseInt(limit));
     return successResponse(
       req,
       res,
@@ -797,7 +766,7 @@ exports.getCustomerList = async (req, res) => {
         total: filteredData.length,
         page: parseInt(page),
         limit: parseInt(limit),
-        data: filteredData
+        data: paginatedData
       },
       httpStatus.OK,
       success_messages.CUSTOMER_LIST_FETCHED
@@ -818,17 +787,24 @@ exports.getCustomerList = async (req, res) => {
 exports.getCustomerDetailsView = async (req, res) => {
   try {
     const { userId } = req.params;
-
     if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ID_REQUIRED);
+      return errorResponse(
+        req,
+        res,
+        httpStatus.BAD_REQUEST,
+        error_messages.USER_ID_REQUIRED
+      );
     }
-
     const user = await userDao.findOne({ _id: userId });
     if (!user) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
+      return errorResponse(
+        req,
+        res,
+        httpStatus.NOT_FOUND,
+        error_messages.USER_NOT_FOUND
+      );
     }
     const assessments = await customerAssessmentDao.findByUserId(userId);
-
     const response = {
       userDetails: {
         name: user.name,
@@ -837,25 +813,35 @@ exports.getCustomerDetailsView = async (req, res) => {
         customer_note: user.customer_note || null,
         status: user.status,
       },
+
       assessments_history: Array.isArray(assessments)
         ? assessments.map((a) => {
-          const allAiMessages = a.damage_analysis
-            ?.flatMap((d) => d.overlaps?.map((o) => o.ai_message).filter(Boolean))
-            .filter(Boolean);
+            const allAiMessages = a.damage_analysis
+              ?.flatMap((d) =>
+                d.overlaps?.map((o) => o.ai_message).filter(Boolean)
+              )
+              .filter(Boolean);
 
-          return {
-            assessment_id: a._id,
-            outcome: {
-              ai_message: allAiMessages?.length ?
-                allAiMessages.join(", ") : "No damage detection",
-            },
-            assessment_status: a.status,
-            created_at: a.createdAt,
-            updated_at: a.updatedAt,
-          };
-        })
+            return {
+              assessment_id: a._id,
+              license_plate: a.license_plate || null,
+              outcome: {
+                ai_message: allAiMessages?.length
+                  ? allAiMessages.join(", ")
+                  : "No damage detection",
+              },
+              assessment_status: a.status,
+              created_at: a.createdAt,
+              updated_at: a.updatedAt,
+            };
+          })
         : [],
     };
+
+    response.assessments_history.sort(
+      (a, b) => new Date(b.created_at) - new Date(a.created_at)
+    );
+
     return successResponse(
       req,
       res,
@@ -875,6 +861,7 @@ exports.getCustomerDetailsView = async (req, res) => {
     );
   }
 };
+
 
 //block-unblock
 exports.updateCustomerBlockStatus = async (req, res) => {
@@ -969,11 +956,11 @@ exports.getAssessmentWithPdf = async (req, res) => {
         damage_analysis,
       },
       user: user || {},
-      damage_analysis, 
+      damage_analysis,
     };
     const pdfPath = await pdfGenerator.generatePdf(finalData);
     const pdfDownloadLink = `${process.env.BASE_URL}/pdfReport/${path.basename(pdfPath)}`;
-    
+
     return res.status(httpStatus.OK).json({
       code: httpStatus.OK,
       success: true,

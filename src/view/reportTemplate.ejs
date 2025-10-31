@@ -69,6 +69,19 @@
     <tr><th>Gearbox</th><td><%= (decoded && decoded.gearbox) || '-' %></td></tr>
   </table>
 
+    <!-- Location Info -->
+  <h3>Location Coordinates</h3>
+  <table>
+    <tr>
+      <td><strong>Latitude</strong></td>
+      <td><%= (assessment_details && assessment_details.location_coordinates && assessment_details.location_coordinates.latitude) || '—' %></td>
+    </tr>
+    <tr>
+      <td><strong>Longitude</strong></td>
+      <td><%= (assessment_details && assessment_details.location_coordinates && assessment_details.location_coordinates.longitude) || '—' %></td>
+    </tr>
+  </table>
+
   <!-- Vehicle Photos -->
   <h4>Vehicle Photos</h4>
   <table border="1" cellspacing="0" cellpadding="4" style="width:100%; text-align:center;">

@@ -32,6 +32,35 @@ exports.resetPasswordAdmin = {
   }),
 };
 
+exports.changePasswordAdmin = {
+  body: Joi.object()
+    .keys({
+      oldPassword: Joi.string()
+        .required()
+        .messages({
+          "any.required": "Old Password Required",
+          "string.empty": "Old Password empty,please fill old_password"
+        }),
+
+      newPassword: Joi.string()
+        .required()
+        .messages({
+          "any.required": "New password required",
+          "string.empty": "New password empty,please fill new_password"
+        }),
+
+      confirmPassword: Joi.string()
+        .required()
+        .messages({
+          "any.required": "Confirm password required",
+          "string.empty": "Confirm password empty,please fill new confirm_password"
+        }),
+    })
+    .messages({
+      "object.missing": "All fields are required",
+    }),
+};
+
 exports.addSubAdminRole = {
   body: Joi.object().keys({
     role: Joi.string().required(),
@@ -41,7 +70,7 @@ exports.addSubAdminRole = {
           module_id: Joi.string().required(),
           privilege_type: Joi.string().valid(CONST_KEY.PRIVILEGE_TYPE.ADD,
             CONST_KEY.PRIVILEGE_TYPE.EDIT, CONST_KEY.PRIVILEGE_TYPE.VIEW,
-            CONST_KEY.PRIVILEGE_TYPE.DELETE).required()
+            CONST_KEY.PRIVILEGE_TYPE.DELETE, CONST_KEY.PRIVILEGE_TYPE.EDIT_ACTIONS).required()
         })
       )
       .required()

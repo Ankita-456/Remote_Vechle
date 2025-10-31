@@ -56,7 +56,7 @@ const getAll = async ({ page = 1, limit = 10, searchQuery = "" }) => {
 const getByAssessmentWiseID = async (userId) => {
   try {
     return await CustomerAssessment.find({ user_id: userId })
-      .sort({ createdAt: -1 }); 
+      .sort({ createdAt: -1 });
   } catch (err) {
     console.error("DAO Error - getByAssessmentWiseID:", err);
     throw err;
@@ -284,6 +284,14 @@ const updateManyByUserId = async (userId, updateData) => {
     throw err;
   }
 }
+const getDistinctUserIds = async () => {
+  try {
+    return await CustomerAssessment.distinct("user_id", { user_id: { $ne: null } });
+  } catch (err) {
+    console.error(err);
+    throw err;
+  }
+};
 
 module.exports = {
   create,
@@ -306,5 +314,6 @@ module.exports = {
   updateInternalNotes,
   getAssessmentById,
   updateManyByUserId,
-  getByAssessmentWiseID
+  getByAssessmentWiseID,
+  getDistinctUserIds
 };

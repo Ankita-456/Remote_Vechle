@@ -593,7 +593,7 @@ module.exports.getModulePermissions = async (req, res) => {
             permissionMap[perm.module_id].push(perm.privilege_type);
         });
         const defaultAccessMap = {
-            "Dashboard": [{ name: "View" },{ name: "All" },],
+            "Dashboard": [{ name: "View" }, { name: "All" },],
             "Assessments Management": [
                 { name: "Add" },
                 { name: "View" },
@@ -603,13 +603,6 @@ module.exports.getModulePermissions = async (req, res) => {
             "Customer Management": [
                 { name: "View" },
                 { name: "Edit_Action" },
-                { name: "All" },
-            ],
-            "Sub-Admin Management": [
-                { name: "Add" },
-                { name: "Edit" },
-                { name: "View" },
-                { name: "Delete" },
                 { name: "All" },
             ],
             "Help And Support": [

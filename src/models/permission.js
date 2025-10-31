@@ -17,7 +17,7 @@ const PermissionManagementSchema = new Schema(
       type: String,
       enum: [CONST_KEY.PRIVILEGE_TYPE.ADD, CONST_KEY.PRIVILEGE_TYPE.EDIT,
       CONST_KEY.PRIVILEGE_TYPE.VIEW, CONST_KEY.PRIVILEGE_TYPE.DELETE,
-      CONST_KEY.PRIVILEGE_TYPE.Edit_Action]
+      CONST_KEY.PRIVILEGE_TYPE.EDIT_ACTIONS]
     },
     revoke: {
       type: Boolean,
