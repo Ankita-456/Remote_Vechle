@@ -25,8 +25,8 @@ const { sendAssessmentLink, getAllAssessments, getAssessmentById, getAssessments
     updateCustomerBlockStatus,
     getExportCustomerDetailsView,
     getAssessmentWithPdf,
-    exportCustomerDetailsPdf, 
-    getAssessmentView} = require("../../../controllers/v1/insurance_admin/customer_assessment");
+    exportCustomerDetailsPdf,
+    getAssessmentView } = require("../../../controllers/v1/insurance_admin/customer_assessment");
 const { createSupportTicket, updateSupportTicket, getSupportTickets, getSupportTicketById } = require("../../../controllers/v1/insurance_admin/supportAdminController");
 const supportAdminValidate = require("../../../validator/supportAdminValidate");
 const { imageUpload } = require("../../../utils/fileUpload");
@@ -36,7 +36,7 @@ const { getDashboardAdminAssessmentCount, getAssessmentsList } = require("../../
 router.post('/login', validate(insuranceAdminvalidate.loginAdmin), insuranceAdminAuthController.insuranceAdminLogin)
 router.post('/forgotPassword', validate(insuranceAdminvalidate.forgotPasswordAdmin), insuranceAdminAuthController.forgotPassword)
 router.post('/resetPassword', validate(insuranceAdminvalidate.resetPasswordAdmin), insuranceAdminAuthController.resetPassword)
-router.post("/change", verifyInsuranceAdminToken, insuranceAdminAuthController.changePassword);
+router.post("/change", validate(insuranceAdminvalidate.changePasswordAdmin), verifyInsuranceAdminToken, insuranceAdminAuthController.changePassword);
 router.post("/logout", verifyInsuranceAdminToken, insuranceAdminAuthController.logout);
 router.get("/profile", verifyInsuranceAdminToken, insuranceAdminAuthController.getProfile);
 
@@ -93,8 +93,8 @@ router.put("/expired/:assessmentId", updateExpiredAssessmentById);
 // router.put("/damage-images/:assessmentId", detectVehicleDamage);
 router.get("/export/:id", getAssessmentWithPdf);
 //----------------------customer-management----------------------------//
-router.get("/customer-list", getCustomerList);
-router.get("/customer-view/:userId", getCustomerDetailsView);
+router.get("/customer-list", verifyInsuranceAdminToken, getCustomerList);
+router.get("/customer-view/:userId",verifyInsuranceAdminToken, getCustomerDetailsView);
 router.put("/block-unblock/:userId", updateCustomerBlockStatus);
 router.put("/internal-notes/:userId", updateNotesByAssessment);
 router.get("/report-export/:userId", exportCustomerDetailsPdf)
