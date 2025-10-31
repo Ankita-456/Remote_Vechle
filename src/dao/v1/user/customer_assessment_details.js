@@ -196,18 +196,18 @@ module.exports = {
     }
   },
 
-  updateByAssessmentId: async (assessmentId, updateData) => {
-    try {
-      return await CustomerAssessmentDetails.findOneAndUpdate(
-        { customer_assessment_id: new mongoose.Types.ObjectId(assessmentId) },
-        { $set: updateData },
-        { new: true }
-      );
-    } catch (error) {
-      console.error("Error in updateByAssessmentId:", error);
-      throw error;
-    }
-  },
+updateByAssessmentId: async (assessmentId, updateData) => {
+  try {
+    return await CustomerAssessmentDetails.findOneAndUpdate(
+      { customer_assessment_id: new mongoose.Types.ObjectId(assessmentId) },
+      { $set: updateData },
+      { new: true, upsert: true }
+    );
+  } catch (error) {
+    console.error("Error in updateByAssessmentId:", error);
+    throw error;
+  }
+},
 
   updateLocationCoordinates: async (assessmentId, coords) => {
     return await CustomerAssessmentDetails.findOneAndUpdate(
