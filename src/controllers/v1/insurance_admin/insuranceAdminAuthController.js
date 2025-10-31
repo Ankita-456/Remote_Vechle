@@ -14,7 +14,7 @@ const error_messages = require("../../../helpers/error_messages");
 const insuranceAdminDetailsDao = require("../../../dao/v1/insurance_admin/insuranceAdminDetailsDao");
 const subAdminDao = require("../../../dao/v1/insurance_admin/subAdminDao");
 const mongoose = require("mongoose");
-const { getSuccessMessages } = require("../../../helpers/helperFunction");
+const { getSuccessMessages, getErrorMessages } = require("../../../helpers/helperFunction");
 
 module.exports.insuranceAdminLogin = async (req, res) => {
     const { email, password } = req.body;
@@ -373,101 +373,202 @@ exports.logout = async (req, res) => {
 //   }
 // };
 
-
-
 exports.getProfile = async (req, res) => {
-  try {
-    const userId = req.insurance_admin._id;
-    const user = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
+    try {
+        const userId = req.insurance_admin._id;
+        const user = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
 
-    if (!user) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+        if (!user) {
+            const messages = await getErrorMessages(req);
+            const ERROR_MESSAGE = messages.ERROR;
+            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+        }
+
+        const detail = await insuranceAdminDetailsDao.findByUserId(userId);
+        const roleData = await roleDao.findRoleById(user.role_id);
+
+        const userLanguage = (detail?.language && detail.language[0]) || "en";
+        req.insurance_admin.language = userLanguage;
+
+        const successMessages = await getSuccessMessages(req);
+        const errorMessages = await getErrorMessages(req);
+        const SUCCESS_MESSAGE = successMessages.SUCCESS;
+        const ERROR_MESSAGE = errorMessages.ERROR;
+
+        console.log("=============== SUCCESS MESSAGE LOADED ===============");
+        console.log(SUCCESS_MESSAGE);
+        console.log("=============== ERROR_MESSAGE MESSAGE LOADED ===============", ERROR_MESSAGE);
+
+        const isSubAdmin = !!user.created_by && roleData && roleData.role !== "Insurance_Admin";
+
+        if (isSubAdmin) {
+            const permissions = await subAdminDao.findByRoleIdAndCreator(
+                user.role_id._id,
+                user.created_by
+            );
+
+            const formattedPermissions = permissions.map((p) => ({
+                module_id: p.module_id?._id || null,
+                module_name: p.module_id?.name || null,
+                privilege_type: p.privilege_type || null,
+                revoke: p.revoke ?? false,
+            }));
+
+            const subAdminData = {
+                _id: user._id,
+                role_type: "sub_admin",
+                name: user.name,
+                email: user.email,
+                phone_number: user.phone_number || null,
+                status: user.status,
+                created_by: user.created_by,
+                role: roleData
+                    ? {
+                        _id: roleData._id,
+                        role: roleData.role,
+                        editable: roleData.editable,
+                        status: roleData.status,
+                    }
+                    : null,
+                permissions: formattedPermissions,
+                detail: detail || null,
+            };
+
+            return successResponse(
+                req,
+                res,
+                subAdminData,
+                httpStatus.OK,
+                SUCCESS_MESSAGE.PROFILE_FETCHED
+            );
+        }
+
+        // ---- Admin condition ----
+        const adminData = {
+            _id: user._id,
+            role_type: "admin",
+            role_id: user.role_id,
+            name: user.name,
+            email: user.email,
+            phone_number: user.phone_number,
+            status: user.status,
+            detail: detail || null,
+            created_by: user.created_by || null,
+        };
+
+        return successResponse(
+            req,
+            res,
+            adminData,
+            httpStatus.OK,
+            SUCCESS_MESSAGE.PROFILE_FETCHED
+        );
+    } catch (error) {
+        console.error("Get profile error:", error);
+        const messages = await getErrorMessages(req);
+        const ERROR_MESSAGE = messages.ERROR;
+        return errorResponse(
+            req,
+            res,
+            httpStatus.INTERNAL_SERVER_ERROR,
+            ERROR_MESSAGE.SERVER_ERROR
+        );
     }
-
-    const detail = await insuranceAdminDetailsDao.findByUserId(userId);
-    const roleData = await roleDao.findRoleById(user.role_id);
-
-    // 🟢 determine user's preferred language
-    const userLanguage = (detail?.language && detail.language[0]) || "en";
-    req.insurance_admin.language = userLanguage; // attach dynamically to req for helper
-
-    // 🟢 fetch localized success messages
-    const messages = await getSuccessMessages(req);
-    const SUCCESS_MESSAGE = messages.SUCCESS;
-    console.log("=============== SUCCESS MESSAGE LOADED ===============");
-    console.log(SUCCESS_MESSAGE);
-
-    const isSubAdmin = !!user.created_by && roleData && roleData.role !== "Insurance_Admin";
-
-    if (isSubAdmin) {
-      const permissions = await subAdminDao.findByRoleIdAndCreator(
-        user.role_id._id,
-        user.created_by
-      );
-
-      const formattedPermissions = permissions.map((p) => ({
-        module_id: p.module_id?._id || null,
-        module_name: p.module_id?.name || null,
-        privilege_type: p.privilege_type || null,
-        revoke: p.revoke ?? false,
-      }));
-
-      const subAdminData = {
-        _id: user._id,
-        role_type: "sub_admin",
-        name: user.name,
-        email: user.email,
-        phone_number: user.phone_number || null,
-        status: user.status,
-        created_by: user.created_by,
-        role: roleData
-          ? {
-              _id: roleData._id,
-              role: roleData.role,
-              editable: roleData.editable,
-              status: roleData.status,
-            }
-          : null,
-        permissions: formattedPermissions,
-        detail: detail || null,
-      };
-
-      return successResponse(
-        req,
-        res,
-        subAdminData,
-        httpStatus.OK,
-        SUCCESS_MESSAGE.PROFILE_FETCHED
-      );
-    }
-
-    // ---- Admin condition ----
-    const adminData = {
-      _id: user._id,
-      role_type: "admin",
-      role_id: user.role_id,
-      name: user.name,
-      email: user.email,
-      phone_number: user.phone_number,
-      status: user.status,
-      detail: detail || null,
-      created_by: user.created_by || null,
-    };
-
-    return successResponse(
-      req,
-      res,
-      adminData,
-      httpStatus.OK,
-      SUCCESS_MESSAGE.PROFILE_FETCHED
-    );
-  } catch (error) {
-    console.error("❌ Get profile error:", error);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      ERROR_MESSAGE.SERVER_ERROR
-    );
-  }
 };
+
+
+// exports.getProfile = async (req, res) => {
+//   try {
+//     const userId = req.insurance_admin._id;
+//     const user = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
+
+//     if (!user) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
+//     }
+
+//     const detail = await insuranceAdminDetailsDao.findByUserId(userId);
+//     const roleData = await roleDao.findRoleById(user.role_id);
+
+//     // 🟢 determine user's preferred language
+//     const userLanguage = (detail?.language && detail.language[0]) || "en";
+//     req.insurance_admin.language = userLanguage; // attach dynamically to req for helper
+
+//     const messages = await getSuccessMessages(req);
+//     const SUCCESS_MESSAGE = messages.SUCCESS;
+//     console.log("=============== SUCCESS MESSAGE LOADED ===============");
+//     console.log(SUCCESS_MESSAGE);
+
+//     const isSubAdmin = !!user.created_by && roleData && roleData.role !== "Insurance_Admin";
+
+//     if (isSubAdmin) {
+//       const permissions = await subAdminDao.findByRoleIdAndCreator(
+//         user.role_id._id,
+//         user.created_by
+//       );
+
+//       const formattedPermissions = permissions.map((p) => ({
+//         module_id: p.module_id?._id || null,
+//         module_name: p.module_id?.name || null,
+//         privilege_type: p.privilege_type || null,
+//         revoke: p.revoke ?? false,
+//       }));
+
+//       const subAdminData = {
+//         _id: user._id,
+//         role_type: "sub_admin",
+//         name: user.name,
+//         email: user.email,
+//         phone_number: user.phone_number || null,
+//         status: user.status,
+//         created_by: user.created_by,
+//         role: roleData
+//           ? {
+//               _id: roleData._id,
+//               role: roleData.role,
+//               editable: roleData.editable,
+//               status: roleData.status,
+//             }
+//           : null,
+//         permissions: formattedPermissions,
+//         detail: detail || null,
+//       };
+
+//       return successResponse(
+//         req,
+//         res,
+//         subAdminData,
+//         httpStatus.OK,
+//         SUCCESS_MESSAGE.PROFILE_FETCHED
+//       );
+//     }
+
+//     // ---- Admin condition ----
+//     const adminData = {
+//       _id: user._id,
+//       role_type: "admin",
+//       role_id: user.role_id,
+//       name: user.name,
+//       email: user.email,
+//       phone_number: user.phone_number,
+//       status: user.status,
+//       detail: detail || null,
+//       created_by: user.created_by || null,
+//     };
+
+//     return successResponse(
+//       req,
+//       res,
+//       adminData,
+//       httpStatus.OK,
+//       SUCCESS_MESSAGE.PROFILE_FETCHED
+//     );
+//   } catch (error) {
+//     console.error("❌ Get profile error:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       ERROR_MESSAGE.SERVER_ERROR
+//     );
+//   }
+// };

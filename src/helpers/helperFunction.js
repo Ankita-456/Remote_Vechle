@@ -45,7 +45,44 @@ const getSuccessMessages = async (req) => {
   }
 };
 
+const getErrorMessages = async (req) => {
+  console.log("========== getErrorMessages called ==========");
+
+  try {
+    let error_message = require("../helpers/error_messages_english");
+    const user = req.insurance_admin || req.user;
+    const userLanguage = user?.language || "en";
+
+    console.log("=======User Language=========", userLanguage);
+
+    switch (userLanguage.toLowerCase()) {
+      case CONST_KEY.TENANT_LANGUAGE.GREEK:
+      case "gr":
+        error_message = require("../helpers/error_messages_greek");
+        break;
+      case CONST_KEY.TENANT_LANGUAGE.RUSSIAN:
+      case "ru":
+        error_message = require("../helpers/error_messages_russian");
+        break;
+      case CONST_KEY.TENANT_LANGUAGE.HIBRU:
+      case "he":
+        error_message = require("../helpers/error_messages_hibru");
+        break;
+      default:
+        error_message = require("../helpers/error_messages_english");
+    }
+
+    console.log("error message file:", Object.keys(error_message.ERROR));
+    return error_message;
+  } catch (error) {
+    console.error("Error in getErrorMessages:", error);
+    const fallback = require("../helpers/error_messages_english");
+    return fallback;
+  }
+};
+
 module.exports = {
   isJson,
-  getSuccessMessages
+  getSuccessMessages,
+  getErrorMessages
 };
