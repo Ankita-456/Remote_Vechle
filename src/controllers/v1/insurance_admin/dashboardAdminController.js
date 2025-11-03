@@ -8,12 +8,122 @@ const dashboardAdminDao = require("../../../dao/v1/insurance_admin/dashboardAdmi
 const userDao = require("../../../dao/v1/user/userDao");
 
 // Assessment count fetch 
+// exports.getDashboardAdminAssessmentCount = async (req, res) => {
+//   try {
+//     let { filterType } = req.query;
+
+//     let start, end;
+//     let dateFilter = {};
+//     if (!filterType) {
+//       dateFilter = {};
+//     } else {
+//       switch (filterType) {
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.TODAY:
+//           start = moment().startOf("day").toDate();
+//           end = moment().endOf("day").toDate();
+//           break;
+
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.WEEK:
+//           start = moment().startOf("week").toDate();
+//           end = moment().endOf("week").toDate();
+//           break;
+
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.MONTH:
+//           start = moment().startOf("month").toDate();
+//           end = moment().endOf("month").toDate();
+//           break;
+
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.YEAR:
+//           start = moment().startOf("year").toDate();
+//           end = moment().endOf("year").toDate();
+//           break;
+
+//         default:
+//           return errorResponse(
+//             req,
+//             res,
+//             httpStatus.BAD_REQUEST,
+//             ERROR_MESSAGE.INVALID_FILTER_TYPE
+//           );
+//       }
+
+//       if (start && end) {
+//         dateFilter.createdAt = { $gte: start, $lte: end };
+//       }
+//     }
+
+//     // Fetch assessments
+//     const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(dateFilter);
+//     let completedCount = 0;
+//     let pendingCount = 0;
+//     let expiredCount = 0;
+//     let flaggedCount = 0;
+//     let SubmittedCount = 0;
+
+//     if (Array.isArray(assessments) && assessments.length > 0) {
+//       assessments.forEach((a) => {
+//         switch (a.status) {
+//           case CONST_KEY.STATUS.COMPLETED:
+//             completedCount++;
+//             break;
+//           case CONST_KEY.STATUS.PENDING:
+//             pendingCount++;
+//             break;
+//           case CONST_KEY.STATUS.EXPIRED:
+//             expiredCount++;
+//             break;
+//           case CONST_KEY.STATUS.FLAGGED_FOR_REVIEW:
+//             flaggedCount++;
+//             break;
+//           case CONST_KEY.STATUS.SUBMITTED:
+//             SubmittedCount++;
+//             break;
+//           default:
+//             break;
+//         }
+//       });
+//     }
+
+//     const total = assessments?.length || 0;
+//     const completedPercentage =
+//       total > 0 ? ((completedCount / total) * 100).toFixed(2) + "%" : "0.00%";
+
+//     const result = {
+//       total,
+//       completed: completedCount,
+//       pending: pendingCount,
+//       expired: expiredCount,
+//       flaggedReview: flaggedCount,
+//       submitted: SubmittedCount,
+//       completedPercentage,
+//     };
+
+//     return successResponse(
+//       req,
+//       res,
+//       result,
+//       httpStatus.OK,
+//       SUCCESS_MESSAGE.DASHBOARD_ASSESSMENT_SUCCESS
+//     );
+
+//   } catch (error) {
+//     console.error("Dashboard error:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       ERROR_MESSAGE.SERVER_ERROR
+//     );
+//   }
+// };
+
 exports.getDashboardAdminAssessmentCount = async (req, res) => {
   try {
-    let { filterType } = req.query;
+    let { filterType, startDate, endDate } = req.query;
 
     let start, end;
     let dateFilter = {};
+
     if (!filterType) {
       dateFilter = {};
     } else {
@@ -38,6 +148,19 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
           end = moment().endOf("year").toDate();
           break;
 
+        case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.CUSTOM:
+          if (!startDate || !endDate) {
+            return errorResponse(
+              req,
+              res,
+              httpStatus.BAD_REQUEST,
+              ERROR_MESSAGE.FROMDATE_TODATE_REQUIRED
+            );
+          }
+          start = moment(startDate).startOf("day").toDate();
+          end = moment(endDate).endOf("day").toDate();
+          break;
+
         default:
           return errorResponse(
             req,
@@ -54,6 +177,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
 
     // Fetch assessments
     const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(dateFilter);
+
     let completedCount = 0;
     let pendingCount = 0;
     let expiredCount = 0;
@@ -117,65 +241,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
   }
 };
 
-
 //Assessment list fetch all
-// exports.getAssessmentsList = async (req, res) => {
-//   try {
-//     const { page = 1, limit = 10, status } = req.query;
-//     const insurance_admin_id = req.insurance_admin._id;
-
-//     const filter = { insurance_admin_id };
-
-//     if (status && !isNaN(Number(status))) {
-//       filter.status = Number(status);
-//     }
-//     const { data: assessments, pagination } =
-//       await dashboardAdminDao.getAllWithPagination(page, limit, filter);
-//     const enrichedAssessments = assessments?.length
-//       ? await Promise.all(
-//         assessments.map(async (assessment) => {
-//           let user = null;
-//           try {
-//             user = await userDao.getById(assessment.user_id);
-//           } catch (e) {
-//             console.error("Error fetching user:", assessment._id, e);
-//           }
-
-//           return {
-//             ...assessment,
-//             user: user
-//               ? {
-//                 _id: user._id,
-//                 name: user.name,
-//                 email: user.email,
-//                 status: user.status,
-//                 phone_number: user.phone_number,
-//               }
-//               : null,
-//           };
-//         })
-//       )
-//       : [];
-
-//     return successResponse(
-//       req,
-//       res,
-//       { assessments: enrichedAssessments, pagination },
-//       httpStatus.OK,
-//       SUCCESS_MESSAGE.ASSESSMENT_LIST
-//     );
-//   } catch (error) {
-//     console.error("Error fetching assessments:", error);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       ERROR_MESSAGE.SERVER_ERROR
-//     );
-//   }
-// };
-
-
 exports.getAssessmentsList = async (req, res) => {
   try {
     const { page = 1, limit = 10, status, search = "" } = req.query;

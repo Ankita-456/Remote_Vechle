@@ -83,18 +83,18 @@ router.post("/resend-link", verifyInsuranceAdminToken,
 //router.get("/fetch-list", getAllAssessments);
 router.get("/assessment_details/:id", getAssessmentById);
 router.get("/assessment_status", verifyInsuranceAdminToken, getAssessmentsByStatus);
-router.put("/status/:assessmentId", updateAssessmentStatus);
+router.put("/status/:assessmentId", verifyInsuranceAdminToken, updateAssessmentStatus);
 router.put("/flag/:assessmentId",
     validate(customerAssessmentValidation.flagForReviewValidation), flagForReview);
 router.put("/action/:assessmentId", validate(customerAssessmentValidation.updateAssessmentActionValidation), updateAssessmentActionOnly);
-router.get("/submit/:id", getSubmittedAssessmentWithDetails);
+router.get("/submit/:id", verifyInsuranceAdminToken, getSubmittedAssessmentWithDetails);
 router.put("/expired/:assessmentId", updateExpiredAssessmentById);
 // router.put("/decoder/:assessmentId", uploadVINDecoder);
 // router.put("/damage-images/:assessmentId", detectVehicleDamage);
 router.get("/export/:id", getAssessmentWithPdf);
 //----------------------customer-management----------------------------//
 router.get("/customer-list", verifyInsuranceAdminToken, getCustomerList);
-router.get("/customer-view/:userId",verifyInsuranceAdminToken, getCustomerDetailsView);
+router.get("/customer-view/:userId", verifyInsuranceAdminToken, getCustomerDetailsView);
 router.put("/block-unblock/:userId", updateCustomerBlockStatus);
 router.put("/internal-notes/:userId", updateNotesByAssessment);
 router.get("/report-export/:userId", exportCustomerDetailsPdf)

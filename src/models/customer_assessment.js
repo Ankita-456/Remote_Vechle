@@ -16,16 +16,14 @@ const customerAssessmentSchema = new mongoose.Schema({
     policy_number: {
         type: String,
     },
-    preferred_language: {
-        type: String,
-        enum: ["English", "Greek", "Russian", "Hebrew"],
-        default: "English"
-    },
-    // assessment_status: {
+    // preferred_language: {
     //     type: String,
-    //     enum: ["Pending", "Completed", "Expired", "Flagged for Review"],
-    //     default: "Pending"
+    //     enum: ["English", "Greek", "Russian", "Hebrew"],
+    //     default: "English"
     // },
+    preferred_language: {
+        type: [String]
+    },
     status: {
         type: Number,
         default: CONST_KEY.STATUS.ACTIVE
