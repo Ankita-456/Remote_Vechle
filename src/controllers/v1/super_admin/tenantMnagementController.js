@@ -12,6 +12,7 @@ const insuranceAdminAuthDao = require("../../../dao/v1/insurance_admin/insurance
 const roleDao = require("../../../dao/v1/common/roleDao");
 const config = require("../../../config/config");
 const emailTemplate = require("../../../utils/emailTemplate");
+const { getErrorMessages, getSuccessMessages } = require("../../../helpers/helperFunction");
 //-------------------create_tenants-------------------------------//
 
 exports.createTenant = async (req, res) => {
@@ -139,13 +140,13 @@ exports.updateTenants = async (req, res) => {
                 return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ALREADY_REGISTER);
             }
             // Generate random password
-           const randomPassword = crypto.randomBytes(6).toString("hex"); // e.g. "a1b2c3d4e5f6"
-           const hashedPassword = await bcrypt.hash(randomPassword, 10);
+            const randomPassword = crypto.randomBytes(6).toString("hex"); // e.g. "a1b2c3d4e5f6"
+            const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
             userUpdateData = {
                 ...userUpdateData,
-                email : companyAdminEmail,
-                password : hashedPassword
+                email: companyAdminEmail,
+                password: hashedPassword
             }
 
             const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`; // URL for Insurance Admin login
@@ -157,9 +158,9 @@ exports.updateTenants = async (req, res) => {
 
         let file = req.file
         const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : null
-        console.log('userUpdateData ',userUpdateData)
+        console.log('userUpdateData ', userUpdateData)
         // Update User
-       let updatedUser = await insuranceAdminAuthDao.updateInsuranceAdmin({ _id: tenantId }, userUpdateData);
+        let updatedUser = await insuranceAdminAuthDao.updateInsuranceAdmin({ _id: tenantId }, userUpdateData);
 
         // Update InsuranceAdminDetail
         const insuranceUpdateData = {
@@ -260,26 +261,73 @@ exports.getTenants = async (req, res) => {
 
 //-------------------tenants_details--------------------------------//
 
+// exports.getTenantById = async (req, res) => {
+//     try {
+//         const { tenantId } = req.params;
+
+//         const user = await insuranceDao.getTenantDetail({ user_id: tenantId, status: CONST_KEY.STATUS.ACTIVE });
+//         if (!user) {
+//             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
+//         }
+//         if (user.user_id) {
+//             const { password, ...userWithoutPassword } = user.user_id._doc || user.user_id;
+//             user.user_id = userWithoutPassword;
+//         }
+//         return successResponse(req, res, user, httpStatus.OK, success_messages.TENANT_DETAIL);
+
+//     } catch (error) {
+//         console.error("Error fetching tenant by ID:", error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_DETAIL_FAILED);
+//     }
+// };
+
 exports.getTenantById = async (req, res) => {
     try {
         const { tenantId } = req.params;
 
-        const user = await insuranceDao.getTenantDetail({ user_id: tenantId, status: CONST_KEY.STATUS.ACTIVE });
+        const user = await insuranceDao.getTenantDetail({
+            user_id: tenantId,
+            status: CONST_KEY.STATUS.ACTIVE,
+        });
+
         if (!user) {
-            return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
+            const messages = await getErrorMessages(req);
+            const ERROR_MESSAGE = messages.ERROR;
+            return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
         }
+
+        const tenantLanguage = (user?.language && user.language[0]) || "en";
+        req.insurance_admin = { language: tenantLanguage };
+
+        console.log("=======================305", req.language)
+        const successMessages = await getSuccessMessages(req);
+        const errorMessages = await getErrorMessages(req);
+        const SUCCESS_MESSAGE = successMessages.SUCCESS;
+        const ERROR_MESSAGE = errorMessages.ERROR;
+
+        console.log("=============== SUCCESS MESSAGE LOADED 312===============");
+        console.log(SUCCESS_MESSAGE);
+        console.log("=============== ERROR_MESSAGE MESSAGE LOADED ===============", ERROR_MESSAGE);
         if (user.user_id) {
             const { password, ...userWithoutPassword } = user.user_id._doc || user.user_id;
             user.user_id = userWithoutPassword;
         }
-        return successResponse(req, res, user, httpStatus.OK, success_messages.TENANT_DETAIL);
+        return successResponse(req, res, user, httpStatus.OK, SUCCESS_MESSAGE.TENANT_DETAIL);
 
     } catch (error) {
         console.error("Error fetching tenant by ID:", error);
-        return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_DETAIL_FAILED);
+
+        const messages = await getErrorMessages(req);
+        const ERROR_MESSAGE = messages.ERROR;
+
+        return errorResponse(
+            req,
+            res,
+            httpStatus.INTERNAL_SERVER_ERROR,
+            ERROR_MESSAGE.TENANT_DETAIL_FAILED
+        );
     }
 };
-
 //-----------------------update_tenats-------------------------------//
 
 exports.tenantStatusUpdate = async (req, res) => {

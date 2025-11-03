@@ -70,7 +70,8 @@ exports.addSubAdminRole = {
           module_id: Joi.string().required(),
           privilege_type: Joi.string().valid(CONST_KEY.PRIVILEGE_TYPE.ADD,
             CONST_KEY.PRIVILEGE_TYPE.EDIT, CONST_KEY.PRIVILEGE_TYPE.VIEW,
-            CONST_KEY.PRIVILEGE_TYPE.DELETE, CONST_KEY.PRIVILEGE_TYPE.EDIT_ACTIONS).required()
+            CONST_KEY.PRIVILEGE_TYPE.DELETE, CONST_KEY.PRIVILEGE_TYPE.EDIT_ACTIONS,
+            CONST_KEY.PRIVILEGE_TYPE.ALL).required()
         })
       )
       .required()
@@ -101,7 +102,9 @@ exports.updateSubAdminRole = {
             CONST_KEY.PRIVILEGE_TYPE.ADD,
             CONST_KEY.PRIVILEGE_TYPE.EDIT,
             CONST_KEY.PRIVILEGE_TYPE.VIEW,
-            CONST_KEY.PRIVILEGE_TYPE.DELETE
+            CONST_KEY.PRIVILEGE_TYPE.DELETE,
+            CONST_KEY.PRIVILEGE_TYPE.EDIT_ACTIONS,
+            CONST_KEY.PRIVILEGE_TYPE.ALL
           ).required()
         })
       )
@@ -110,6 +113,15 @@ exports.updateSubAdminRole = {
   params: Joi.object().keys({
     role_id: Joi.string().required()
   })
+};
+
+exports.addSubAdmin = {
+  body: Joi.object().keys({
+    role_id: Joi.string().required(),
+    name: Joi.string().required(),
+    email: Joi.string().email().required(),
+    password: Joi.string().required(),
+  }),
 };
 
 exports.updateSubAdmin = {
