@@ -13,6 +13,7 @@ const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
 const mongoose = require("mongoose");
 const pdfGenerator = require('../../../utils/pdfGenrator');
 const path = require("path");
+const { getSuccessMessages, getErrorMessages } = require('../../../helpers/helperFunction');
 
 // Create assessment & send SMS link
 exports.sendAssessmentLink = async (req, res) => {
@@ -61,7 +62,7 @@ exports.sendAssessmentLink = async (req, res) => {
       user_id: existingUser._id,
       insurance_admin_id: adminId,
       policy_number,
-      preferred_language,
+      preferred_language: [preferred_language],
       license_plate,
       status: CONST_KEY.STATUS.PENDING,
       expiresAt: assessmentExpiry,
@@ -291,13 +292,109 @@ exports.updateAssessmentStatus = async (req, res) => {
 };
 
 //get assessment by status list
+// exports.getAssessmentsByStatus = async (req, res) => {
+//   try {
+//     const { page = 1, limit = 10, searchQuery = "", status } = req.query;
+//     const insurance_admin_id = req.insurance_admin._id
+//     // Default ACTIVE (1)
+//     //let statusFilter = STATUS.ACTIVE;
+//     let statusFilter
+//     if (status !== undefined) {
+//       const numericStatus = Number(status);
+//       const allowedStatuses = Object.values(STATUS);
+//       if (allowedStatuses.includes(numericStatus)) {
+//         statusFilter = numericStatus;
+//       }
+//     }
+
+//     const { data: assessments, pagination } = await customerAssessmentDao.getByStatusDirect(
+//       statusFilter,
+//       page,
+//       limit,
+//       searchQuery,
+//       insurance_admin_id
+//     );
+//     //console.log("************111111111111",assessments)
+//     //console.log("************pagination",pagination)
+
+
+//     let enrichedAssessments
+//     if (assessments && assessments.length > 0) {
+
+//       enrichedAssessments = await Promise.all(
+//         assessments.map(async (assessment) => {
+//           let user = null;
+//           let details = null;
+//           try {
+//             user = await userDao.getById(assessment.user_id);
+//           } catch (e) {
+//             console.error("Error fetching user for assessment:", assessment._id, e);
+//           }
+
+//           try {
+//             // Fetch CustomerAssessmentDetails using customer_assessment_id
+//             details = await customerAssessmentDetailsDao.findOne({
+//               customer_assessment_id: assessment._id
+//             })//.select("vin_number vin_image decoded");
+//           } catch (e) {
+//             console.error("Error fetching assessment details:", assessment._id, e);
+//           }
+
+//           return {
+//             ...assessment.toObject(),
+//             // vin_number: details ? details.vin_number : null,
+//             user: user
+//               ? {
+//                 _id: user._id,
+//                 name: user.name,
+//                 email: user.email,
+//                 status: user.status,
+//                 phone_number: user.phone_number,
+//               }
+//               : null,
+//           };
+//         })
+//       );
+//     }
+//     return successResponse(
+//       req,
+//       res,
+//       { assessments: enrichedAssessments, pagination },
+//       httpStatus.OK,
+//       success_messages.ASSESSMENT_STATUS_FETCH
+//     );
+//   } catch (error) {
+//     console.log("Error fetching assessments:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.ASSESSMENT_LINK_FAILED
+//     );
+//   }
+// };
+
 exports.getAssessmentsByStatus = async (req, res) => {
   try {
-    const { page = 1, limit = 10, searchQuery = "", status } = req.query;
-    const insurance_admin_id = req.insurance_admin._id
-    // Default ACTIVE (1)
-    //let statusFilter = STATUS.ACTIVE;
-    let statusFilter
+    const {
+      page = 1,
+      limit = 10,
+      searchQuery = "",
+      status,
+      preferred_language
+    } = req.query;
+
+    const insurance_admin_id = req.insurance_admin._id;
+
+    req.insurance_admin = req.insurance_admin || {};
+    req.insurance_admin.language = preferred_language || "en";
+
+    const successMessages = await getSuccessMessages(req);
+    const errorMessages = await getErrorMessages(req);
+    const SUCCESS_MESSAGE = successMessages.SUCCESS;
+    const ERROR_MESSAGE = errorMessages.ERROR;
+
+    let statusFilter;
     if (status !== undefined) {
       const numericStatus = Number(status);
       const allowedStatuses = Object.values(STATUS);
@@ -306,50 +403,68 @@ exports.getAssessmentsByStatus = async (req, res) => {
       }
     }
 
-    const { data: assessments, pagination } = await customerAssessmentDao.getByStatusDirect(
-      statusFilter,
-      page,
-      limit,
-      searchQuery,
-      insurance_admin_id
-    );
-    //console.log("************111111111111",assessments)
-    //console.log("************pagination",pagination)
+    // === Fetch Assessments from DAO ===
+    const { data: assessments, pagination } =
+      await customerAssessmentDao.getByStatusDirect(
+        statusFilter,
+        page,
+        limit,
+        searchQuery,
+        insurance_admin_id
+      );
 
+    let enrichedAssessments = [];
 
-    let enrichedAssessments
     if (assessments && assessments.length > 0) {
+      let filteredAssessments = assessments;
 
+      if (preferred_language) {
+        filteredAssessments = assessments.filter((a) => {
+          const lang = a?.preferred_language;
+          if (Array.isArray(lang)) {
+            return lang
+              .map((l) => l.toLowerCase())
+              .includes(preferred_language.toLowerCase());
+          } else if (typeof lang === "string") {
+            return lang.toLowerCase() === preferred_language.toLowerCase();
+          }
+          return false;
+        });
+      }
+      if (preferred_language && filteredAssessments.length === 0) {
+        filteredAssessments = assessments.filter((a) => {
+          const lang = a?.preferred_language;
+          if (Array.isArray(lang)) {
+            return (
+              lang.map((l) => l.toLowerCase()).includes("en") ||
+              lang.map((l) => l.toLowerCase()).includes("english")
+            );
+          } else if (typeof lang === "string") {
+            return ["en", "english"].includes(lang.toLowerCase());
+          }
+          return false;
+        });
+      }
       enrichedAssessments = await Promise.all(
-        assessments.map(async (assessment) => {
+        filteredAssessments.map(async (assessment) => {
           let user = null;
-          let details = null;
+
           try {
             user = await userDao.getById(assessment.user_id);
           } catch (e) {
-            console.error("Error fetching user for assessment:", assessment._id, e);
-          }
-
-          try {
-            // Fetch CustomerAssessmentDetails using customer_assessment_id
-            details = await customerAssessmentDetailsDao.findOne({
-              customer_assessment_id: assessment._id
-            })//.select("vin_number vin_image decoded");
-          } catch (e) {
-            console.error("Error fetching assessment details:", assessment._id, e);
+            console.error("Error fetching user:", assessment._id, e);
           }
 
           return {
             ...assessment.toObject(),
-            // vin_number: details ? details.vin_number : null,
             user: user
               ? {
-                _id: user._id,
-                name: user.name,
-                email: user.email,
-                status: user.status,
-                phone_number: user.phone_number,
-              }
+                  _id: user._id,
+                  name: user.name,
+                  email: user.email,
+                  status: user.status,
+                  phone_number: user.phone_number,
+                }
               : null,
           };
         })
@@ -360,15 +475,21 @@ exports.getAssessmentsByStatus = async (req, res) => {
       res,
       { assessments: enrichedAssessments, pagination },
       httpStatus.OK,
-      success_messages.ASSESSMENT_STATUS_FETCH
+      SUCCESS_MESSAGE.ASSESSMENT_STATUS_FETCH
     );
   } catch (error) {
-    console.log("Error fetching assessments:", error);
+    console.error("Error fetching assessments:", error);
+
+    req.insurance_admin = req.insurance_admin || {};
+    req.insurance_admin.language = req.query.preferred_language || "en";
+
+    const errorMessages = await getErrorMessages(req);
+
     return errorResponse(
       req,
       res,
       httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_LINK_FAILED
+      errorMessages.ERROR.ASSESSMENT_FETCH_FAILED
     );
   }
 };
@@ -502,41 +623,107 @@ exports.flagForReview = async (req, res) => {
 };
 
 //Form-Submit
+// exports.getSubmittedAssessmentWithDetails = async (req, res) => {
+//   try {
+//     const { id } = req.params;
+
+//     // Get main assessment
+//     const assessment = await customerAssessmentDao.getById(id);
+//     if (!assessment) {
+//       return errorResponse(
+//         req,
+//         res,
+//         httpStatus.NOT_FOUND,
+//         error_messages.ASSESSMENT_NOT_FOUND
+//       );
+//     }
+
+//     await assessment.save();
+
+//     // Fetch user details
+//     const user = await userDao.getById(assessment.user_id);
+
+//     // Fetch customer assessment details
+//     let assessmentDetails = await customerAssessmentDetailsDao.findOne({
+//       customer_assessment_id: assessment._id,
+//     });
+
+//     if (!assessmentDetails) {
+//       assessmentDetails = {};
+//     }
+
+//     assessmentDetails.location_coordinates = assessmentDetails.location_coordinates || {
+//       latitude: null,
+//       longitude: null,
+//     };
+
+//     // Final response
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         ...assessment.toObject(),
+//         user: user
+//           ? {
+//             name: user.name,
+//             email: user.email,
+//             status: user.status,
+//             phone_number: user.phone_number,
+//           }
+//           : null,
+//         details: assessmentDetails,
+//       },
+//       httpStatus.OK,
+//       success_messages.ASSESSMENT_DETAIL
+//     );
+
+//   } catch (error) {
+//     console.error("Error - getSubmittedAssessmentWithDetails:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.ASSESSMENT_FETCH_FAILED,
+//       error
+//     );
+//   }
+// };
+
 exports.getSubmittedAssessmentWithDetails = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Get main assessment
     const assessment = await customerAssessmentDao.getById(id);
     if (!assessment) {
-      return errorResponse(
-        req,
-        res,
-        httpStatus.NOT_FOUND,
-        error_messages.ASSESSMENT_NOT_FOUND
-      );
+      // Load messages in default English
+      const messages = await getErrorMessages(req);
+      const ERROR_MESSAGE = messages.ERROR;
+      return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.ASSESSMENT_NOT_FOUND);
     }
 
     await assessment.save();
+    const preferredLanguage =
+      (assessment?.preferred_language && assessment.preferred_language[0]) || "en";
+    req.insurance_admin = { language: preferredLanguage };
 
-    // Fetch user details
+    const successMessages = await getSuccessMessages(req);
+    const errorMessages = await getErrorMessages(req);
+    const SUCCESS_MESSAGE = successMessages.SUCCESS;
+    const ERROR_MESSAGE = errorMessages.ERROR;
+
     const user = await userDao.getById(assessment.user_id);
 
-    // Fetch customer assessment details
     let assessmentDetails = await customerAssessmentDetailsDao.findOne({
       customer_assessment_id: assessment._id,
     });
-
     if (!assessmentDetails) {
       assessmentDetails = {};
     }
-
     assessmentDetails.location_coordinates = assessmentDetails.location_coordinates || {
       latitude: null,
       longitude: null,
     };
 
-    // Final response
     return successResponse(
       req,
       res,
@@ -553,21 +740,24 @@ exports.getSubmittedAssessmentWithDetails = async (req, res) => {
         details: assessmentDetails,
       },
       httpStatus.OK,
-      success_messages.ASSESSMENT_DETAIL
+      SUCCESS_MESSAGE.ASSESSMENT_DETAIL
     );
 
   } catch (error) {
     console.error("Error - getSubmittedAssessmentWithDetails:", error);
+
+    const messages = await getErrorMessages(req);
+    const ERROR_MESSAGE = messages.ERROR;
+
     return errorResponse(
       req,
       res,
       httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.ASSESSMENT_FETCH_FAILED,
+      ERROR_MESSAGE.ASSESSMENT_FETCH_FAILED,
       error
     );
   }
 };
-
 
 //update-expired-status
 exports.updateExpiredAssessmentById = async (req, res) => {
@@ -816,25 +1006,25 @@ exports.getCustomerDetailsView = async (req, res) => {
 
       assessments_history: Array.isArray(assessments)
         ? assessments.map((a) => {
-            const allAiMessages = a.damage_analysis
-              ?.flatMap((d) =>
-                d.overlaps?.map((o) => o.ai_message).filter(Boolean)
-              )
-              .filter(Boolean);
+          const allAiMessages = a.damage_analysis
+            ?.flatMap((d) =>
+              d.overlaps?.map((o) => o.ai_message).filter(Boolean)
+            )
+            .filter(Boolean);
 
-            return {
-              assessment_id: a._id,
-              license_plate: a.license_plate || null,
-              outcome: {
-                ai_message: allAiMessages?.length
-                  ? allAiMessages.join(", ")
-                  : "No damage detection",
-              },
-              assessment_status: a.status,
-              created_at: a.createdAt,
-              updated_at: a.updatedAt,
-            };
-          })
+          return {
+            assessment_id: a._id,
+            license_plate: a.license_plate || null,
+            outcome: {
+              ai_message: allAiMessages?.length
+                ? allAiMessages.join(", ")
+                : "No damage detection",
+            },
+            assessment_status: a.status,
+            created_at: a.createdAt,
+            updated_at: a.updatedAt,
+          };
+        })
         : [],
     };
 
