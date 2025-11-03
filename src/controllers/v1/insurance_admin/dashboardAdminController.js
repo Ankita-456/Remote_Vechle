@@ -119,7 +119,7 @@ const userDao = require("../../../dao/v1/user/userDao");
 
 exports.getDashboardAdminAssessmentCount = async (req, res) => {
   try {
-    let { filterType, startDate, endDate } = req.query;
+    let { filterType, fromDate, toDate } = req.query;
 
     let start, end;
     let dateFilter = {};
@@ -149,7 +149,8 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
           break;
 
         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.CUSTOM:
-          if (!startDate || !endDate) {
+        case "custom":
+          if (!fromDate || !toDate) {
             return errorResponse(
               req,
               res,
@@ -157,8 +158,8 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
               ERROR_MESSAGE.FROMDATE_TODATE_REQUIRED
             );
           }
-          start = moment(startDate).startOf("day").toDate();
-          end = moment(endDate).endOf("day").toDate();
+          start = moment(fromDate, "YYYY-MM-DD").startOf("day").toDate();
+          end = moment(toDate, "YYYY-MM-DD").endOf("day").toDate();
           break;
 
         default:
@@ -175,7 +176,6 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
       }
     }
 
-    // Fetch assessments
     const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(dateFilter);
 
     let completedCount = 0;
