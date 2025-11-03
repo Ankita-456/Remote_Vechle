@@ -149,7 +149,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
           break;
 
         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.CUSTOM:
-        case "custom": 
+        case "custom":
           if (!fromDate || !toDate) {
             return errorResponse(
               req,
@@ -158,8 +158,8 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
               ERROR_MESSAGE.FROMDATE_TODATE_REQUIRED
             );
           }
-          start = moment(fromDate).startOf("day").toDate();
-          end = moment(toDate).endOf("day").toDate();
+          start = moment(fromDate, "YYYY-MM-DD").startOf("day").toDate();
+          end = moment(toDate, "YYYY-MM-DD").endOf("day").toDate();
           break;
 
         default:
