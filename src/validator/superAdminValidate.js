@@ -18,8 +18,9 @@ const addTenantSchema = {
     primaryColor: Joi.string().allow("").optional(),
     secondaryColor: Joi.string().allow("").optional(),
     textAlignment: Joi.string().allow("").optional(),
+    contactPerson: Joi.string().allow("").optional(),
     defaultLanguages: Joi.string().required().valid(CONST_KEY.TENANT_LANGUAGE.ENGLISH,
-        CONST_KEY.TENANT_LANGUAGE.RUSSIAN,CONST_KEY.TENANT_LANGUAGE.GREEK,CONST_KEY.TENANT_LANGUAGE.HIBRU),
+      CONST_KEY.TENANT_LANGUAGE.RUSSIAN, CONST_KEY.TENANT_LANGUAGE.GREEK, CONST_KEY.TENANT_LANGUAGE.HIBRU),
     maxAgentLimit: Joi.number().min(0).optional(),
     assessment_volume: Joi.number().min(0).optional()
   }),
@@ -28,9 +29,9 @@ const addTenantSchema = {
 
 const updateTenantSchema = {
   body: Joi.object({
-    tenantId : Joi.string().required(),
+    tenantId: Joi.string().required(),
     companyName: Joi.string().optional(),
-    companyAdminEmail : Joi.string().optional(),
+    companyAdminEmail: Joi.string().optional(),
     phoneNumber: Joi.string()
       .pattern(/^\+?[0-9]{10,15}$/)
       .optional()
@@ -45,7 +46,7 @@ const updateTenantSchema = {
     secondaryColor: Joi.string().allow("").optional(),
     textAlignment: Joi.string().allow("").optional(),
     defaultLanguages: Joi.string().required().valid(CONST_KEY.TENANT_LANGUAGE.ENGLISH,
-        CONST_KEY.TENANT_LANGUAGE.RUSSIAN,CONST_KEY.TENANT_LANGUAGE.GREEK,CONST_KEY.TENANT_LANGUAGE.HIBRU),
+      CONST_KEY.TENANT_LANGUAGE.RUSSIAN, CONST_KEY.TENANT_LANGUAGE.GREEK, CONST_KEY.TENANT_LANGUAGE.HIBRU),
     maxAgentLimit: Joi.number().min(0).optional(),
     assessment_volume: Joi.number().min(0).optional()
   }),
@@ -54,15 +55,15 @@ const updateTenantSchema = {
 
 const updateTenantStatus = {
   body: Joi.object({
-    tenantId : Joi.string().required(),
+    tenantId: Joi.string().required(),
     status: Joi.string().required().valid(CONST_KEY.STATUS.ACTIVE,
-        CONST_KEY.STATUS.INACTIVE,),
+      CONST_KEY.STATUS.INACTIVE,),
   }),
 };
 
 
 module.exports = {
-    addTenantSchema,
-    updateTenantSchema,
-    updateTenantStatus
+  addTenantSchema,
+  updateTenantSchema,
+  updateTenantStatus
 };

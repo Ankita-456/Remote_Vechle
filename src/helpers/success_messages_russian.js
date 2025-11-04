@@ -4,6 +4,9 @@ module.exports = {
     ASSESSMENT_DETAIL: "Детали оценки успешно получены!",
     TENANT_DETAIL: "Данные арендатора успешно получены.",
     ASSESSMENT_STATUS_FETCH: "Статус оценки успешно получен!",
+    TENANT_LIST: "Список арендаторов успешно получен!",
+    TEANENT_CREATED: "Арендатор успешно создан!",
+    ASSESSMENT_CREATED: "Ссылка для оценки успешно создана!",
 
   }
 };
