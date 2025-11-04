@@ -4,6 +4,9 @@ module.exports = {
     ASSESSMENT_DETAIL: "Assessment detail fetched successfully!",
     TENANT_DETAIL: "Tenant details fetched successfully!",
     ASSESSMENT_STATUS_FETCH: "Assessment status fetched successfully!",
+    TENANT_LIST: "Tenant list fetched successfully!",
+    TEANENT_CREATED: "Tenant created successfully!",
+    ASSESSMENT_CREATED: "Assessment link generated successfully!",
 
   }
 };

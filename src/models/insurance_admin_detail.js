@@ -31,6 +31,9 @@ const insuranceAdminDetailSchema = new mongoose.Schema(
         text_allignment: {
             type: String,
         },
+        contactPerson: {
+            type: String,
+        },
         status: {
             type: Number,
             default: CONST_KEY.STATUS.ACTIVE
@@ -41,7 +44,7 @@ const insuranceAdminDetailSchema = new mongoose.Schema(
         }
     },
     {
-        timestamps: true, 
+        timestamps: true,
     }
 );
 

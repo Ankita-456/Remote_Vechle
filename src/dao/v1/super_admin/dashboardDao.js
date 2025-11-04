@@ -67,6 +67,7 @@ module.exports.getTopTenants = async (statusFilter) => {
         admin_email: { $ifNull: ["$insurance_admin.email", ""] },
         company_name: { $ifNull: ["$insurance_admin.company_name", ""] },
         admin_phone: { $ifNull: ["$insurance_admin.phone_number", ""] },
+        contactPerson: { $ifNull: ["$insurance_admin.contactPerson", ""] },
         createdAt: { $ifNull: ["$insurance_admin.createdAt", ""] },
         status: {
           $switch: {
