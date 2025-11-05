@@ -45,6 +45,7 @@ const updateTenantSchema = {
     primaryColor: Joi.string().allow("").optional(),
     secondaryColor: Joi.string().allow("").optional(),
     textAlignment: Joi.string().allow("").optional(),
+    contactPerson: Joi.string().allow("").optional(),
     defaultLanguages: Joi.string().required().valid(CONST_KEY.TENANT_LANGUAGE.ENGLISH,
       CONST_KEY.TENANT_LANGUAGE.RUSSIAN, CONST_KEY.TENANT_LANGUAGE.GREEK, CONST_KEY.TENANT_LANGUAGE.HIBRU),
     maxAgentLimit: Joi.number().min(0).optional(),

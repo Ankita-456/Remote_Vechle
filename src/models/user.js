@@ -3,46 +3,50 @@ const CONST_KEY = require("../utils/constantKey");
 
 const userSchema = new mongoose.Schema(
   {
-    role_id : {
+    role_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "role",
     },
-    name : {
-      type: String
+    name: {
+      en: { type: String },
+      ru: { type: String },
+      gr: { type: String }
     },
     email: {
       type: String,
     },
-    country_code : {
+    country_code: {
       type: String,
     },
     phone_number: {
       type: String,
     },
-    image : {
+    image: {
       type: String,
     },
-    password : {
+    password: {
       type: String,
     },
-    company_name:{
-      type:String,
+    company_name: {
+      type: String,
     },
-    customer_note:{
-      type:String
+    customer_note: {
+      en: { type: String },
+      ru: { type: String },
+      gr: { type: String }
     },
-    customer_id:{
-      type:String
+    customer_id: {
+      type: String
     },
     status: {
       type: Number,
-      default :  CONST_KEY.STATUS.ACTIVE
+      default: CONST_KEY.STATUS.ACTIVE
     },
-    created_by : {
+    created_by: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "user",
     },
-    updated_by : {
+    updated_by: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "user",
     },
@@ -53,5 +57,5 @@ const userSchema = new mongoose.Schema(
 );
 
 // Create the model
-const User = mongoose.model("user", userSchema,"user");
+const User = mongoose.model("user", userSchema, "user");
 module.exports = User;

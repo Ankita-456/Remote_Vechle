@@ -14,5 +14,7 @@ module.exports = {
     CUSTOMER_BLOCKED: "Клиент заблокирован!",
     ROLE_NOT_FOUND: "Роль не найдена!",
     ASSESSMENT_LINK_FAILED: "Не удалось отправить ссылку на оценку!",
+    TENANT_UPDATE_FAILED: "Не удалось обновить данные арендатора!",
+
   },
 };

@@ -14,5 +14,7 @@ module.exports = {
     CUSTOMER_BLOCKED: "Customer is blocked!",
     ROLE_NOT_FOUND: "Role not found!",
     ASSESSMENT_LINK_FAILED: "Failed to send assessment link!",
+    TENANT_UPDATE_FAILED: "Failed to update tenant!",
+
   },
 };

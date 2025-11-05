@@ -1,4 +1,5 @@
- const CONST_KEY = require('../utils/constantKey');
+const CONST_KEY = require('../utils/constantKey');
+const translate = require("@iamtraction/google-translate");
 
 const isJson = (str) => {
   try {
@@ -81,8 +82,43 @@ const getErrorMessages = async (req) => {
   }
 };
 
+const convertToMultilingual = async (data, multilingualFields = [], defaultLang = "en") => {
+  console.log("---- convertToMultilingual ----");
+  const converted = {};
+
+  for (const key of multilingualFields) {
+    const value = data[key];
+    if (!value) continue;
+
+    const detected = await translate(value, { to: "en" });
+    const detectedLang = detected.from.language.iso;
+
+    const translations = {};
+
+    const langMap = {
+      en: "en",
+      ru: "ru",
+      gr: "el"
+    };
+
+    for (const [appLang, apiLang] of Object.entries(langMap)) {
+      try {
+        const result = await translate(value, { from: detectedLang, to: apiLang });
+        translations[appLang] = result.text;
+      } catch (err) {
+        console.error("===========Translation=======", err.message);
+        translations[appLang] = value;
+      }
+    }
+    converted[key] = translations;
+  }
+  console.log("---- convertToMultilingual END ----");
+  return converted;
+};
+
 module.exports = {
   isJson,
   getSuccessMessages,
-  getErrorMessages
+  getErrorMessages,
+  convertToMultilingual
 };

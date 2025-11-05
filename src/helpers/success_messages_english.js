@@ -7,6 +7,6 @@ module.exports = {
     TENANT_LIST: "Tenant list fetched successfully!",
     TEANENT_CREATED: "Tenant created successfully!",
     ASSESSMENT_CREATED: "Assessment link generated successfully!",
-
+    TENANT_UPDATED: "Tennant updated successfully!"
   }
 };
