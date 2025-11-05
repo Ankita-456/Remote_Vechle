@@ -14,5 +14,7 @@ module.exports = {
     CUSTOMER_BLOCKED: "Ο πελάτης είναι αποκλεισμένος!",
     ROLE_NOT_FOUND: "Ο ρόλος δεν βρέθηκε!",
     ASSESSMENT_LINK_FAILED: "Αποτυχία αποστολής συνδέσμου αξιολόγησης!",
+    TENANT_UPDATE_FAILED: "Αποτυχία ενημέρωσης ενοικιαστή!",
+
   },
 };

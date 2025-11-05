@@ -6,6 +6,7 @@
     "start": "nodemon src/app.js"
   },
   "dependencies": {
+    "@iamtraction/google-translate": "^2.0.1",
     "axios": "^1.11.0",
     "bcrypt": "^5.1.1",
     "bcryptjs": "^3.0.2",
@@ -16,6 +17,7 @@
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.19.2",
+    "google-translate-api-x": "^10.7.2",
     "helmet": "^7.1.0",
     "html-pdf-node": "^1.0.8",
     "http-status": "^1.8.1",

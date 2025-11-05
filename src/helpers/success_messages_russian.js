@@ -7,6 +7,7 @@ module.exports = {
     TENANT_LIST: "Список арендаторов успешно получен!",
     TEANENT_CREATED: "Арендатор успешно создан!",
     ASSESSMENT_CREATED: "Ссылка для оценки успешно создана!",
+    TENANT_UPDATED: "Арендатор успешно обновлен!"
 
   }
 };

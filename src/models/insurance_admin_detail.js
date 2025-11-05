@@ -17,7 +17,9 @@ const insuranceAdminDetailSchema = new mongoose.Schema(
             type: Boolean
         },
         footer: {
-            type: String
+            en: { type: String },
+            ru: { type: String },
+            gr: { type: String }
         },
         logo: {
             type: String
@@ -32,7 +34,9 @@ const insuranceAdminDetailSchema = new mongoose.Schema(
             type: String,
         },
         contactPerson: {
-            type: String,
+            en: { type: String },
+            ru: { type: String },
+            gr: { type: String }
         },
         status: {
             type: Number,
