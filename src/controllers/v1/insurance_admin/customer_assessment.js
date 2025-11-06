@@ -407,89 +407,7 @@ exports.updateAssessmentStatus = async (req, res) => {
   }
 };
 
-//get assessment by status list
-// exports.getAssessmentsByStatus = async (req, res) => {
-//   try {
-//     const { page = 1, limit = 10, searchQuery = "", status } = req.query;
-//     const insurance_admin_id = req.insurance_admin._id
-//     // Default ACTIVE (1)
-//     //let statusFilter = STATUS.ACTIVE;
-//     let statusFilter
-//     if (status !== undefined) {
-//       const numericStatus = Number(status);
-//       const allowedStatuses = Object.values(STATUS);
-//       if (allowedStatuses.includes(numericStatus)) {
-//         statusFilter = numericStatus;
-//       }
-//     }
-
-//     const { data: assessments, pagination } = await customerAssessmentDao.getByStatusDirect(
-//       statusFilter,
-//       page,
-//       limit,
-//       searchQuery,
-//       insurance_admin_id
-//     );
-//     //console.log("************111111111111",assessments)
-//     //console.log("************pagination",pagination)
-
-
-//     let enrichedAssessments
-//     if (assessments && assessments.length > 0) {
-
-//       enrichedAssessments = await Promise.all(
-//         assessments.map(async (assessment) => {
-//           let user = null;
-//           let details = null;
-//           try {
-//             user = await userDao.getById(assessment.user_id);
-//           } catch (e) {
-//             console.error("Error fetching user for assessment:", assessment._id, e);
-//           }
-
-//           try {
-//             // Fetch CustomerAssessmentDetails using customer_assessment_id
-//             details = await customerAssessmentDetailsDao.findOne({
-//               customer_assessment_id: assessment._id
-//             })//.select("vin_number vin_image decoded");
-//           } catch (e) {
-//             console.error("Error fetching assessment details:", assessment._id, e);
-//           }
-
-//           return {
-//             ...assessment.toObject(),
-//             // vin_number: details ? details.vin_number : null,
-//             user: user
-//               ? {
-//                 _id: user._id,
-//                 name: user.name,
-//                 email: user.email,
-//                 status: user.status,
-//                 phone_number: user.phone_number,
-//               }
-//               : null,
-//           };
-//         })
-//       );
-//     }
-//     return successResponse(
-//       req,
-//       res,
-//       { assessments: enrichedAssessments, pagination },
-//       httpStatus.OK,
-//       success_messages.ASSESSMENT_STATUS_FETCH
-//     );
-//   } catch (error) {
-//     console.log("Error fetching assessments:", error);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       error_messages.ASSESSMENT_LINK_FAILED
-//     );
-//   }
-// };
-
+//get assessmentlist
 exports.getAssessmentsByStatus = async (req, res) => {
   try {
     const {
@@ -519,7 +437,6 @@ exports.getAssessmentsByStatus = async (req, res) => {
       }
     }
 
-    // === Fetch Assessments from DAO ===
     const { data: assessments, pagination } =
       await customerAssessmentDao.getByStatusDirect(
         statusFilter,
@@ -564,23 +481,32 @@ exports.getAssessmentsByStatus = async (req, res) => {
       enrichedAssessments = await Promise.all(
         filteredAssessments.map(async (assessment) => {
           let user = null;
+          let vinNumber = assessment.vin_number; 
 
           try {
             user = await userDao.getById(assessment.user_id);
           } catch (e) {
             console.error("Error fetching user:", assessment._id, e);
           }
-
+          try {
+            const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(assessment._id);
+            if (assessmentDetails && assessmentDetails.vin_number) {
+              vinNumber = assessmentDetails.vin_number;
+            }
+          } catch (e) {
+            console.error("Error fetching vin number from details:", assessment._id, e);
+          }
           return {
             ...assessment.toObject(),
+            vin_number: vinNumber,
             user: user
               ? {
-                  _id: user._id,
-                  name: user.name,
-                  email: user.email,
-                  status: user.status,
-                  phone_number: user.phone_number,
-                }
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                status: user.status,
+                phone_number: user.phone_number,
+              }
               : null,
           };
         })
@@ -1057,13 +983,31 @@ exports.getCustomerList = async (req, res) => {
         item.decoded?.model?.toLowerCase().includes(model.toLowerCase())
       );
     }
+    // if (searchQuery) {
+    //   filteredData = filteredData.filter(item =>
+    //     item.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    //     item.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    //     item.phone_number?.toLowerCase().includes(searchQuery.toLowerCase())
+    //   );
+    // }
     if (searchQuery) {
-      filteredData = filteredData.filter(item =>
-        item.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.phone_number?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+      filteredData = filteredData.filter(item => {
+        const name =
+          typeof item.full_name === "object"
+            ? Object.values(item.full_name).join(" ").toLowerCase()
+            : item.full_name?.toLowerCase() || "";
+
+        const email = item.email?.toLowerCase() || "";
+        const phone = item.phone_number?.toLowerCase() || "";
+
+        return (
+          name.includes(searchQuery.toLowerCase()) ||
+          email.includes(searchQuery.toLowerCase()) ||
+          phone.includes(searchQuery.toLowerCase())
+        );
+      });
     }
+
     const paginatedData = filteredData.slice(skip, skip + parseInt(limit));
     return successResponse(
       req,
