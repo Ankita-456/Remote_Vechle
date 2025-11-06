@@ -16,10 +16,13 @@ const insuranceAdminDetailSchema = new mongoose.Schema(
         branding: {
             type: Boolean
         },
+        // footer: {
+        //     en: { type: String },
+        //     ru: { type: String },
+        //     gr: { type: String }
+        // },
         footer: {
-            en: { type: String },
-            ru: { type: String },
-            gr: { type: String }
+            type:String
         },
         logo: {
             type: String
@@ -33,11 +36,14 @@ const insuranceAdminDetailSchema = new mongoose.Schema(
         text_allignment: {
             type: String,
         },
-        contactPerson: {
-            en: { type: String },
-            ru: { type: String },
-            gr: { type: String }
+        contactPerson:{
+            type: String
         },
+        // contactPerson: {
+        //     en: { type: String },
+        //     ru: { type: String },
+        //     gr: { type: String }
+        // },
         status: {
             type: Number,
             default: CONST_KEY.STATUS.ACTIVE

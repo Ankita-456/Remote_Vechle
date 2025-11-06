@@ -8,10 +8,13 @@ const userSchema = new mongoose.Schema(
       ref: "role",
     },
     name: {
-      en: { type: String },
-      ru: { type: String },
-      gr: { type: String }
+      type: String
     },
+    // name: {
+    //   en: { type: String },
+    //   ru: { type: String },
+    //   gr: { type: String }
+    // },
     email: {
       type: String,
     },
@@ -30,10 +33,13 @@ const userSchema = new mongoose.Schema(
     company_name: {
       type: String,
     },
+    // customer_note: {
+    //   en: { type: String },
+    //   ru: { type: String },
+    //   gr: { type: String }
+    // },
     customer_note: {
-      en: { type: String },
-      ru: { type: String },
-      gr: { type: String }
+      type: String
     },
     customer_id: {
       type: String
