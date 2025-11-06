@@ -481,7 +481,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
       enrichedAssessments = await Promise.all(
         filteredAssessments.map(async (assessment) => {
           let user = null;
-          let vinNumber = assessment.vin_number; 
+          let vinNumber = assessment.vin_number;
 
           try {
             user = await userDao.getById(assessment.user_id);

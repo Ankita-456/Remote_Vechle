@@ -58,11 +58,14 @@ const customerAssessmentSchema = new mongoose.Schema({
     title: {
         type: String
     },
-    description: {
-        en: { type: String },
-        ru: { type: String },
-        gr: { type: String }
+    description:{
+        type: String
     },
+    // description: {
+    //     en: { type: String },
+    //     ru: { type: String },
+    //     gr: { type: String }
+    // },
     images: {
         type: String
     },

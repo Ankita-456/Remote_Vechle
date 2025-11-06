@@ -121,53 +121,40 @@ const save = async (instance) => {
 //   }
 // };
 
+
 const getByStatusDirect = async (status, page, limit, searchQuery, insurance_admin_id) => {
   try {
-    const query = {};
-    query.insurance_admin_id = insurance_admin_id;
+    const query = { insurance_admin_id };
 
-    if (status !== undefined) {
+    if (status != undefined) {
       query.status = status;
     }
-    // search filter
     if (searchQuery) {
-      query.$or = [
-        { policy_number: { $regex: searchQuery, $options: "i" } },
-        { email: { $regex: searchQuery, $options: "i" } },
-        { "description.en": { $regex: searchQuery, $options: "i" } },
-        { "description.ru": { $regex: searchQuery, $options: "i" } },
-        { "description.gr": { $regex: searchQuery, $options: "i" } },
-      ];
-    }
-    const skip = (page - 1) * limit;
-    let [data, total] = await Promise.all([
-      CustomerAssessment.find(query).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
-      CustomerAssessment.countDocuments(query),
-    ]);
-    if (searchQuery) {
-      const users = await User.find({
+      const matchedUsers = await User.find({
         $or: [
-          { "name.en": { $regex: searchQuery, $options: "i" } },
-          { "name.ru": { $regex: searchQuery, $options: "i" } },
-          { "name.gr": { $regex: searchQuery, $options: "i" } },
-        ],
+          { name: { $regex: searchQuery, $options: "i" } },
+          { email: { $regex: searchQuery, $options: "i" } },
+          { phone_number: { $regex: searchQuery, $options: "i" } }
+        ]
       }).select("_id");
 
-      if (users.length > 0) {
-        const userIds = users.map((u) => u._id.toString());
-
-        // Include assessments where user_id matches found users
-        const userMatched = await CustomerAssessment.find({
-          insurance_admin_id,
-          ...(status !== undefined ? { status } : {}),
-          user_id: { $in: userIds },
-        }).sort({ createdAt: -1 });
-        const allData = [...data, ...userMatched];
-        const uniqueMap = new Map(allData.map((a) => [a._id.toString(), a]));
-        data = Array.from(uniqueMap.values());
-        total = data.length;
-      }
+      const userIds = matchedUsers.map((u) => u._id);
+      query.$or = [
+        { policy_number: { $regex: searchQuery, $options: "i" } },
+        { user_id: { $in: userIds } }
+      ];
     }
+
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      CustomerAssessment.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(Number(limit)),
+      CustomerAssessment.countDocuments(query),
+    ]);
+
     return {
       data,
       pagination: {
