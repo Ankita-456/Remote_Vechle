@@ -157,17 +157,13 @@ exports.createTenant = async (req, res) => {
 
         const convertedUserName = convertOnlyMultilingual(companyName, languages);
         const convertedContactPerson = convertOnlyMultilingual(contactPerson, languages);
+        const convertedFooter = convertOnlyMultilingual(footer, languages);
 
         console.log("============== Converted User Name ==============");
         console.log(convertedUserName);
 
         console.log("============== Languages ==============");
         console.log(languages);
-        const convertedAdminData = await translateMultilingual(
-            { footer },
-            ["footer"],
-            languages
-        );
         const savedUser = await userDao.createUser({
             role_id: roleData._id,
             name: convertedUserName,
@@ -185,7 +181,7 @@ exports.createTenant = async (req, res) => {
             language: [languages[0]], // primary language
             agent_limit: maxAgentLimit,
             branding: enableBranding,
-            footer: convertedAdminData.footer,
+            footer: convertedFooter,
             logo: image,
             primary_color: primaryColor,
             secondary_color: secondaryColor,
@@ -470,9 +466,8 @@ exports.updateTenants = async (req, res) => {
             contactPerson || existingUser?.contactPerson || "",
             languages
         );
-        const convertedAdminData = await translateMultilingual(
-            { footer: footer || existingUser.footer },
-            ["footer"],
+        const convertedfooter = convertOnlyMultilingual(
+            footer || existingUser?.footer || "",
             languages
         );
 
@@ -526,7 +521,7 @@ exports.updateTenants = async (req, res) => {
             language: languages,
             agent_limit: maxAgentLimit || existingUser.agent_limit,
             branding: enableBranding ?? existingUser.branding,
-            footer: convertedAdminData.footer,
+            footer: convertedfooter,
             primary_color: primaryColor || existingUser.primary_color,
             secondary_color: secondaryColor || existingUser.secondary_color,
             text_allignment: textAlignment || existingUser.text_allignment,
