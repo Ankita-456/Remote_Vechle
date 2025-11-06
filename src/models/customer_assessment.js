@@ -16,11 +16,6 @@ const customerAssessmentSchema = new mongoose.Schema({
     policy_number: {
         type: String,
     },
-    // preferred_language: {
-    //     type: String,
-    //     enum: ["English", "Greek", "Russian", "Hebrew"],
-    //     default: "English"
-    // },
     preferred_language: {
         type: [String]
     },
@@ -45,14 +40,6 @@ const customerAssessmentSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
-    // location_coordinates: {
-    //     latitude: {
-    //         type: Number
-    //     },
-    //     longitude: {
-    //         type: Number
-    //     },
-    // },
     terms_content: {
         type: String,
     },
@@ -72,7 +59,9 @@ const customerAssessmentSchema = new mongoose.Schema({
         type: String
     },
     description: {
-        type: String
+        en: { type: String },
+        ru: { type: String },
+        gr: { type: String }
     },
     images: {
         type: String
@@ -83,30 +72,6 @@ const customerAssessmentSchema = new mongoose.Schema({
     license_plate: {
         type: String,
     },
-    // vin_number: { type: String },       // SB1JC28E90F071898
-    // decoded: {                            // Decoded vehicle info
-    //     make: String,
-    //     model: String,
-    //     year: Number,
-    //     engine: String,
-    //     body: String,
-    //     color: String,
-    //     gearbox: Number
-    // },
-    // damage_analysis: [
-    //     {
-    //         side_of_image: { type: String },
-    //         annotated_image_url: { type: String },
-    //         message: { type: String },
-    //         overlaps: [
-    //             {
-    //                 damage: { type: String },
-    //                 part: { type: String },
-    //                 ai_message: { type: String },
-    //             },
-    //         ],
-    //     },
-    // ],
 },
     {
         timestamps: true // Adds createdAt and updatedAt

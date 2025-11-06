@@ -15,6 +15,11 @@ module.exports = {
     ROLE_NOT_FOUND: "Role not found!",
     ASSESSMENT_LINK_FAILED: "Failed to send assessment link!",
     TENANT_UPDATE_FAILED: "Failed to update tenant!",
-
+    FLAGGED_FOR_REVIEW_FAILED: "Flagged for review failed",
+    DESCRIPTION_REQUIRED: "Description is required!",
+    ASSESSMENT_ONLY_COMPLETED_OR_SUBMITTED: "Assessment must be Completed or Submitted!",
+    USER_ID_REQUIRED: "User ID is required!",
+    ASSESSMENT_NOTES_REQUIRED: "Assessment notes are required!",
+    NOTES_UPDATED_FAILED: "Failed to update internal notes", 
   },
 };

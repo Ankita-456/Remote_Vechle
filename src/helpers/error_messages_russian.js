@@ -15,6 +15,12 @@ module.exports = {
     ROLE_NOT_FOUND: "Роль не найдена!",
     ASSESSMENT_LINK_FAILED: "Не удалось отправить ссылку на оценку!",
     TENANT_UPDATE_FAILED: "Не удалось обновить данные арендатора!",
+    FLAGGED_FOR_REVIEW_FAILED: "Не удалось отметить оценку для проверки",
+    DESCRIPTION_REQUIRED: "Требуется описание!",
+    ASSESSMENT_ONLY_COMPLETED_OR_SUBMITTED: "Оценка должна быть завершена или отправлена!",
+    USER_ID_REQUIRED: "Требуется идентификатор пользователя!",
+    ASSESSMENT_NOTES_REQUIRED: "Требуются заметки по оценке!",
+    NOTES_UPDATED_FAILED: "Не удалось обновить внутренние заметки", 
 
   },
 };

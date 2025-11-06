@@ -6,6 +6,7 @@
     "start": "nodemon src/app.js"
   },
   "dependencies": {
+    "@google-cloud/translate": "^9.2.1",
     "@iamtraction/google-translate": "^2.0.1",
     "axios": "^1.11.0",
     "bcrypt": "^5.1.1",
@@ -33,6 +34,7 @@
     "pdfkit": "^0.17.2",
     "pizzip": "^3.2.0",
     "puppeteer": "^24.23.0",
+    "transliteration": "^2.3.5",
     "uuid": "^8.3.2",
     "xss-clean": "^0.1.4"
   },

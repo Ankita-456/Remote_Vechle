@@ -117,11 +117,20 @@ module.exports.forgotPassword = async (req, res) => {
 
 exports.resetPassword = async function (req, res) {
     try {
-        const { password, confirm_password, token } = req.body;
-        if (password !== confirm_password) {
-            return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.PASSWORD_CONFIRM_PSSSWORD);
+        const { newPassword, confirmPassword, token } = req.body;
+
+        // password match check
+        if (newPassword !== confirmPassword) {
+            return errorResponse(
+                req,
+                res,
+                httpStatus.BAD_REQUEST,
+                ERROR_MESSAGE.PASSWORD_CONFIRM_PSSSWORD
+            );
         }
-        let adminData
+
+        // token verify
+        let adminData;
         try {
             adminData = jwt.verify(token, config.JWT_SECRET);
         } catch (error) {
@@ -131,23 +140,31 @@ exports.resetPassword = async function (req, res) {
             }
             return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.TOKEN_IS_INVALID);
         }
-        const userdata = await insuranceAdminAuthDao.findInsuranceAdminDetail(
-            { _id: adminData.id })
-        console.log('userdata ', userdata)
-        if (userdata) {
-            const hashedPassword = await bcrypt.hash(password, 10);
-            const result = await insuranceAdminAuthDao.updateInsuranceAdmin(
-                { _id: userdata._id }, { password: hashedPassword });
-            return successResponse(req, res, result, httpStatus.OK, SUCCESS_MESSAGE.PASSWORD_REST);
-        } else {
+
+        const userdata = await insuranceAdminAuthDao.findInsuranceAdminDetail({
+            _id: adminData.id,
+        });
+
+        console.log("userdata ", userdata);
+
+        if (!userdata) {
             return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
         }
+
+        // hash password
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        const result = await insuranceAdminAuthDao.updateInsuranceAdmin(
+            { _id: userdata._id },
+            { password: hashedPassword }
+        );
+
+        return successResponse(req, res, result, httpStatus.OK, SUCCESS_MESSAGE.PASSWORD_REST);
     } catch (error) {
-        console.log(error)
+        console.log(error);
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error.message, error);
     }
 };
-
 
 //-----------------------------change_password-------------------------------//
 
