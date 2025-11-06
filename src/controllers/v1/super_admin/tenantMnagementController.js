@@ -13,7 +13,7 @@ const roleDao = require("../../../dao/v1/common/roleDao");
 const mongoose = require("mongoose");
 const config = require("../../../config/config");
 const emailTemplate = require("../../../utils/emailTemplate");
-const { getErrorMessages, getSuccessMessages, convertToMultilingual } = require("../../../helpers/helperFunction");
+const { getErrorMessages, getSuccessMessages, convertToMultilingual, convertOnlyMultilingual, translateMultilingual } = require("../../../helpers/helperFunction");
 //-------------------create_tenants-------------------------------//
 
 // exports.createTenant = async (req, res) => {
@@ -105,10 +105,8 @@ const { getErrorMessages, getSuccessMessages, convertToMultilingual } = require(
 
 exports.createTenant = async (req, res) => {
     try {
-        // ===== multilingual messages =====
         const successMessages = await getSuccessMessages(req);
         const errorMessages = await getErrorMessages(req);
-        const SUCCESS_MESSAGE = successMessages.SUCCESS;
         const ERROR_MESSAGE = errorMessages.ERROR;
 
         const {
@@ -125,7 +123,12 @@ exports.createTenant = async (req, res) => {
             contactPerson,
         } = req.body;
 
-        // ===== Check if tenant already exists =====
+        // Ensure defaultLanguages is array
+        const languages = Array.isArray(defaultLanguages)
+            ? defaultLanguages
+            : [defaultLanguages || "en"];
+
+        // Check if admin exists
         const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
             email: companyAdminEmail,
             status: { $ne: CONST_KEY.STATUS.DELETED },
@@ -133,8 +136,8 @@ exports.createTenant = async (req, res) => {
 
         if (
             admin &&
-            (admin.role_id.role != CONST_KEY.ROLE.SUPER_ADMIN &&
-                admin.role_id.role != CONST_KEY.ROLE.USER)
+            admin.role_id.role !== CONST_KEY.ROLE.SUPER_ADMIN &&
+            admin.role_id.role !== CONST_KEY.ROLE.USER
         ) {
             return errorResponse(
                 req,
@@ -143,30 +146,31 @@ exports.createTenant = async (req, res) => {
                 ERROR_MESSAGE.USER_ALREADY_REGISTER
             );
         }
+
         const randomPassword = crypto.randomBytes(6).toString("hex");
         const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
         const roleData = await roleDao.findRole({
             role: CONST_KEY.ROLE.INSURENCE_ADMIN,
             editable: false,
         });
 
-        const multilingualUserFields = ["name"];
-        const multilingualAdminFields = ["footer", "contactPerson"];
+        const convertedUserName = convertOnlyMultilingual(companyName, languages);
+        const convertedContactPerson = convertOnlyMultilingual(contactPerson, languages);
 
-        const convertedUserData = await convertToMultilingual(
-            { name: companyName },
-            multilingualUserFields,
-            defaultLanguages
-        );
-        const convertedAdminData = await convertToMultilingual(
-            { footer, contactPerson },
-            multilingualAdminFields,
-            defaultLanguages
-        );
+        console.log("============== Converted User Name ==============");
+        console.log(convertedUserName);
 
+        console.log("============== Languages ==============");
+        console.log(languages);
+        const convertedAdminData = await translateMultilingual(
+            { footer },
+            ["footer"],
+            languages
+        );
         const savedUser = await userDao.createUser({
             role_id: roleData._id,
-            name: convertedUserData.name,
+            name: convertedUserName,
             email: companyAdminEmail,
             phone_number: phoneNumber,
             created_by: req.super_admin._id,
@@ -178,7 +182,7 @@ exports.createTenant = async (req, res) => {
 
         const newInsuranceAdminDetail = await insuranceDao.createInsuranceAdminDetail({
             user_id: savedUser._id,
-            language: [defaultLanguages],
+            language: [languages[0]], // primary language
             agent_limit: maxAgentLimit,
             branding: enableBranding,
             footer: convertedAdminData.footer,
@@ -186,11 +190,12 @@ exports.createTenant = async (req, res) => {
             primary_color: primaryColor,
             secondary_color: secondaryColor,
             text_allignment: textAlignment,
-            contactPerson: convertedAdminData.contactPerson,
+            contactPerson: convertedContactPerson,
             status: CONST_KEY.STATUS.ACTIVE,
             updated_by: req.super_admin._id,
         });
 
+        // Send Email
         const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`;
         const { emailSubject, emailBody } = emailTemplate.addTenant(
             companyName,
@@ -198,27 +203,23 @@ exports.createTenant = async (req, res) => {
             companyAdminEmail,
             randomPassword
         );
-
         sendMail(companyAdminEmail, emailSubject, emailBody).catch((err) =>
             console.error("Error sending tenant email:", err)
         );
 
+        // Prepare tenant object
         const { password, ...userWithoutPassword } = savedUser._doc;
         const tenant = {
             ...userWithoutPassword,
             insurance_detail: { ...newInsuranceAdminDetail._doc },
         };
 
-        const tenantLanguage =
-            tenant.insurance_detail?.language?.[0] || "en";
+        const tenantLanguage = tenant.insurance_detail?.language?.[0] || "en";
         req.insurance_admin = { language: tenantLanguage };
 
-        const langSuccessMessages = await getSuccessMessages(req);
-        const LANG_SUCCESS_MESSAGE = langSuccessMessages.SUCCESS;
-
+        // Filter by language for response
         const filterByLanguage = (obj) => {
             if (typeof obj !== "object" || obj === null) return obj;
-
             if (obj instanceof mongoose.Types.ObjectId) return obj;
             if (obj instanceof Date) return obj;
 
@@ -232,7 +233,11 @@ exports.createTenant = async (req, res) => {
             }
             return filtered;
         };
+
         const localizedTenant = filterByLanguage(tenant);
+        const langSuccessMessages = await getSuccessMessages(req);
+        const LANG_SUCCESS_MESSAGE = langSuccessMessages.SUCCESS;
+
         return successResponse(
             req,
             res,
@@ -253,12 +258,18 @@ exports.createTenant = async (req, res) => {
             ERROR_MESSAGE.TENANT_CREATE_FAILED
         );
     }
-};
+}
 
 //-------------------update_tenants-------------------------------//
 
 // exports.updateTenants = async (req, res) => {
 //     try {
+//         // ===== multilingual messages =====
+//         const successMessages = await getSuccessMessages(req);
+//         const errorMessages = await getErrorMessages(req);
+//         const SUCCESS_MESSAGE = successMessages.SUCCESS;
+//         const ERROR_MESSAGE = errorMessages.ERROR;
+
 //         const {
 //             tenantId,
 //             companyName,
@@ -274,76 +285,143 @@ exports.createTenant = async (req, res) => {
 //             contactPerson
 //         } = req.body;
 
-//         // Check if user exists
-//         //const existingUser = await userDao.findById(tenantId);
+//         // ===== Check if user exists =====
 //         const existingUser = await insuranceDao.getTenantDetail({
 //             user_id: tenantId, status: CONST_KEY.STATUS.ACTIVE
-//         })
+//         });
+
 //         if (!existingUser) {
-//             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
+//             return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
 //         }
+
+//         // ===== Multilingual conversion =====
+//         const multilingualUserFields = ["name", "contactPerson"];
+//         const multilingualAdminFields = ["footer"];
+
+//         const convertedUserData = await convertOnlyMultilingual(
+//             { name: companyName || existingUser.user_id.name },
+//             multilingualUserFields,
+//             defaultLanguages || existingUser.language?.[0] || "en"
+//         );
+//         const convertedContactPerson = await convertOnlyMultilingual(
+//             { name: contactPerson || existingUser.contactPerson },
+//             multilingualAdminFields,
+//             defaultLanguages || existingUser.language?.[0] || "en"
+//         );
+
+//         const convertedAdminData = await translateMultilingual(
+//             {
+//                 footer: footer || existingUser.footer,
+//             },
+//             multilingualAdminFields,
+//             defaultLanguages || existingUser.language?.[0] || "en"
+//         );
+
 //         let userUpdateData = {
-//             name: companyName || existingUser.user_id.name,
+//             name: convertedUserData.name,
 //             phone_number: phoneNumber || existingUser.user_id.phone_number,
 //             updated_by: req.super_admin._id,
-//         }
+//         };
+
 //         if (companyAdminEmail) {
 //             const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
 //                 email: companyAdminEmail, status: { $ne: CONST_KEY.STATUS.DELETED },
 //             });
 //             if (admin && admin._id.toString() != tenantId.toString()) {
-//                 return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ALREADY_REGISTER);
+//                 return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.USER_ALREADY_REGISTER);
 //             }
+
 //             // Generate random password
-//             const randomPassword = crypto.randomBytes(6).toString("hex"); // e.g. "a1b2c3d4e5f6"
+//             const randomPassword = crypto.randomBytes(6).toString("hex");
 //             const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
 //             userUpdateData = {
 //                 ...userUpdateData,
 //                 email: companyAdminEmail,
 //                 password: hashedPassword
-//             }
+//             };
 
-//             const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`; // URL for Insurance Admin login
-//             const { emailSubject, emailBody } = emailTemplate.updateTenant(existingUser.user_id.name, loginUrl, companyAdminEmail, randomPassword);
+//             const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`;
+//             const { emailSubject, emailBody } = emailTemplate.updateTenant(
+//                 existingUser.user_id.name,
+//                 loginUrl,
+//                 companyAdminEmail,
+//                 randomPassword
+//             );
 
 //             sendMail(companyAdminEmail, emailSubject, emailBody)
 //                 .catch(err => console.error("Error sending tenant email:", err));
 //         }
 
-//         let file = req.file
-//         const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : null
-//         console.log('userUpdateData ', userUpdateData)
-//         // Update User
-//         let updatedUser = await insuranceAdminAuthDao.updateInsuranceAdmin({ _id: tenantId }, userUpdateData);
+//         let file = req.file;
+//         const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : null;
 
-//         // Update InsuranceAdminDetail
+//         const updatedUser = await insuranceAdminAuthDao.updateInsuranceAdmin({ _id: tenantId }, userUpdateData);
+
 //         const insuranceUpdateData = {
 //             language: defaultLanguages || existingUser.language,
 //             agent_limit: maxAgentLimit || existingUser.agent_limit,
-//             branding: enableBranding || existingUser.branding,
-//             footer: footer || existingUser.footer,
+//             branding: enableBranding ?? existingUser.branding,
+//             footer: convertedAdminData.footer,
 //             primary_color: primaryColor || existingUser.primary_color,
 //             secondary_color: secondaryColor || existingUser.secondary_color,
 //             text_allignment: textAlignment || existingUser.text_allignment,
-//             contactPerson: contactPerson || existingUser.contactPerson,
+//             contactPerson: convertedContactPerson.contactPerson,
 //             updated_by: req.super_admin._id,
 //         };
 //         if (image) insuranceUpdateData.logo = image;
 
 //         const updatedInsuranceDetail = await insuranceDao.updateInsuranceAdminDetail(tenantId, insuranceUpdateData);
 
-//         // Merge data for response
 //         const tenant = {
 //             ...updatedUser._doc,
 //             insurance_detail: { ...updatedInsuranceDetail._doc }
 //         };
 
-//         return successResponse(req, res, tenant, httpStatus.OK, success_messages.TENANT_UPDATED);
+//         const tenantLanguage = tenant.insurance_detail?.language?.[0] || "en";
+//         req.insurance_admin = { language: tenantLanguage };
+
+//         const langSuccessMessages = await getSuccessMessages(req);
+//         const LANG_SUCCESS_MESSAGE = langSuccessMessages.SUCCESS;
+
+//         const filterByLanguage = (obj) => {
+//             if (typeof obj !== "object" || obj === null) return obj;
+//             if (obj instanceof mongoose.Types.ObjectId) return obj;
+//             if (obj instanceof Date) return obj;
+
+//             if (obj.en && obj.ru && obj.gr) {
+//                 return obj[tenantLanguage] || obj["en"];
+//             }
+
+//             const filtered = Array.isArray(obj) ? [] : {};
+//             for (const key in obj) {
+//                 filtered[key] = filterByLanguage(obj[key]);
+//             }
+//             return filtered;
+//         };
+
+//         const localizedTenant = filterByLanguage(tenant);
+
+//         return successResponse(
+//             req,
+//             res,
+//             localizedTenant,
+//             httpStatus.OK,
+//             LANG_SUCCESS_MESSAGE.TENANT_UPDATED
+//         );
 
 //     } catch (error) {
 //         console.error("Error updating tenant:", error);
-//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_UPDATE_FAILED);
+
+//         const errorMessages = await getErrorMessages(req);
+//         const ERROR_MESSAGE = errorMessages.ERROR;
+
+//         return errorResponse(
+//             req,
+//             res,
+//             httpStatus.INTERNAL_SERVER_ERROR,
+//             ERROR_MESSAGE.TENANT_UPDATE_FAILED
+//         );
 //     }
 // };
 
@@ -367,103 +445,109 @@ exports.updateTenants = async (req, res) => {
             primaryColor,
             secondaryColor,
             textAlignment,
-            contactPerson
+            contactPerson,
         } = req.body;
 
-        // ===== Check if user exists =====
+        const languages = Array.isArray(defaultLanguages)
+            ? defaultLanguages
+            : [defaultLanguages || "en"];
+
         const existingUser = await insuranceDao.getTenantDetail({
-            user_id: tenantId, status: CONST_KEY.STATUS.ACTIVE
+            user_id: tenantId,
+            status: CONST_KEY.STATUS.ACTIVE,
         });
 
         if (!existingUser) {
             return errorResponse(req, res, httpStatus.NOT_FOUND, ERROR_MESSAGE.USER_NOT_FOUND);
         }
 
-        // ===== Multilingual conversion =====
-        const multilingualUserFields = ["name"];
-        const multilingualAdminFields = ["footer", "contactPerson"];
-
-        const convertedUserData = await convertToMultilingual(
-            { name: companyName || existingUser.user_id.name },
-            multilingualUserFields,
-            defaultLanguages || existingUser.language?.[0] || "en"
+        const convertedUserName = convertOnlyMultilingual(
+            companyName || existingUser?.user_id?.name || existingUser?.name || "",
+            languages
         );
 
-        const convertedAdminData = await convertToMultilingual(
-            {
-                footer: footer || existingUser.footer,
-                contactPerson: contactPerson || existingUser.contactPerson
-            },
-            multilingualAdminFields,
-            defaultLanguages || existingUser.language?.[0] || "en"
+        const convertedContactPerson = convertOnlyMultilingual(
+            contactPerson || existingUser?.contactPerson || "",
+            languages
+        );
+        const convertedAdminData = await translateMultilingual(
+            { footer: footer || existingUser.footer },
+            ["footer"],
+            languages
         );
 
         let userUpdateData = {
-            name: convertedUserData.name,
-            phone_number: phoneNumber || existingUser.user_id.phone_number,
+            name: convertedUserName,
+            phone_number: phoneNumber || existingUser?.user_id?.phone_number || "",
             updated_by: req.super_admin._id,
         };
 
         if (companyAdminEmail) {
             const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
-                email: companyAdminEmail, status: { $ne: CONST_KEY.STATUS.DELETED },
+                email: companyAdminEmail,
+                status: { $ne: CONST_KEY.STATUS.DELETED },
             });
-            if (admin && admin._id.toString() != tenantId.toString()) {
+
+            if (admin && admin._id.toString() !== tenantId.toString()) {
                 return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.USER_ALREADY_REGISTER);
             }
 
-            // Generate random password
             const randomPassword = crypto.randomBytes(6).toString("hex");
             const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
             userUpdateData = {
                 ...userUpdateData,
                 email: companyAdminEmail,
-                password: hashedPassword
+                password: hashedPassword,
             };
 
             const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`;
             const { emailSubject, emailBody } = emailTemplate.updateTenant(
-                existingUser.user_id.name,
+                companyName || existingUser.user_id.name,
                 loginUrl,
                 companyAdminEmail,
                 randomPassword
             );
 
-            sendMail(companyAdminEmail, emailSubject, emailBody)
-                .catch(err => console.error("Error sending tenant email:", err));
+            sendMail(companyAdminEmail, emailSubject, emailBody).catch((err) =>
+                console.error("Error sending tenant email:", err)
+            );
         }
 
-        let file = req.file;
+        const file = req.file;
         const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : null;
 
-        const updatedUser = await insuranceAdminAuthDao.updateInsuranceAdmin({ _id: tenantId }, userUpdateData);
+        const updatedUser = await insuranceAdminAuthDao.updateInsuranceAdmin(
+            { _id: tenantId },
+            userUpdateData
+        );
 
         const insuranceUpdateData = {
-            language: defaultLanguages || existingUser.language,
+            language: languages,
             agent_limit: maxAgentLimit || existingUser.agent_limit,
             branding: enableBranding ?? existingUser.branding,
             footer: convertedAdminData.footer,
             primary_color: primaryColor || existingUser.primary_color,
             secondary_color: secondaryColor || existingUser.secondary_color,
             text_allignment: textAlignment || existingUser.text_allignment,
-            contactPerson: convertedAdminData.contactPerson,
+            contactPerson: convertedContactPerson,
             updated_by: req.super_admin._id,
         };
+
         if (image) insuranceUpdateData.logo = image;
 
-        const updatedInsuranceDetail = await insuranceDao.updateInsuranceAdminDetail(tenantId, insuranceUpdateData);
+        const updatedInsuranceDetail = await insuranceDao.updateInsuranceAdminDetail(
+            tenantId,
+            insuranceUpdateData
+        );
 
         const tenant = {
             ...updatedUser._doc,
-            insurance_detail: { ...updatedInsuranceDetail._doc }
+            insurance_detail: { ...updatedInsuranceDetail._doc },
         };
 
         const tenantLanguage = tenant.insurance_detail?.language?.[0] || "en";
         req.insurance_admin = { language: tenantLanguage };
-
-        const langSuccessMessages = await getSuccessMessages(req);
-        const LANG_SUCCESS_MESSAGE = langSuccessMessages.SUCCESS;
 
         const filterByLanguage = (obj) => {
             if (typeof obj !== "object" || obj === null) return obj;
@@ -488,9 +572,8 @@ exports.updateTenants = async (req, res) => {
             res,
             localizedTenant,
             httpStatus.OK,
-            LANG_SUCCESS_MESSAGE.TENANT_UPDATED
+            SUCCESS_MESSAGE.TENANT_UPDATED
         );
-
     } catch (error) {
         console.error("Error updating tenant:", error);
 

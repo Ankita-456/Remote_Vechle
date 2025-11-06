@@ -15,6 +15,11 @@ module.exports = {
     ROLE_NOT_FOUND: "Ο ρόλος δεν βρέθηκε!",
     ASSESSMENT_LINK_FAILED: "Αποτυχία αποστολής συνδέσμου αξιολόγησης!",
     TENANT_UPDATE_FAILED: "Αποτυχία ενημέρωσης ενοικιαστή!",
-
+    FLAGGED_FOR_REVIEW_FAILED: "Απέτυχε η σήμανση της αξιολόγησης για αναθεώρηση",
+    DESCRIPTION_REQUIRED: "Απαιτείται περιγραφή!",
+    ASSESSMENT_ONLY_COMPLETED_OR_SUBMITTED: "Η αξιολόγηση πρέπει να είναι Ολοκληρωμένη ή Υποβληθείσα!",
+    USER_ID_REQUIRED: "Απαιτείται αναγνωριστικό χρήστη!",
+    ASSESSMENT_NOTES_REQUIRED: "Απαιτούνται σημειώσεις αξιολόγησης!",
+    NOTES_UPDATED_FAILED: "Αποτυχία ενημέρωσης εσωτερικών σημειώσεων", 
   },
 };
