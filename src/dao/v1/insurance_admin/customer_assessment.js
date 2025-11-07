@@ -263,19 +263,34 @@ const updateAssessmentActionOnly = async (assessmentId, action, status) => {
   }
 }
 
-const getLatestAssessmentByUserId = async (userId, adminId) => {
+// const getLatestAssessmentByUserId = async (userId, adminId) => {
+//   try {
+//     if (!userId) return null;
+//     const assessment = await CustomerAssessment.findOne({
+//       user_id: userId,
+//       insurance_admin_id: adminId,
+//     }).sort({ createdAt: -1 });
+//     return assessment;
+//   } catch (error) {
+//     console.error("DAO Error - getLatestAssessmentByUserId:", error);
+//     throw error;
+//   }
+// };
+const getLatestAssessmentByUserId = async (userId, adminId, isSubAdmin) => {
   try {
-    if (!userId) return null;
-    const assessment = await CustomerAssessment.findOne({
-      user_id: userId,
-      insurance_admin_id: adminId,
-    }).sort({ createdAt: -1 });
-    return assessment;
-  } catch (error) {
-    console.error("DAO Error - getLatestAssessmentByUserId:", error);
-    throw error;
+    const query = { user_id: userId };
+
+    if (isSubAdmin) {
+      query.insurance_admin_id = adminId;
+    }
+
+    return await CustomerAssessment.findOne(query).sort({ createdAt: -1 });
+  } catch (err) {
+    console.error("DAO Error - getLatestAssessmentByUserId:", err);
+    throw err;
   }
 };
+
 
 const findByUserId = async (userId) => {
   try {
@@ -336,17 +351,33 @@ const updateManyByUserId = async (userId, updateData) => {
     throw err;
   }
 }
-const getDistinctUserIds = async (adminId) => {
+// const getDistinctUserIds = async (adminId) => {
+//   try {
+//     return await CustomerAssessment.distinct("user_id", {
+//       user_id: { $ne: null },
+//       insurance_admin_id: adminId,
+//     });
+//   } catch (err) {
+//     console.error("DAO Error - getDistinctUserIds:", err);
+//     throw err;
+//   }
+// };
+
+const getDistinctUserIds = async (adminId, isSubAdmin) => {
   try {
-    return await CustomerAssessment.distinct("user_id", {
-      user_id: { $ne: null },
-      insurance_admin_id: adminId,
-    });
+    const query = { user_id: { $ne: null } };
+
+    if (isSubAdmin) {
+      query.insurance_admin_id = adminId;
+    }
+
+    return await CustomerAssessment.distinct("user_id", query);
   } catch (err) {
     console.error("DAO Error - getDistinctUserIds:", err);
     throw err;
   }
 };
+
 
 module.exports = {
   create,
