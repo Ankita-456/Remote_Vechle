@@ -894,7 +894,6 @@ exports.updateNotesByAssessment = async (req, res) => {
 };
 
 //-------------------------------customer_management-------------------------------//
-
 //customer-list 
 // exports.getCustomerList = async (req, res) => {
 //   try {
@@ -1019,53 +1018,31 @@ exports.updateNotesByAssessment = async (req, res) => {
 
 exports.getCustomerList = async (req, res) => {
   try {
-    const {
-      page = 1,
-      limit = 10,
-      searchQuery = "",
-      vin_number = "",
-      model = ""
-    } = req.query;
+    const loggedInUser = req.insurance_admin;
+    const isSubAdmin = (loggedInUser.role_type || loggedInUser.role_id?.role.toLowerCase().includes("subadmin")) === "sub_admin";
 
-    const insurance_admin_id = req.insurance_admin?._id;
-    const isSubAdmin = req.insurance_admin?.role_type === "sub_admin";
+    console.log("API - Logged in user ID:", loggedInUser._id);
+    console.log("API - Role type (isSubAdmin):", isSubAdmin);
+    console.log("API - Creator admin ID:", loggedInUser.created_by);
 
+    const { page = 1, limit = 10, searchQuery = "", vin_number = "", model = "" } = req.query;
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    // const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(insurance_admin_id, isSubAdmin);
-
-    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(
-      insurance_admin_id,
-      isSubAdmin,
-      req.insurance_admin?.created_by?._id || null
-    );
+    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(loggedInUser);
 
     if (!distinctUserIds || distinctUserIds.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_LIST_NOT_FOUND);
     }
+
+    console.log("API - Distinct user IDs fetched:", distinctUserIds);
 
     const customerData = await Promise.all(
       distinctUserIds.map(async (userId) => {
         const user = await userDao.getById(userId);
         if (!user) return null;
 
-        // const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, insurance_admin_id, isSubAdmin);
-        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(
-          userId,
-          insurance_admin_id,
-          isSubAdmin,
-          req.insurance_admin?.created_by?._id || null
-        );
-
+        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, loggedInUser);
         if (!assessment) return null;
-
-        let vinNumber = assessment.vin_number || null;
-        try {
-          const details = await customerAssessmentDetailsDao.getByAssessmentId(assessment._id);
-          if (details && details.vin_number) vinNumber = details.vin_number;
-        } catch (e) {
-          console.error("Error fetching VIN details:", assessment._id, e);
-        }
 
         return {
           user_id: user._id,
@@ -1074,79 +1051,42 @@ exports.getCustomerList = async (req, res) => {
           email: user.email,
           phone_number: user.phone_number,
           license_plate: assessment.license_plate || null,
-          vin_number: vinNumber,
-          decoded: assessment.decoded || {
-            make: null,
-            model: null,
-            year: null,
-            engine: null,
-            body: null,
-            color: null,
-            gearbox: null
-          },
+          vin_number: assessment.vin_number || null,
+          decoded: assessment.decoded || {},
           created_at: assessment.createdAt || null,
           updated_at: assessment.updatedAt || null,
         };
       })
     );
 
-    let filteredData = customerData.filter(Boolean);
-    filteredData.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    let filteredData = customerData.filter(Boolean).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     // Filters
-    if (vin_number) {
-      filteredData = filteredData.filter(item =>
-        item.vin_number?.toLowerCase().includes(vin_number.toLowerCase())
-      );
-    }
-    if (model) {
-      filteredData = filteredData.filter(item =>
-        item.decoded?.model?.toLowerCase().includes(model.toLowerCase())
-      );
-    }
+    if (vin_number) filteredData = filteredData.filter(i => i.vin_number?.toLowerCase().includes(vin_number.toLowerCase()));
+    if (model) filteredData = filteredData.filter(i => i.decoded?.model?.toLowerCase().includes(model.toLowerCase()));
     if (searchQuery) {
       filteredData = filteredData.filter(item => {
-        const name = typeof item.full_name === "object"
-          ? Object.values(item.full_name).join(" ").toLowerCase()
-          : item.full_name?.toLowerCase() || "";
-        const email = item.email?.toLowerCase() || "";
-        const phone = item.phone_number?.toLowerCase() || "";
-
-        return (
-          name.includes(searchQuery.toLowerCase()) ||
-          email.includes(searchQuery.toLowerCase()) ||
-          phone.includes(searchQuery.toLowerCase())
-        );
+        const name = (typeof item.full_name === "object" ? Object.values(item.full_name).join(" ") : item.full_name)?.toLowerCase() || "";
+        return name.includes(searchQuery.toLowerCase()) ||
+          item.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.phone_number?.toLowerCase().includes(searchQuery.toLowerCase());
       });
     }
 
-    // Pagination
     const paginatedData = filteredData.slice(skip, skip + parseInt(limit));
 
-    return successResponse(
-      req,
-      res,
-      {
-        total: filteredData.length,
-        page: parseInt(page),
-        limit: parseInt(limit),
-        data: paginatedData
-      },
-      httpStatus.OK,
-      success_messages.CUSTOMER_LIST_FETCHED
-    );
+    return successResponse(req, res, {
+      total: filteredData.length,
+      page: parseInt(page),
+      limit: parseInt(limit),
+      data: paginatedData
+    }, httpStatus.OK, success_messages.CUSTOMER_LIST_FETCHED);
 
   } catch (error) {
     console.error("Error fetching customer list:", error);
-    return errorResponse(
-      req,
-      res,
-      httpStatus.INTERNAL_SERVER_ERROR,
-      error_messages.CUSTOMER_LIST_FAILED
-    );
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.CUSTOMER_LIST_FAILED);
   }
 };
-
 
 //customer details-view
 exports.getCustomerDetailsView = async (req, res) => {
