@@ -1,6 +1,8 @@
 const User = require('../../../models/user');
 const Role = require('../../../models/role');
 const CONST_KEY = require('../../../utils/constantKey');
+const InsuranceAdminDetail = require("../../../models/insurance_admin_detail");
+const { default: mongoose } = require('mongoose');
 
 module.exports.createInsuranceAdmin = async (data) => {
     try {
@@ -11,27 +13,67 @@ module.exports.createInsuranceAdmin = async (data) => {
     }
 };
 
+// module.exports.findInsuranceAdminDetail = async (query) => {
+//     console.log("===============", query)
+//     try {
+//         const excludedRoles = await Role.find({
+//             role: { $in: [CONST_KEY.ROLE.SUPER_ADMIN, CONST_KEY.ROLE.USER] }
+//         }).select("_id");
+
+//         const excludedRoleIds = excludedRoles.map(r => r._id);
+
+//         return await User.findOne({
+//             ...query,
+//             role_id: { $nin: excludedRoleIds } // Exclude SUPER_ADMIN and USER roles
+//         }).populate({
+//             path: "role_id",
+//             select: "_id role editable status"
+//         });
+//     }
+//     catch (error) {
+//         console.error("Error find insurance admin:", error);
+//         throw error;
+//     }
+// };
+
 module.exports.findInsuranceAdminDetail = async (query) => {
-    console.log("===============", query)
-    try {
-        const excludedRoles = await Role.find({
-            role: { $in: [CONST_KEY.ROLE.SUPER_ADMIN, CONST_KEY.ROLE.USER] }
-        }).select("_id");
+  try {
+    const excludedRoles = await Role.find({
+      role: { $in: [CONST_KEY.ROLE.SUPER_ADMIN, CONST_KEY.ROLE.USER] },
+    }).select("_id");
 
-        const excludedRoleIds = excludedRoles.map(r => r._id);
+    const excludedRoleIds = excludedRoles.map((r) => r._id);
 
-        return await User.findOne({
-            ...query,
-            role_id: { $nin: excludedRoleIds } // Exclude SUPER_ADMIN and USER roles
-        }).populate({
-            path: "role_id",
-            select: "_id role editable status"
-        });
-    }
-    catch (error) {
-        console.error("Error find insurance admin:", error);
-        throw error;
-    }
+    const insuranceAdmin = await User.findOne({
+      ...query,
+      role_id: { $nin: excludedRoleIds },
+    })
+      .populate({
+        path: "role_id",
+        select: "_id role editable status",
+      })
+      .populate({
+        path: "created_by",
+        select: "_id name email role",
+      })
+      .lean();
+
+    if (!insuranceAdmin) return null;
+
+    const creatorId = insuranceAdmin.created_by?._id || insuranceAdmin._id;
+
+    const tenantBranding = await InsuranceAdminDetail.findOne({
+      user_id: new mongoose.Types.ObjectId(creatorId),
+    }).lean();
+
+    return {
+      ...insuranceAdmin,
+      detail: tenantBranding || null,
+    };
+  } catch (error) {
+    console.error("Error find insurance admin:", error);
+    throw error;
+  }
 };
 
 module.exports.updateInsuranceAdmin = async (where, updateData) => {
