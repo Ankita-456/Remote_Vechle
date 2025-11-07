@@ -263,16 +263,19 @@ const updateAssessmentActionOnly = async (assessmentId, action, status) => {
   }
 }
 
-const getLatestAssessmentByUserId = async (userId) => {
+const getLatestAssessmentByUserId = async (userId, adminId) => {
   try {
     if (!userId) return null;
-    const assessment = await CustomerAssessment.findOne({ user_id: userId }).sort({ created_at: -1 });
+    const assessment = await CustomerAssessment.findOne({
+      user_id: userId,
+      insurance_admin_id: adminId,
+    }).sort({ createdAt: -1 });
     return assessment;
   } catch (error) {
     console.error("DAO Error - getLatestAssessmentByUserId:", error);
     throw error;
   }
-}
+};
 
 const findByUserId = async (userId) => {
   try {
@@ -333,11 +336,14 @@ const updateManyByUserId = async (userId, updateData) => {
     throw err;
   }
 }
-const getDistinctUserIds = async () => {
+const getDistinctUserIds = async (adminId) => {
   try {
-    return await CustomerAssessment.distinct("user_id", { user_id: { $ne: null } });
+    return await CustomerAssessment.distinct("user_id", {
+      user_id: { $ne: null },
+      insurance_admin_id: adminId,
+    });
   } catch (err) {
-    console.error(err);
+    console.error("DAO Error - getDistinctUserIds:", err);
     throw err;
   }
 };

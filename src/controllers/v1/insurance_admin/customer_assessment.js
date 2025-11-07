@@ -414,14 +414,13 @@ exports.getAssessmentsByStatus = async (req, res) => {
       page = 1,
       limit = 10,
       searchQuery = "",
-      status,
-      preferred_language
+      status
     } = req.query;
 
     const insurance_admin_id = req.insurance_admin._id;
 
     req.insurance_admin = req.insurance_admin || {};
-    req.insurance_admin.language = preferred_language || "en";
+    req.insurance_admin.language = "en";
 
     const successMessages = await getSuccessMessages(req);
     const errorMessages = await getErrorMessages(req);
@@ -449,37 +448,8 @@ exports.getAssessmentsByStatus = async (req, res) => {
     let enrichedAssessments = [];
 
     if (assessments && assessments.length > 0) {
-      let filteredAssessments = assessments;
-
-      if (preferred_language) {
-        filteredAssessments = assessments.filter((a) => {
-          const lang = a?.preferred_language;
-          if (Array.isArray(lang)) {
-            return lang
-              .map((l) => l.toLowerCase())
-              .includes(preferred_language.toLowerCase());
-          } else if (typeof lang === "string") {
-            return lang.toLowerCase() === preferred_language.toLowerCase();
-          }
-          return false;
-        });
-      }
-      if (preferred_language && filteredAssessments.length === 0) {
-        filteredAssessments = assessments.filter((a) => {
-          const lang = a?.preferred_language;
-          if (Array.isArray(lang)) {
-            return (
-              lang.map((l) => l.toLowerCase()).includes("en") ||
-              lang.map((l) => l.toLowerCase()).includes("english")
-            );
-          } else if (typeof lang === "string") {
-            return ["en", "english"].includes(lang.toLowerCase());
-          }
-          return false;
-        });
-      }
       enrichedAssessments = await Promise.all(
-        filteredAssessments.map(async (assessment) => {
+        assessments.map(async (assessment) => {
           let user = null;
           let vinNumber = assessment.vin_number;
 
@@ -488,6 +458,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
           } catch (e) {
             console.error("Error fetching user:", assessment._id, e);
           }
+
           try {
             const assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(assessment._id);
             if (assessmentDetails && assessmentDetails.vin_number) {
@@ -496,6 +467,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
           } catch (e) {
             console.error("Error fetching vin number from details:", assessment._id, e);
           }
+
           return {
             ...assessment.toObject(),
             vin_number: vinNumber,
@@ -512,6 +484,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
         })
       );
     }
+
     return successResponse(
       req,
       res,
@@ -523,7 +496,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
     console.error("Error fetching assessments:", error);
 
     req.insurance_admin = req.insurance_admin || {};
-    req.insurance_admin.language = req.query.preferred_language || "en";
+    req.insurance_admin.language = "en";
 
     const errorMessages = await getErrorMessages(req);
 
@@ -932,10 +905,11 @@ exports.getCustomerList = async (req, res) => {
       vin_number = "",
       model = ""
     } = req.query;
+    const insurance_admin_id = req.insurance_admin?._id;
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds();
+    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(insurance_admin_id);
 
     if (!distinctUserIds || distinctUserIds.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_LIST_NOT_FOUND);
@@ -945,8 +919,18 @@ exports.getCustomerList = async (req, res) => {
         const user = await userDao.getById(userId);
         if (!user) return null;
 
-        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId);
+        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, insurance_admin_id);
+
         if (!assessment) return null;
+        let vinNumber = assessment.vin_number || null;
+        try {
+          const details = await customerAssessmentDetailsDao.getByAssessmentId(assessment._id);
+          if (details && details.vin_number) {
+            vinNumber = details.vin_number;
+          }
+        } catch (e) {
+          console.error("Error fetching VIN details:", assessment._id, e);
+        }
 
         return {
           user_id: user._id,
@@ -955,7 +939,7 @@ exports.getCustomerList = async (req, res) => {
           email: user.email,
           phone_number: user.phone_number,
           license_plate: assessment.license_plate || null,
-          vin_number: assessment.vin_number || null,
+          vin_number: vinNumber,
           decoded: assessment.decoded || {
             make: null,
             model: null,

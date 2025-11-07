@@ -163,20 +163,31 @@ exports.createTenant = async (req, res) => {
         let file = req.file;
         const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : "";
 
+        const brandingData = enableBranding
+            ? {
+                footer,
+                logo: image,
+                primary_color: primaryColor,
+                secondary_color: secondaryColor,
+                text_allignment: textAlignment,
+            }
+            : {
+                footer: "",
+                logo: "",
+                primary_color: "",
+                secondary_color: "",
+                text_allignment: "",
+            };
         // ===== Create insurance admin detail =====
         const newInsuranceAdminDetail = await insuranceDao.createInsuranceAdminDetail({
             user_id: savedUser._id,
             language: [defaultLanguages],
             agent_limit: maxAgentLimit,
             branding: enableBranding,
-            footer,
-            logo: image,
-            primary_color: primaryColor,
-            secondary_color: secondaryColor,
-            text_allignment: textAlignment,
             contactPerson: contactPerson,
             status: CONST_KEY.STATUS.ACTIVE,
             updated_by: req.super_admin._id,
+            ...brandingData,
         });
 
         // ===== Email tenant login credentials =====
@@ -237,7 +248,6 @@ exports.createTenant = async (req, res) => {
 
 //-------------------update_tenants-------------------------------//
 
-
 exports.updateTenants = async (req, res) => {
     try {
         const {
@@ -255,78 +265,93 @@ exports.updateTenants = async (req, res) => {
             contactPerson
         } = req.body;
 
-        // Check if user exists
-        //const existingUser = await userDao.findById(tenantId);
         const existingUser = await insuranceDao.getTenantDetail({
             user_id: tenantId, status: CONST_KEY.STATUS.ACTIVE
-        })
+        });
         if (!existingUser) {
             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
         }
+
         let userUpdateData = {
             name: companyName || existingUser.user_id.name,
             phone_number: phoneNumber || existingUser.user_id.phone_number,
             updated_by: req.super_admin._id,
-        }
+        };
+
         if (companyAdminEmail) {
             const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
-                email: companyAdminEmail, status: { $ne: CONST_KEY.STATUS.DELETED },
+                email: companyAdminEmail,
+                status: { $ne: CONST_KEY.STATUS.DELETED },
             });
             if (admin && admin._id.toString() != tenantId.toString()) {
                 return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.USER_ALREADY_REGISTER);
             }
-            // Generate random password
-            const randomPassword = crypto.randomBytes(6).toString("hex"); // e.g. "a1b2c3d4e5f6"
+
+            const randomPassword = crypto.randomBytes(6).toString("hex");
             const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
             userUpdateData = {
                 ...userUpdateData,
                 email: companyAdminEmail,
-                password: hashedPassword
-            }
+                password: hashedPassword,
+            };
 
-            const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`; // URL for Insurance Admin login
-            const { emailSubject, emailBody } = emailTemplate.updateTenant(existingUser.user_id.name, loginUrl, companyAdminEmail, randomPassword);
+            const loginUrl = `${process.env.INSURANCE_ADMIN_URL}`;
+            const { emailSubject, emailBody } = emailTemplate.updateTenant(
+                existingUser.user_id.name,
+                loginUrl,
+                companyAdminEmail,
+                randomPassword
+            );
 
             sendMail(companyAdminEmail, emailSubject, emailBody)
-                .catch(err => console.error("Error sending tenant email:", err));
+                .catch((err) => console.error("Error sending tenant email:", err));
         }
 
-        let file = req.file
-        const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : null
-        console.log('userUpdateData ', userUpdateData)
-        // Update User
+        let file = req.file;
+        const image = file ? `${config.SERVER_URL}logoUpload/${file.filename}` : null;
+        console.log("userUpdateData ", userUpdateData);
+
         let updatedUser = await insuranceAdminAuthDao.updateInsuranceAdmin({ _id: tenantId }, userUpdateData);
 
-        // Update InsuranceAdminDetail
         const insuranceUpdateData = {
             language: defaultLanguages || existingUser.language,
             agent_limit: maxAgentLimit || existingUser.agent_limit,
             branding: enableBranding || existingUser.branding,
-            footer: footer || existingUser.footer,
-            primary_color: primaryColor || existingUser.primary_color,
-            secondary_color: secondaryColor || existingUser.secondary_color,
-            text_allignment: textAlignment || existingUser.text_allignment,
             contactPerson: contactPerson || existingUser.contactPerson,
             updated_by: req.super_admin._id,
         };
-        if (image) insuranceUpdateData.logo = image;
+
+        if (enableBranding === true) {
+            insuranceUpdateData.footer = footer || existingUser.footer;
+            insuranceUpdateData.primary_color = primaryColor || existingUser.primary_color;
+            insuranceUpdateData.secondary_color = secondaryColor || existingUser.secondary_color;
+            insuranceUpdateData.text_allignment = textAlignment || existingUser.text_allignment;
+            if (image) insuranceUpdateData.logo = image;
+        }
+
+        if (enableBranding === false) {
+            delete insuranceUpdateData.footer;
+            delete insuranceUpdateData.primary_color;
+            delete insuranceUpdateData.secondary_color;
+            delete insuranceUpdateData.text_allignment;
+            delete insuranceUpdateData.logo;
+        }
 
         const updatedInsuranceDetail = await insuranceDao.updateInsuranceAdminDetail(tenantId, insuranceUpdateData);
 
-        // Merge data for response
         const tenant = {
             ...updatedUser._doc,
-            insurance_detail: { ...updatedInsuranceDetail._doc }
+            insurance_detail: { ...updatedInsuranceDetail._doc },
         };
 
         return successResponse(req, res, tenant, httpStatus.OK, success_messages.TENANT_UPDATED);
-
     } catch (error) {
         console.error("Error updating tenant:", error);
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.TENANT_UPDATE_FAILED);
     }
 };
+
 
 // exports.updateTenants = async (req, res) => {
 //     try {

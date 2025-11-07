@@ -132,5 +132,6 @@ module.exports = {
   BRANDING_FIELDS_REQUIRED: "All branding fields (footer, primaryColor, secondaryColor, textAlignment) are required when branding is enabled.",
   ROLE_ID_NOT_EXISTS: "Role id not exist or not valid,please correct",
   INVALID_FILTER_TYPE: "Invalid filter type",
-  VECHLE_IMAGE_AND_DAMAGE: "Images uploaded successfully, but damage analysis failed."
+  VECHLE_IMAGE_AND_DAMAGE: "Images uploaded successfully, but damage analysis failed.",
+  CUSTOMER_LIST_NOT_FOUND: "Customer list not found"
 }
