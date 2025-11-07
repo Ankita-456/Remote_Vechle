@@ -1032,7 +1032,13 @@ exports.getCustomerList = async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(insurance_admin_id, isSubAdmin);
+    // const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(insurance_admin_id, isSubAdmin);
+
+    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(
+      insurance_admin_id,
+      isSubAdmin,
+      req.insurance_admin?.created_by?._id || null
+    );
 
     if (!distinctUserIds || distinctUserIds.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_LIST_NOT_FOUND);
@@ -1043,7 +1049,14 @@ exports.getCustomerList = async (req, res) => {
         const user = await userDao.getById(userId);
         if (!user) return null;
 
-        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, insurance_admin_id, isSubAdmin);
+        // const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, insurance_admin_id, isSubAdmin);
+        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(
+          userId,
+          insurance_admin_id,
+          isSubAdmin,
+          req.insurance_admin?.created_by?._id || null
+        );
+
         if (!assessment) return null;
 
         let vinNumber = assessment.vin_number || null;

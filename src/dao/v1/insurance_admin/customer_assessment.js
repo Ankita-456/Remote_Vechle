@@ -276,11 +276,17 @@ const updateAssessmentActionOnly = async (assessmentId, action, status) => {
 //     throw error;
 //   }
 // };
-const getLatestAssessmentByUserId = async (userId, adminId, isSubAdmin) => {
+
+const getLatestAssessmentByUserId = async (userId, adminId, isSubAdmin, creatorAdminId = null) => {
   try {
     const query = { user_id: userId };
 
     if (isSubAdmin) {
+      query.$or = [{ insurance_admin_id: adminId }];
+      if (creatorAdminId) {
+        query.$or.push({ insurance_admin_id: creatorAdminId });
+      }
+    } else {
       query.insurance_admin_id = adminId;
     }
 
@@ -290,6 +296,7 @@ const getLatestAssessmentByUserId = async (userId, adminId, isSubAdmin) => {
     throw err;
   }
 };
+
 
 
 const findByUserId = async (userId) => {
@@ -363,11 +370,18 @@ const updateManyByUserId = async (userId, updateData) => {
 //   }
 // };
 
-const getDistinctUserIds = async (adminId, isSubAdmin) => {
+const getDistinctUserIds = async (adminId, isSubAdmin, creatorAdminId = null) => {
   try {
     const query = { user_id: { $ne: null } };
 
     if (isSubAdmin) {
+      query.$or = [
+        { insurance_admin_id: adminId },
+      ];
+      if (creatorAdminId) {
+        query.$or.push({ insurance_admin_id: creatorAdminId });
+      }
+    } else {
       query.insurance_admin_id = adminId;
     }
 
@@ -377,6 +391,7 @@ const getDistinctUserIds = async (adminId, isSubAdmin) => {
     throw err;
   }
 };
+
 
 
 module.exports = {
