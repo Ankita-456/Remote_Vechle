@@ -905,10 +905,11 @@ exports.getCustomerList = async (req, res) => {
       vin_number = "",
       model = ""
     } = req.query;
+    const insurance_admin_id = req.insurance_admin?._id;
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds();
+    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(insurance_admin_id);
 
     if (!distinctUserIds || distinctUserIds.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_LIST_NOT_FOUND);
@@ -918,8 +919,18 @@ exports.getCustomerList = async (req, res) => {
         const user = await userDao.getById(userId);
         if (!user) return null;
 
-        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId);
+        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, insurance_admin_id);
+
         if (!assessment) return null;
+        let vinNumber = assessment.vin_number || null;
+        try {
+          const details = await customerAssessmentDetailsDao.getByAssessmentId(assessment._id);
+          if (details && details.vin_number) {
+            vinNumber = details.vin_number;
+          }
+        } catch (e) {
+          console.error("Error fetching VIN details:", assessment._id, e);
+        }
 
         return {
           user_id: user._id,
@@ -928,7 +939,7 @@ exports.getCustomerList = async (req, res) => {
           email: user.email,
           phone_number: user.phone_number,
           license_plate: assessment.license_plate || null,
-          vin_number: assessment.vin_number || null,
+          vin_number: vinNumber,
           decoded: assessment.decoded || {
             make: null,
             model: null,
