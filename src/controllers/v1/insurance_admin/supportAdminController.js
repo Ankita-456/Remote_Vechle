@@ -115,6 +115,11 @@ exports.getSupportTickets = async (req, res) => {
         const { page = 1, limit = 10, search } = req.query;
 
         const query = {};
+
+        if (req.insurance_admin && req.insurance_admin._id) {
+            query.user_id = req.insurance_admin._id;
+        }
+
         if (search) {
             query.issue = { $regex: search, $options: "i" };
         }
@@ -151,6 +156,7 @@ exports.getSupportTickets = async (req, res) => {
         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
     }
 };
+
 
 exports.getSupportTicketById = async (req, res) => {
     try {
