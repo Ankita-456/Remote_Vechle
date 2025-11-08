@@ -375,10 +375,16 @@ const updateManyByUserId = async (userId, updateData) => {
 // Get distinct user IDs based on logged-in user (admin/sub-admin)
 const getDistinctUserIds = async (loggedInUser) => {
   try {
-    const roleType = loggedInUser.role_type || (loggedInUser.role_id?.role.toLowerCase().includes("subadmin") ? "sub_admin" : "admin");
-    console.log("DAO - Logged in user ID:", loggedInUser._id);
+const roleType =
+  loggedInUser.role_type?.toLowerCase() === "sub_admin" ||
+  loggedInUser.role_id?.role?.toLowerCase().includes("subadmin") ||
+  loggedInUser.role_id?.role?.toLowerCase().includes("partial")
+    ? "sub_admin"
+    : "admin";
+
+    console.log("DAO - Logged in user ID:", loggedInUser.role_type);
     console.log("DAO - Role type:", roleType);
-    console.log("DAO - Creator admin ID:", loggedInUser.created_by);
+    console.log("DAO - Creator admin ID:", loggedInUser.role_id?.role);
 
     let insuranceAdminIds = [];
 
@@ -411,7 +417,12 @@ const getDistinctUserIds = async (loggedInUser) => {
 // Get latest assessment for a user (admin/sub-admin)
 const getLatestAssessmentByUserId = async (userId, loggedInUser) => {
   try {
-    const roleType = loggedInUser.role_type || (loggedInUser.role_id?.role.toLowerCase().includes("subadmin") ? "sub_admin" : "admin");
+const roleType =
+  loggedInUser.role_type?.toLowerCase() === "sub_admin" ||
+  loggedInUser.role_id?.role?.toLowerCase().includes("subadmin") ||
+  loggedInUser.role_id?.role?.toLowerCase().includes("partial")
+    ? "sub_admin"
+    : "admin";
     let insuranceAdminIds = [];
 
     if (roleType === "sub_admin") {
