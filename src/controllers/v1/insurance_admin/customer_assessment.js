@@ -1019,7 +1019,9 @@ exports.updateNotesByAssessment = async (req, res) => {
 exports.getCustomerList = async (req, res) => {
   try {
     const loggedInUser = req.insurance_admin;
-    const isSubAdmin = (loggedInUser.role_type || loggedInUser.role_id?.role.toLowerCase().includes("subadmin")) === "sub_admin";
+
+    const role = (loggedInUser.role_type || "").toLowerCase();
+    const isSubAdmin = role === "sub_admin";
 
     console.log("API - Logged in user ID:", loggedInUser._id);
     console.log("API - Role type (isSubAdmin):", isSubAdmin);
@@ -1028,7 +1030,7 @@ exports.getCustomerList = async (req, res) => {
     const { page = 1, limit = 10, searchQuery = "", vin_number = "", model = "" } = req.query;
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(loggedInUser);
+    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(loggedInUser, isSubAdmin);
 
     if (!distinctUserIds || distinctUserIds.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_LIST_NOT_FOUND);
@@ -1041,7 +1043,7 @@ exports.getCustomerList = async (req, res) => {
         const user = await userDao.getById(userId);
         if (!user) return null;
 
-        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, loggedInUser);
+        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, loggedInUser, isSubAdmin);
         if (!assessment) return null;
 
         return {
@@ -1059,32 +1061,57 @@ exports.getCustomerList = async (req, res) => {
       })
     );
 
-    let filteredData = customerData.filter(Boolean).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    let filteredData = customerData
+      .filter(Boolean)
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-    // Filters
-    if (vin_number) filteredData = filteredData.filter(i => i.vin_number?.toLowerCase().includes(vin_number.toLowerCase()));
-    if (model) filteredData = filteredData.filter(i => i.decoded?.model?.toLowerCase().includes(model.toLowerCase()));
+    // --- Filters ---
+    if (vin_number)
+      filteredData = filteredData.filter(i =>
+        i.vin_number?.toLowerCase().includes(vin_number.toLowerCase())
+      );
+
+    if (model)
+      filteredData = filteredData.filter(i =>
+        i.decoded?.model?.toLowerCase().includes(model.toLowerCase())
+      );
+
     if (searchQuery) {
       filteredData = filteredData.filter(item => {
-        const name = (typeof item.full_name === "object" ? Object.values(item.full_name).join(" ") : item.full_name)?.toLowerCase() || "";
-        return name.includes(searchQuery.toLowerCase()) ||
+        const name = (typeof item.full_name === "object"
+          ? Object.values(item.full_name).join(" ")
+          : item.full_name)?.toLowerCase() || "";
+
+        return (
+          name.includes(searchQuery.toLowerCase()) ||
           item.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.phone_number?.toLowerCase().includes(searchQuery.toLowerCase());
+          item.phone_number?.toLowerCase().includes(searchQuery.toLowerCase())
+        );
       });
     }
 
     const paginatedData = filteredData.slice(skip, skip + parseInt(limit));
 
-    return successResponse(req, res, {
-      total: filteredData.length,
-      page: parseInt(page),
-      limit: parseInt(limit),
-      data: paginatedData
-    }, httpStatus.OK, success_messages.CUSTOMER_LIST_FETCHED);
-
+    return successResponse(
+      req,
+      res,
+      {
+        total: filteredData.length,
+        page: parseInt(page),
+        limit: parseInt(limit),
+        data: paginatedData,
+      },
+      httpStatus.OK,
+      success_messages.CUSTOMER_LIST_FETCHED
+    );
   } catch (error) {
     console.error("Error fetching customer list:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.CUSTOMER_LIST_FAILED);
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error_messages.CUSTOMER_LIST_FAILED
+    );
   }
 };
 

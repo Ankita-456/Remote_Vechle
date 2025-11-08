@@ -375,62 +375,54 @@ const updateManyByUserId = async (userId, updateData) => {
 // Get distinct user IDs based on logged-in user (admin/sub-admin)
 const getDistinctUserIds = async (loggedInUser) => {
   try {
-const roleType =
-  loggedInUser.role_type?.toLowerCase() === "sub_admin" ||
-  loggedInUser.role_id?.role?.toLowerCase().includes("subadmin") ||
-  loggedInUser.role_id?.role?.toLowerCase().includes("partial")
-    ? "sub_admin"
-    : "admin";
-
-    console.log("DAO - Logged in user ID:", loggedInUser.role_type);
-    console.log("DAO - Role type:", roleType);
-    console.log("DAO - Creator admin ID:", loggedInUser.role_id?.role);
-
     let insuranceAdminIds = [];
 
-    if (roleType === "sub_admin") {
-      insuranceAdminIds = [loggedInUser.created_by];
-      console.log("DAO - Sub-admin - fetching assessments created by admin:", insuranceAdminIds);
+    const isSubAdmin =
+      loggedInUser.role_type?.toLowerCase() === "sub_admin" ||
+      !!loggedInUser.created_by; // if created_by exists, treat as sub-admin
+
+    if (isSubAdmin) {
+      insuranceAdminIds = [loggedInUser._id];
+      if (loggedInUser.created_by) insuranceAdminIds.push(loggedInUser.created_by);
+
+      console.log("DAO - Sub-admin mode → fetching for:", insuranceAdminIds);
     } else {
-      const subAdmins = await User.find({
+      const subAdmins = await Admin.find({
         created_by: loggedInUser._id,
-        role_type: "sub_admin"
       }).select("_id");
 
       insuranceAdminIds = [loggedInUser._id, ...subAdmins.map(s => s._id)];
-      console.log("DAO - Admin - fetching assessments for IDs:", insuranceAdminIds);
+      console.log("DAO - Admin mode → fetching for:", insuranceAdminIds);
     }
+
     const distinctUserIds = await CustomerAssessment.distinct("user_id", {
       user_id: { $ne: null },
       insurance_admin_id: { $in: insuranceAdminIds },
     });
 
-    console.log("DAO - Result of distinct user IDs:", distinctUserIds);
+    console.log("DAO - Distinct user IDs fetched:", distinctUserIds);
     return distinctUserIds;
-
   } catch (err) {
     console.error("DAO Error - getDistinctUserIds:", err);
     throw err;
   }
 };
 
-// Get latest assessment for a user (admin/sub-admin)
+
 const getLatestAssessmentByUserId = async (userId, loggedInUser) => {
   try {
-const roleType =
-  loggedInUser.role_type?.toLowerCase() === "sub_admin" ||
-  loggedInUser.role_id?.role?.toLowerCase().includes("subadmin") ||
-  loggedInUser.role_id?.role?.toLowerCase().includes("partial")
-    ? "sub_admin"
-    : "admin";
     let insuranceAdminIds = [];
 
-    if (roleType === "sub_admin") {
-      insuranceAdminIds = [loggedInUser.created_by]; // creator admin
+    const isSubAdmin =
+      loggedInUser.role_type?.toLowerCase() === "sub_admin" ||
+      !!loggedInUser.created_by; // sub-admin check again
+
+    if (isSubAdmin) {
+      insuranceAdminIds = [loggedInUser._id];
+      if (loggedInUser.created_by) insuranceAdminIds.push(loggedInUser.created_by);
     } else {
-      const subAdmins = await User.find({
+      const subAdmins = await Admin.find({
         created_by: loggedInUser._id,
-        role_type: "sub_admin"
       }).select("_id");
 
       insuranceAdminIds = [loggedInUser._id, ...subAdmins.map(s => s._id)];
@@ -438,21 +430,19 @@ const roleType =
 
     const query = {
       user_id: userId,
-      insurance_admin_id: { $in: insuranceAdminIds }
+      insurance_admin_id: { $in: insuranceAdminIds },
     };
 
     console.log("DAO - Query for latest assessment:", query);
 
-    const assessment = await CustomerAssessment.findOne(query).sort({ createdAt: -1 });
-    console.log("DAO - Latest assessment found:", assessment ? assessment._id : null);
-
-    return assessment;
-
+    const latest = await CustomerAssessment.findOne(query).sort({ createdAt: -1 });
+    return latest;
   } catch (err) {
     console.error("DAO Error - getLatestAssessmentByUserId:", err);
     throw err;
   }
 };
+
 
 
 module.exports = {
