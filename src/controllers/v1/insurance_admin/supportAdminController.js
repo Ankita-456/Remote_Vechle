@@ -160,9 +160,7 @@ exports.updateSupportTicket = async (req, res) => {
 exports.getSupportTickets = async (req, res) => {
     try {
         const { page = 1, limit = 10, search } = req.query;
-
         const query = {};
-
         const loggedInUser = req.insurance_admin;
 
         if (loggedInUser && loggedInUser._id) {
@@ -170,9 +168,11 @@ exports.getSupportTickets = async (req, res) => {
                 loggedInUser?.role_type === "sub_admin" ||
                 loggedInUser?.role_id?.role?.toLowerCase()?.includes("subadmin");
 
-            if (isSubAdmin) {
-                query.user_id = loggedInUser.created_by;
-                console.log("Sub-admin: fetching tickets of creator admin:", loggedInUser.created_by);
+            const hasCreatorAdmin = !!loggedInUser.created_by;
+
+            if (isSubAdmin || hasCreatorAdmin) {
+                query.user_id = { $in: [loggedInUser._id, loggedInUser.created_by] };
+                console.log("Sub-admin/child admin: fetching tickets of self and creator admin:", query.user_id);
             } else {
                 const subAdmins = await userDao.find(
                     { created_by: loggedInUser._id, role_type: "sub_admin" },
@@ -181,15 +181,17 @@ exports.getSupportTickets = async (req, res) => {
 
                 const userIds = [loggedInUser._id, ...subAdmins.map((s) => s._id)];
                 query.user_id = { $in: userIds };
-                console.log(" fetching tickets for IDs:", userIds);
+                console.log("Top-level admin: fetching tickets for IDs:", userIds);
             }
         }
+
         if (search) {
             query.issue = { $regex: search, $options: "i" };
         }
 
         const skip = (page - 1) * limit;
         const limitNum = parseInt(limit);
+
         const totalCount = await supportDao.countSupports(query);
 
         const tickets = await supportDao
@@ -202,19 +204,15 @@ exports.getSupportTickets = async (req, res) => {
             totalPages: Math.ceil(totalCount / limitNum),
             pageSize: limitNum,
         };
-
         return successResponse(
             req,
             res,
-            {
-                tickets,
-                pagination,
-            },
+            { tickets, pagination },
             httpStatus.OK,
             success_messages.SUPPORT_TICKET_FETCHED
         );
     } catch (error) {
-        console.error("Error in getSupportTickets:", error);
+        console.error(" Error in getSupportTickets:", error);
         return errorResponse(
             req,
             res,
@@ -223,6 +221,7 @@ exports.getSupportTickets = async (req, res) => {
         );
     }
 };
+
 
 
 exports.getSupportTicketById = async (req, res) => {
