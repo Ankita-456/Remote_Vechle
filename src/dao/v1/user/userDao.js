@@ -2,6 +2,7 @@ const { default: mongoose } = require("mongoose");
 const Role = require("../../../models/role");
 const User = require("../../../models/user");
 const CONST_KEY = require("../../../utils/constantKey");
+const Support = require("../../../models/support");
 
 exports.findByEmail = async (email) => {
     try {
@@ -212,10 +213,23 @@ exports.updateOne = async (filter, updateObj) => {
     }
 };
 
-exports.updateInternalNotes= async(userId, customer_note) => {
-  return User.findByIdAndUpdate(
-    userId,
-    { $set: { customer_note: customer_note } },
-    { new: true }
-  );
+exports.updateInternalNotes = async (userId, customer_note) => {
+    return User.findByIdAndUpdate(
+        userId,
+        { $set: { customer_note: customer_note } },
+        { new: true }
+    );
 }
+
+
+exports.find = async (filter = {}, projection = null) => {
+    try {
+        console.log("userDao.find() called with filter:", JSON.stringify(filter));
+        const users = await User.find(filter, projection);
+        console.log("userDao.find() result count:", users.length);
+        return users;
+    } catch (error) {
+        console.error("Error in userDao.find():", error);
+        throw error;
+    }
+};
