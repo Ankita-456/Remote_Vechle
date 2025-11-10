@@ -129,16 +129,17 @@ const getByStatusDirect = async (status, page, limit, searchQuery, insurance_adm
     ? insurance_admin_ids.filter(Boolean)
     : [insurance_admin_ids].filter(Boolean);
 
-  if (ids.length === 0) {
-    return {
-      data: [],
-      pagination: {
-        total: 0,
-        currentPage: Number(page),
-        totalPages: 0,
-      },
-    };
-  }
+    if (idsInput.length === 0) {
+      return {
+        data: [],
+        pagination: {
+          total: 0,
+          currentPage: Number(page),
+          totalPages: 0,
+        },
+      };
+    }
+
 
   const normalizedIds = idsInput.map((id) =>
     id instanceof mongoose.Types.ObjectId ? id : new mongoose.Types.ObjectId(id)
