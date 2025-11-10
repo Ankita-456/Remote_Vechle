@@ -579,7 +579,12 @@ module.exports.getModulePermissions = async (req, res) => {
             );
         }
 
-        const modules = await subAdminDao.findAllModules();
+        let modules = await subAdminDao.findAllModules();
+
+        modules = modules.filter(
+            (mod) => mod.name !== "Sub-Admin Management"
+        );
+
         const allPermissions = await subAdminDao.findAll({
             role_id: role._id,
             revoke: false,
@@ -592,8 +597,9 @@ module.exports.getModulePermissions = async (req, res) => {
             }
             permissionMap[perm.module_id].push(perm.privilege_type);
         });
+
         const defaultAccessMap = {
-            "Dashboard": [{ name: "View" }, { name: "All" },],
+            "Dashboard": [{ name: "View" }, { name: "All" }],
             "Assessments Management": [
                 { name: "Add" },
                 { name: "View" },
@@ -611,6 +617,7 @@ module.exports.getModulePermissions = async (req, res) => {
                 { name: "All" },
             ],
         };
+
         const modulesWithAccess = modules.map((mod) => {
             const privileges = permissionMap[mod._id] || [];
             const access = privileges.length
@@ -623,7 +630,6 @@ module.exports.getModulePermissions = async (req, res) => {
                 access,
             };
         });
-
         return successResponse(
             req,
             res,
@@ -631,6 +637,7 @@ module.exports.getModulePermissions = async (req, res) => {
             httpStatus.OK,
             SUCCESS_MESSAGE.PERMISSION_MODULES
         );
+
     } catch (error) {
         console.error("getModulePermissions error:", error);
         return errorResponse(
@@ -641,3 +648,4 @@ module.exports.getModulePermissions = async (req, res) => {
         );
     }
 };
+

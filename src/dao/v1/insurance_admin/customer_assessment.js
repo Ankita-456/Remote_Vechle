@@ -263,16 +263,43 @@ const updateAssessmentActionOnly = async (assessmentId, action, status) => {
   }
 }
 
-const getLatestAssessmentByUserId = async (userId) => {
-  try {
-    if (!userId) return null;
-    const assessment = await CustomerAssessment.findOne({ user_id: userId }).sort({ created_at: -1 });
-    return assessment;
-  } catch (error) {
-    console.error("DAO Error - getLatestAssessmentByUserId:", error);
-    throw error;
-  }
-}
+// const getLatestAssessmentByUserId = async (userId, adminId) => {
+//   try {
+//     if (!userId) return null;
+//     const assessment = await CustomerAssessment.findOne({
+//       user_id: userId,
+//       insurance_admin_id: adminId,
+//     }).sort({ createdAt: -1 });
+//     return assessment;
+//   } catch (error) {
+//     console.error("DAO Error - getLatestAssessmentByUserId:", error);
+//     throw error;
+//   }
+// };
+
+
+
+// const getLatestAssessmentByUserId = async (userId, adminId, isSubAdmin, creatorAdminId = null) => {
+//   try {
+//     const query = { user_id: userId };
+
+//     if (isSubAdmin) {
+//       query.$or = [{ insurance_admin_id: adminId }];
+//       if (creatorAdminId) {
+//         query.$or.push({ insurance_admin_id: creatorAdminId });
+//       }
+//     } else {
+//       query.insurance_admin_id = adminId;
+//     }
+
+//     return await CustomerAssessment.findOne(query).sort({ createdAt: -1 });
+//   } catch (err) {
+//     console.error("DAO Error - getLatestAssessmentByUserId:", err);
+//     throw err;
+//   }
+// };
+
+
 
 const findByUserId = async (userId) => {
   try {
@@ -333,14 +360,90 @@ const updateManyByUserId = async (userId, updateData) => {
     throw err;
   }
 }
-const getDistinctUserIds = async () => {
+// const getDistinctUserIds = async (adminId) => {
+//   try {
+//     return await CustomerAssessment.distinct("user_id", {
+//       user_id: { $ne: null },
+//       insurance_admin_id: adminId,
+//     });
+//   } catch (err) {
+//     console.error("DAO Error - getDistinctUserIds:", err);
+//     throw err;
+//   }
+// };
+
+// Get distinct user IDs based on logged-in user (admin/sub-admin)
+const getDistinctUserIds = async (loggedInUser) => {
   try {
-    return await CustomerAssessment.distinct("user_id", { user_id: { $ne: null } });
+    let insuranceAdminIds = [];
+
+    const isSubAdmin =
+      loggedInUser.role_type?.toLowerCase() === "sub_admin" ||
+      !!loggedInUser.created_by; // if created_by exists, treat as sub-admin
+
+    if (isSubAdmin) {
+      insuranceAdminIds = [loggedInUser._id];
+      if (loggedInUser.created_by) insuranceAdminIds.push(loggedInUser.created_by);
+
+      console.log("DAO - Sub-admin mode → fetching for:", insuranceAdminIds);
+    } else {
+      const subAdmins = await Admin.find({
+        created_by: loggedInUser._id,
+      }).select("_id");
+
+      insuranceAdminIds = [loggedInUser._id, ...subAdmins.map(s => s._id)];
+      console.log("DAO - Admin mode → fetching for:", insuranceAdminIds);
+    }
+
+    const distinctUserIds = await CustomerAssessment.distinct("user_id", {
+      user_id: { $ne: null },
+      insurance_admin_id: { $in: insuranceAdminIds },
+    });
+
+    console.log("DAO - Distinct user IDs fetched:", distinctUserIds);
+    return distinctUserIds;
   } catch (err) {
-    console.error(err);
+    console.error("DAO Error - getDistinctUserIds:", err);
     throw err;
   }
 };
+
+
+const getLatestAssessmentByUserId = async (userId, loggedInUser) => {
+  try {
+    let insuranceAdminIds = [];
+
+    const isSubAdmin =
+      loggedInUser.role_type?.toLowerCase() === "sub_admin" ||
+      !!loggedInUser.created_by; // sub-admin check again
+
+    if (isSubAdmin) {
+      insuranceAdminIds = [loggedInUser._id];
+      if (loggedInUser.created_by) insuranceAdminIds.push(loggedInUser.created_by);
+    } else {
+      const subAdmins = await Admin.find({
+        created_by: loggedInUser._id,
+      }).select("_id");
+
+      insuranceAdminIds = [loggedInUser._id, ...subAdmins.map(s => s._id)];
+    }
+
+    const query = {
+      user_id: userId,
+      insurance_admin_id: { $in: insuranceAdminIds },
+    };
+
+    console.log("DAO - Query for latest assessment:", query);
+
+    const latest = await CustomerAssessment.findOne(query).sort({ createdAt: -1 });
+    return latest;
+  } catch (err) {
+    console.error("DAO Error - getLatestAssessmentByUserId:", err);
+    throw err;
+  }
+};
+
+
 
 module.exports = {
   create,
