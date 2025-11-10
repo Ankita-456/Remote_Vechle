@@ -3,8 +3,8 @@ image:
   entrypoint: [""]
 
 variables:
-  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
-  GIT_DEPTH: "0"
+  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Defines the cache location
+  GIT_DEPTH: "0"  # Ensures all branches are fetched for analysis
 
 stages:
   - build-sonar
@@ -21,12 +21,12 @@ build-sonar:
 
   script:
     - echo "Running SonarQube analysis for branch: ${CI_COMMIT_REF_NAME}"
-    - >
-      sonar-scanner -Dsonar.projectKey=quytech_1_remote_vehicle_node_83f9cab7-ac6b-43b4-b827-7bda961b0bcc
-      -Dsonar.host.url=${SONAR_HOST_URL}
-      -Dsonar.login=${SONAR_TOKEN}
-      -Dsonar.branch.name=${CI_COMMIT_REF_NAME}
-      -Dsonar.qualitygate.wait=true
+    - sonar-scanner \
+        -Dsonar.projectKey=quytech_1_remote_vehicle_node_83f9cab7-ac6b-43b4-b827-7bda961b0bcc \
+        -Dsonar.host.url="${SONAR_HOST_URL}" \
+        -Dsonar.login="${SONAR_TOKEN}" \
+        -Dsonar.branch.name="${CI_COMMIT_REF_NAME}" \
+        -Dsonar.qualitygate.wait=true
 
   allow_failure: true
 
