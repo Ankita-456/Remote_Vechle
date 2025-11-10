@@ -136,6 +136,7 @@ exports.sendAssessmentLink = async (req, res) => {
         status,
         country_code,
         role_id: userRole._id,
+        created_by: adminId,
       });
       console.log(`User created: ${existingUser._id}`);
     } else {
@@ -417,7 +418,12 @@ exports.getAssessmentsByStatus = async (req, res) => {
       status
     } = req.query;
 
-    const insurance_admin_id = req.insurance_admin._id;
+     const admin = req.insurance_admin;
+    const insuranceAdminIds = [admin._id];
+
+    if (admin?.created_by) {
+      insuranceAdminIds.push(admin.created_by);
+    }
 
     req.insurance_admin = req.insurance_admin || {};
     req.insurance_admin.language = "en";

@@ -124,7 +124,25 @@ const save = async (instance) => {
 
 const getByStatusDirect = async (status, page, limit, searchQuery, insurance_admin_id) => {
   try {
-    const query = { insurance_admin_id };
+    //const query = { insurance_admin_id };
+    const ids = Array.isArray(insurance_admin_ids)
+    ? insurance_admin_ids.filter(Boolean)
+    : [insurance_admin_ids].filter(Boolean);
+
+  if (ids.length === 0) {
+    return {
+      data: [],
+      pagination: {
+        total: 0,
+        currentPage: Number(page),
+        totalPages: 0,
+      },
+    };
+  }
+
+  const query = {
+    insurance_admin_id: ids.length === 1 ? ids[0] : { $in: ids },
+  };
 
     if (status != undefined) {
       query.status = status;
