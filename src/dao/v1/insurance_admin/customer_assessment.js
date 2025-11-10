@@ -125,7 +125,7 @@ const save = async (instance) => {
 const getByStatusDirect = async (status, page, limit, searchQuery, insurance_admin_ids) => {
   try {
     //const query = { insurance_admin_id };
-    const ids = Array.isArray(insurance_admin_ids)
+    const idsInput = Array.isArray(insurance_admin_ids)
     ? insurance_admin_ids.filter(Boolean)
     : [insurance_admin_ids].filter(Boolean);
 
