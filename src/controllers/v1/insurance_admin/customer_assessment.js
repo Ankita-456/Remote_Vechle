@@ -418,12 +418,16 @@ exports.getAssessmentsByStatus = async (req, res) => {
       status
     } = req.query;
 
-     const admin = req.insurance_admin;
-    const insuranceAdminIds = [admin._id];
-
-    if (admin?.created_by) {
-      insuranceAdminIds.push(admin.created_by);
-    }
+    
+    const admin = req.insurance_admin;   
+    const insuranceAdminIds = new Set();  
+    insuranceAdminIds.add(admin._id);  
+      if (admin?.created_by) {  
+            insuranceAdminIds.add(admin.created_by);    
+      }    
+    const childAdmins = await userDao.find({ created_by: admin._id }, { _id: 1 });   
+    childAdmins.forEach((child) => insuranceAdminIds.add(child._id));    
+    const idsForQuery = Array.from(insuranceAdminIds);
 
     req.insurance_admin = req.insurance_admin || {};
     req.insurance_admin.language = "en";
@@ -448,7 +452,7 @@ exports.getAssessmentsByStatus = async (req, res) => {
         page,
         limit,
         searchQuery,
-        insurance_admin_id
+        idsForQuery
       );
 
     let enrichedAssessments = [];

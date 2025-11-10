@@ -140,8 +140,13 @@ const getByStatusDirect = async (status, page, limit, searchQuery, insurance_adm
     };
   }
 
+  const normalizedIds = idsInput.map((id) =>
+    id instanceof mongoose.Types.ObjectId ? id : new mongoose.Types.ObjectId(id)
+  );
+
   const query = {
-    insurance_admin_id: ids.length === 1 ? ids[0] : { $in: ids },
+    insurance_admin_id:
+      normalizedIds.length === 1 ? normalizedIds[0] : { $in: normalizedIds },
   };
 
     if (status != undefined) {
