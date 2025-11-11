@@ -395,7 +395,7 @@ exports.getSubAdmins = async (req, res) => {
 
 module.exports.updateSubAdmin = async (req, res) => {
     const { userId } = req.params;
-    const { role_id, name, email, password } = req.body;
+    const { role_id, name, email,password} = req.body;
 
     if (!userId) {
         return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.USER_ID_REQUIRED);

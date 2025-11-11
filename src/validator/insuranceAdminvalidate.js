@@ -132,7 +132,7 @@ exports.updateSubAdmin = {
       "string.email": "Please enter a valid email",
       "string.empty": "Email is required",
     }),
-    password: Joi.string().required().messages({
+    password: Joi.string().optional().messages({
       "string.empty": "Password is required",
       "any.required": "Password is required",
     }),
