@@ -1,6 +1,8 @@
 const { default: mongoose } = require("mongoose");
 const CustomerAssessment = require("../../../models/customer_assessment");
 const User = require("../../../models/user");
+const CONST_KEY = require("../../../utils/constantKey");
+const Admin = require("../../../models/admin");
 
 const create = async (data) => {
   try {
@@ -396,6 +398,118 @@ const updateManyByUserId = async (userId, updateData) => {
 //   }
 // };
 
+const ensureObjectId = (value) => {
+  if (!value) return null;
+  if (value instanceof mongoose.Types.ObjectId) {
+    return value;
+  }
+  if (mongoose.Types.ObjectId.isValid(value)) {
+    return new mongoose.Types.ObjectId(value);
+  }
+  return null;
+};
+
+const collectAdminHierarchyIds = async (loggedInUser, includeDescendants) => {
+  const visited = new Map();
+  const queue = [];
+
+  const enqueue = (rawId) => {
+    const objId = ensureObjectId(rawId);
+    if (!objId) return;
+
+    const key = objId.toString();
+    if (!visited.has(key)) {
+      visited.set(key, objId);
+      if (includeDescendants) {
+        queue.push(objId);
+      }
+    }
+  };
+
+  enqueue(loggedInUser?._id);
+
+  if (!includeDescendants) {
+    return Array.from(visited.values());
+  }
+
+  while (queue.length) {
+    const batch = queue.splice(0, queue.length);
+    const children = await User.find(
+      {
+        created_by: { $in: batch },
+        status: { $ne: CONST_KEY.STATUS.DELETED },
+      },
+      { _id: 1 }
+    ).lean();
+
+    children.forEach((child) => enqueue(child._id));
+  }
+
+  return Array.from(visited.values());
+};
+
+// Get distinct user IDs based on logged-in user (admin/sub-admin)
+const getDistinctUserIdss = async (loggedInUser) => {
+  try {
+    const includeDescendants =
+      loggedInUser.role_type?.toLowerCase() === "sub_admin";
+
+    const insuranceAdminIds = await collectAdminHierarchyIds(
+      loggedInUser,
+      includeDescendants
+    );
+
+    if (!insuranceAdminIds.length) {
+      return [];
+    }
+
+    const distinctUserIds = await CustomerAssessment.distinct("user_id", {
+      user_id: { $ne: null },
+      insurance_admin_id: { $in: insuranceAdminIds },
+      status: CONST_KEY.STATUS.ACTIVE,
+    });
+
+    console.log("DAO - Distinct user IDs fetched:", distinctUserIds);
+    return distinctUserIds;
+  } catch (err) {
+    console.error("DAO Error - getDistinctUserIdss:", err);
+    throw err;
+  }
+};
+
+const getLatestAssessmentByUserIds = async (userId, loggedInUser) => {
+  try {
+    const includeDescendants =
+      loggedInUser.role_type?.toLowerCase() === "sub_admin";
+
+    const insuranceAdminIds = await collectAdminHierarchyIds(
+      loggedInUser,
+      includeDescendants
+    );
+
+    if (!insuranceAdminIds.length) {
+      return null;
+    }
+
+    const query = {
+      user_id: userId,
+      insurance_admin_id: { $in: insuranceAdminIds },
+      status: CONST_KEY.STATUS.ACTIVE,
+    };
+
+    console.log("DAO - Query for latest assessment:", query);
+
+    const latest = await CustomerAssessment.findOne(query).sort({
+      createdAt: -1,
+    });
+    return latest;
+  } catch (err) {
+    console.error("DAO Error - getLatestAssessmentByUserIds:", err);
+    throw err;
+  }
+};
+
+
 // Get distinct user IDs based on logged-in user (admin/sub-admin)
 const getDistinctUserIds = async (loggedInUser) => {
   try {
@@ -491,5 +605,7 @@ module.exports = {
   getAssessmentById,
   updateManyByUserId,
   getByAssessmentWiseID,
-  getDistinctUserIds
+  getDistinctUserIds,
+  getDistinctUserIdss,
+  getLatestAssessmentByUserIds
 };

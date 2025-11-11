@@ -136,7 +136,7 @@ exports.sendAssessmentLink = async (req, res) => {
         status,
         country_code,
         role_id: userRole._id,
-        created_by: adminId,
+       // created_by: adminId,
       });
       console.log(`User created: ${existingUser._id}`);
     } else {
@@ -1026,21 +1026,112 @@ exports.updateNotesByAssessment = async (req, res) => {
 //   }
 // };
 
+// exports.getCustomerList = async (req, res) => {
+//   try {
+//     const loggedInUser = req.insurance_admin;
+
+//     const role = (loggedInUser.role_type || "").toLowerCase();
+//     const isSubAdmin = role === "sub_admin";
+
+//     console.log("API - Logged in user ID:", loggedInUser._id);
+//     console.log("API - Role type (isSubAdmin):", isSubAdmin);
+//     console.log("API - Creator admin ID:", loggedInUser.created_by);
+
+//     const { page = 1, limit = 10, searchQuery = "", vin_number = "", model = "" } = req.query;
+//     const skip = (parseInt(page) - 1) * parseInt(limit);
+
+//     const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(loggedInUser, isSubAdmin);
+
+//     if (!distinctUserIds || distinctUserIds.length === 0) {
+//       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_LIST_NOT_FOUND);
+//     }
+
+//     console.log("API - Distinct user IDs fetched:", distinctUserIds);
+
+//     const customerData = await Promise.all(
+//       distinctUserIds.map(async (userId) => {
+//         const user = await userDao.getById(userId);
+//         if (!user) return null;
+
+//         const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, loggedInUser, isSubAdmin);
+//         if (!assessment) return null;
+
+//         return {
+//           user_id: user._id,
+//           customer_assessment_id: assessment._id,
+//           full_name: user.name,
+//           email: user.email,
+//           phone_number: user.phone_number,
+//           license_plate: assessment.license_plate || null,
+//           vin_number: assessment.vin_number || null,
+//           decoded: assessment.decoded || {},
+//           created_at: assessment.createdAt || null,
+//           updated_at: assessment.updatedAt || null,
+//         };
+//       })
+//     );
+
+//     let filteredData = customerData
+//       .filter(Boolean)
+//       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+//     // --- Filters ---
+//     if (vin_number)
+//       filteredData = filteredData.filter(i =>
+//         i.vin_number?.toLowerCase().includes(vin_number.toLowerCase())
+//       );
+
+//     if (model)
+//       filteredData = filteredData.filter(i =>
+//         i.decoded?.model?.toLowerCase().includes(model.toLowerCase())
+//       );
+
+//     if (searchQuery) {
+//       filteredData = filteredData.filter(item => {
+//         const name = (typeof item.full_name === "object"
+//           ? Object.values(item.full_name).join(" ")
+//           : item.full_name)?.toLowerCase() || "";
+
+//         return (
+//           name.includes(searchQuery.toLowerCase()) ||
+//           item.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+//           item.phone_number?.toLowerCase().includes(searchQuery.toLowerCase())
+//         );
+//       });
+//     }
+
+//     const paginatedData = filteredData.slice(skip, skip + parseInt(limit));
+
+//     return successResponse(
+//       req,
+//       res,
+//       {
+//         total: filteredData.length,
+//         page: parseInt(page),
+//         limit: parseInt(limit),
+//         data: paginatedData,
+//       },
+//       httpStatus.OK,
+//       success_messages.CUSTOMER_LIST_FETCHED
+//     );
+//   } catch (error) {
+//     console.error("Error fetching customer list:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       error_messages.CUSTOMER_LIST_FAILED
+//     );
+//   }
+// };
+
+
 exports.getCustomerList = async (req, res) => {
   try {
-    const loggedInUser = req.insurance_admin;
-
-    const role = (loggedInUser.role_type || "").toLowerCase();
-    const isSubAdmin = role === "sub_admin";
-
-    console.log("API - Logged in user ID:", loggedInUser._id);
-    console.log("API - Role type (isSubAdmin):", isSubAdmin);
-    console.log("API - Creator admin ID:", loggedInUser.created_by);
-
     const { page = 1, limit = 10, searchQuery = "", vin_number = "", model = "" } = req.query;
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const distinctUserIds = await customerAssessmentDao.getDistinctUserIds(loggedInUser, isSubAdmin);
+    const distinctUserIds = await customerAssessmentDao.getDistinctUserIdss(loggedInUser);
 
     if (!distinctUserIds || distinctUserIds.length === 0) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.CUSTOMER_LIST_NOT_FOUND);
@@ -1053,7 +1144,7 @@ exports.getCustomerList = async (req, res) => {
         const user = await userDao.getById(userId);
         if (!user) return null;
 
-        const assessment = await customerAssessmentDao.getLatestAssessmentByUserId(userId, loggedInUser, isSubAdmin);
+        const assessment = await customerAssessmentDao.getLatestAssessmentByUserIds(userId, loggedInUser);
         if (!assessment) return null;
 
         return {
@@ -1067,6 +1158,7 @@ exports.getCustomerList = async (req, res) => {
           decoded: assessment.decoded || {},
           created_at: assessment.createdAt || null,
           updated_at: assessment.updatedAt || null,
+          status: assessment.status,
         };
       })
     );
