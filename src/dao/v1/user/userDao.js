@@ -64,11 +64,11 @@ exports.getUsers = async (filter, sortBy = "createdAt", order = "desc", page = 1
     }
 };
 
-exports.softDeleteUser = async (userId, updatedBy) => {
+exports.softDeleteUser = async (userId) => {
     try {
         return await User.findByIdAndUpdate(
             userId,
-            { status: CONST_KEY.STATUS.DELETED, updated_by: updatedBy }, // DELETED = 2
+            { status: CONST_KEY.STATUS.DELETED, deleted_at: new Date() }, // DELETED = 2
             { new: true }
         );
     } catch (error) {

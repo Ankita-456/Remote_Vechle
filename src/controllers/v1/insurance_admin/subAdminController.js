@@ -4,6 +4,7 @@ const { successResponse, errorResponse } = require("../../../utils/apiResponse")
 const httpStatus = require("http-status");
 const subAdminDao = require("../../../dao/v1/insurance_admin/subAdminDao");
 const roleDao = require("../../../dao/v1/insurance_admin/roleDao");
+const userDao = require("../../../dao/v1/insurance_admin/userDao");
 const insuranceAdminAuthDao = require("../../../dao/v1/insurance_admin/insuranceAdminAuthDao");
 const CONST_KEY = require("../../../utils/constantKey");
 const bcrypt = require('bcrypt');
@@ -152,7 +153,7 @@ module.exports.deleteSubAdminRole = async (req, res) => {
 module.exports.deleteSubAdmin = async (req, res) => {
     const { user_id } = req.body;
     try {
-        const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
+        const admin = await userDao.findById({
             _id: user_id
         });
         if (!admin) {
@@ -163,9 +164,7 @@ module.exports.deleteSubAdmin = async (req, res) => {
                 ERROR_MESSAGE.USER_NOT_FOUND
             );
         }
-        const subAdminRole = await insuranceAdminAuthDao.updateInsuranceAdmin({
-            _id: user_id
-        }, { status: CONST_KEY.STATUS.DELETED })
+        const subAdminRole = await userDao.softDeleteUser({_id: user_id})
 
         return successResponse(
             req,
