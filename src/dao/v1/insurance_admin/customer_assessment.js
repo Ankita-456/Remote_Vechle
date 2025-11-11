@@ -454,7 +454,7 @@ const resolveAccessibleAdminIds = async (loggedInUser) => {
     if (loggedInUser?._id) {
       ids.add(loggedInUser._id.toString());
     }
-  
+    console.log("DAO - loggedInUser fetched:", loggedInUser);
     const isSubAdmin = loggedInUser?.role_type?.toLowerCase() === "Super_Admin";
   
     if (isSubAdmin) {
