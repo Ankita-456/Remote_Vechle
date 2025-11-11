@@ -1131,7 +1131,7 @@ exports.getCustomerList = async (req, res) => {
     const loggedInUser = req.insurance_admin;
 
     const role = (loggedInUser.role_type || "").toLowerCase();
-    const isSubAdmin = role === "sub_admin";
+    const isSubAdmin = role === "Super_Admin";
     const { page = 1, limit = 10, searchQuery = "", vin_number = "", model = "" } = req.query;
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
