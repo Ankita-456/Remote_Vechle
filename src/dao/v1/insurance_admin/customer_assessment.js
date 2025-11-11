@@ -494,7 +494,7 @@ const getLatestAssessmentByUserIds = async (userId, loggedInUser) => {
     const query = {
       user_id: userId,
       insurance_admin_id: { $in: insuranceAdminIds },
-      status: CONST_KEY.STATUS.ACTIVE,
+      //status: CONST_KEY.STATUS.ACTIVE,
     };
 
     console.log("DAO - Query for latest assessment:", query);
