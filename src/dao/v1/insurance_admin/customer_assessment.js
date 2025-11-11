@@ -2,7 +2,7 @@ const { default: mongoose } = require("mongoose");
 const CustomerAssessment = require("../../../models/customer_assessment");
 const User = require("../../../models/user");
 const CONST_KEY = require("../../../utils/constantKey");
-const Admin = require("../../../models/admin");
+
 
 const create = async (data) => {
   try {
