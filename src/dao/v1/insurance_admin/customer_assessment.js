@@ -455,7 +455,7 @@ const resolveAccessibleAdminIds = async (loggedInUser) => {
       ids.add(loggedInUser._id.toString());
     }
   
-    const isSubAdmin = loggedInUser?.role_type?.toLowerCase() === "sub_admin";
+    const isSubAdmin = loggedInUser?.role_type?.toLowerCase() === "Super_Admin";
   
     if (isSubAdmin) {
       const children = await User.find(
