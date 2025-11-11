@@ -400,7 +400,7 @@ module.exports.updateSubAdmin = async (req, res) => {
         return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.USER_ID_REQUIRED);
     }
     try {
-        const existingUser = await insuranceAdminAuthDao.findInsuranceAdminDetail({ _id: userId });
+        const existingUser = await userDao.findById({ _id: userId });
         if (!existingUser) {
             return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.USER_NOT_FOUND);
         }
