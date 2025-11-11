@@ -448,25 +448,59 @@ const collectAdminHierarchyIds = async (loggedInUser, includeDescendants) => {
   return Array.from(visited.values());
 };
 
+const resolveAccessibleAdminIds = async (loggedInUser) => {
+    const ids = new Set();
+  
+    if (loggedInUser?._id) {
+      ids.add(loggedInUser._id.toString());
+    }
+  
+    const isSubAdmin = loggedInUser?.role_type?.toLowerCase() === "sub_admin";
+  
+    if (isSubAdmin) {
+      const children = await User.find(
+        { created_by: loggedInUser._id },
+        { _id: 1 }
+      ).lean();
+  
+      children.forEach(({ _id }) => ids.add(_id.toString()));
+    } else if (loggedInUser?.created_by) {
+      ids.add(loggedInUser.created_by.toString());
+    }
+  
+    return Array.from(ids).map(
+      (id) =>
+        id instanceof mongoose.Types.ObjectId ? id : new mongoose.Types.ObjectId(id)
+    );
+  };
+
 // Get distinct user IDs based on logged-in user (admin/sub-admin)
 const getDistinctUserIdss = async (loggedInUser) => {
+
   try {
-    const includeDescendants =
-      loggedInUser.role_type?.toLowerCase() === "sub_admin";
+    // const includeDescendants =
+    //   loggedInUser.role_type?.toLowerCase() === "sub_admin";
 
-    const insuranceAdminIds = await collectAdminHierarchyIds(
-      loggedInUser,
-      includeDescendants
-    );
+    // const insuranceAdminIds = await collectAdminHierarchyIds(
+    //   loggedInUser,
+    //   includeDescendants
+    // );
 
-    if (!insuranceAdminIds.length) {
-      return [];
-    }
-    console.log("DAO - insuranceAdminIds user IDs fetched:", insuranceAdminIds);
-    const distinctUserIds = await CustomerAssessment.distinct("user_id", {
-      user_id: { $ne: null },
-      insurance_admin_id: { $in: insuranceAdminIds },
-      //status: CONST_KEY.STATUS.ACTIVE,
+    // if (!insuranceAdminIds.length) {
+    //   return [];
+    // }
+    // console.log("DAO - insuranceAdminIds user IDs fetched:", insuranceAdminIds);
+    // const distinctUserIds = await CustomerAssessment.distinct("user_id", {
+    //   user_id: { $ne: null },
+    //   insurance_admin_id: { $in: insuranceAdminIds },
+    //   //status: CONST_KEY.STATUS.ACTIVE,
+    // });
+
+     const insuranceAdminIds = await resolveAccessibleAdminIds(loggedInUser);
+     console.log("DAO - insuranceAdminIds user IDs fetched:", insuranceAdminIds);
+     const distinctUserIds = await CustomerAssessment.distinct("user_id", {
+       user_id: { $ne: null },
+       insurance_admin_id: { $in: insuranceAdminIds },
     });
 
     console.log("DAO - Distinct user IDs fetched:", distinctUserIds);
@@ -479,22 +513,29 @@ const getDistinctUserIdss = async (loggedInUser) => {
 
 const getLatestAssessmentByUserIds = async (userId, loggedInUser) => {
   try {
-    const includeDescendants =
-      loggedInUser.role_type?.toLowerCase() === "sub_admin";
+    // const includeDescendants =
+    //   loggedInUser.role_type?.toLowerCase() === "sub_admin";
 
-    const insuranceAdminIds = await collectAdminHierarchyIds(
-      loggedInUser,
-      includeDescendants
-    );
+    // const insuranceAdminIds = await collectAdminHierarchyIds(
+    //   loggedInUser,
+    //   includeDescendants
+    // );
 
-    if (!insuranceAdminIds.length) {
-      return null;
-    }
+    // if (!insuranceAdminIds.length) {
+    //   return null;
+    // }
 
-    const query = {
-      user_id: userId,
-      insurance_admin_id: { $in: insuranceAdminIds },
-      //status: CONST_KEY.STATUS.ACTIVE,
+    // const query = {
+    //   user_id: userId,
+    //   insurance_admin_id: { $in: insuranceAdminIds },
+    //   //status: CONST_KEY.STATUS.ACTIVE,
+    // };
+
+    const insuranceAdminIds = await resolveAccessibleAdminIds(loggedInUser);
+    console.log("DAO - insuranceAdminIds user IDs fetched:", insuranceAdminIds);
+     const query = {
+       user_id: userId,
+       insurance_admin_id: { $in: insuranceAdminIds },
     };
 
     console.log("DAO - Query for latest assessment:", query);
