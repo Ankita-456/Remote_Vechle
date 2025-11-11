@@ -462,7 +462,7 @@ const getDistinctUserIdss = async (loggedInUser) => {
     if (!insuranceAdminIds.length) {
       return [];
     }
-
+    console.log("DAO - insuranceAdminIds user IDs fetched:", insuranceAdminIds);
     const distinctUserIds = await CustomerAssessment.distinct("user_id", {
       user_id: { $ne: null },
       insurance_admin_id: { $in: insuranceAdminIds },
