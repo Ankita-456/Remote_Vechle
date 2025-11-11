@@ -1147,7 +1147,8 @@ exports.getCustomerList = async (req, res) => {
       distinctUserIds.map(async (userId) => {
         const user = await userDao.getById(userId);
         if (!user) return null;
-
+        console.log("API - userId fetched:", userId);
+        console.log("API - loggedInUser fetched:", loggedInUser);
         const assessment = await customerAssessmentDao.getLatestAssessmentByUserIds(userId, loggedInUser);
         if (!assessment) return null;
 
