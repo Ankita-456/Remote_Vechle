@@ -455,7 +455,7 @@ const resolveAccessibleAdminIds = async (loggedInUser) => {
       ids.add(loggedInUser._id.toString());
     }
     console.log("DAO - loggedInUser fetched:", loggedInUser);
-    const isSubAdmin = loggedInUser?.role_type?.toLowerCase() === "Insurance_Admin";
+    const isSubAdmin = loggedInUser?.role?.toLowerCase() === "Insurance_Admin";
   
     if (isSubAdmin) {
       const children = await User.find(
