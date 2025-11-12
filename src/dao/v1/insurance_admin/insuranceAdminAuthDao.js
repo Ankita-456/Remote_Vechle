@@ -237,3 +237,47 @@ module.exports.updateSubAdminById = async (userId, updateData) => {
         throw error;
     }
 };
+
+/**
+ * Get all sub-admins created by a specific admin
+ */
+exports.getSubAdminsByCreator = async (adminId) => {
+  try {
+    const subAdmins = await User.find(
+      { created_by: adminId, role_type: "sub_admin" },
+      { _id: 1 }
+    );
+    return subAdmins.map((s) => s._id);
+  } catch (error) {
+    console.error("DAO - getSubAdminsByCreator error:", error);
+    throw error;
+  }
+};
+
+/**
+ * Get all roles created by specific admin(s)
+ */
+exports.getRoleIdsByCreatedBy = async (adminIds) => {
+  try {
+    const roles = await Role.find(
+      { created_by: { $in: adminIds } },
+      { _id: 1 }
+    );
+    return roles.map((r) => r._id);
+  } catch (error) {
+    console.error("DAO - getRoleIdsByCreatedBy error:", error);
+    throw error;
+  }
+};
+
+/**
+ * Generic find for User collection
+ */
+exports.find = async (filter = {}) => {
+  try {
+    return await User.find(filter);
+  } catch (error) {
+    console.error("DAO - find error:", error);
+    throw error;
+  }
+};

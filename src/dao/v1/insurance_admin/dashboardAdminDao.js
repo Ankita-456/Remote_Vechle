@@ -32,3 +32,10 @@ exports.getAllWithPagination = async (page, limit, filter = {}) => {
   return { data, pagination };
 };
 
+exports.getSubAdminIdsByCreator = async (adminId) => {
+  const subAdmins = await Customer_Assessment.find(
+    { created_by: adminId, role_type: "sub_admin" },
+    { _id: 1 }
+  );
+  return subAdmins.map(sa => sa._id);
+};
