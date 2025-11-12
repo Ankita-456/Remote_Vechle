@@ -563,127 +563,257 @@ exports.updateTenants = async (req, res) => {
 // };
 
 exports.getTenants = async (req, res) => {
-    try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
-        let search = req.query.search;
-        let status = req.query.status;
-        const sortBy = req.query.sortBy || "createdAt";
-        const order = req.query.order || "desc";
-        const preferred_language = req.query.language;
-        const startDate = req.query.startDate;
-        const endDate = req.query.endDate;
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    let search = req.query.search;
+    let status = req.query.status;
+    const sortBy = req.query.sortBy || "createdAt";
+    const order = req.query.order || "desc";
+    const preferred_language = req.query.language;
+    const startDate = req.query.startDate;
+    const endDate = req.query.endDate;
 
-        req.insurance_admin = req.insurance_admin || {};
-        req.insurance_admin.language = preferred_language || "en";
+    req.insurance_admin = req.insurance_admin || {};
+    req.insurance_admin.language = preferred_language || "en";
 
-        const successMessages = await getSuccessMessages(req);
-        const errorMessages = await getErrorMessages(req);
-        const SUCCESS_MESSAGE = successMessages.SUCCESS;
-        const ERROR_MESSAGE = errorMessages.ERROR;
+    const successMessages = await getSuccessMessages(req);
+    const errorMessages = await getErrorMessages(req);
+    const SUCCESS_MESSAGE = successMessages.SUCCESS;
+    const ERROR_MESSAGE = errorMessages.ERROR;
 
-        let filter = {};
+    let filter = { status: { $ne: CONST_KEY.STATUS.DELETED } };
 
-        if (search && typeof search === "string" && search.trim() !== "") {
-            filter.$or = [
-                { name: { $regex: search, $options: "i" } },
-                { email: { $regex: search, $options: "i" } }
-            ];
-        }
-
-        if (status !== undefined) {
-            status = parseInt(status);
-            if (![CONST_KEY.STATUS.ACTIVE, CONST_KEY.STATUS.INACTIVE].includes(status)) {
-                return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.INVALID_STATUS);
-            }
-            filter.status = status;
-        } else {
-            filter.status = { $ne: CONST_KEY.STATUS.DELETED };
-        }
-
-        if (startDate || endDate) {
-            filter.createdAt = {};
-            if (startDate) filter.createdAt.$gte = new Date(startDate);
-            if (endDate) filter.createdAt.$lte = new Date(endDate);
-        }
-
-        const total = await insuranceAdminAuthDao.countInsuranceAdmin(filter);
-        const users = await insuranceAdminAuthDao.getInsuranceAdmin(filter, sortBy, order, page, limit);
-
-        if (!users.length) {
-            return successResponse(
-                req,
-                res,
-                { tenants: [], total, page, limit },
-                httpStatus.OK,
-                ERROR_MESSAGE.TENANT_NOT_FOUND
-            );
-        }
-
-        const userIds = users.map(u => u._id);
-        const insuranceDetails = await insuranceDao.findByUserIds(userIds);
-
-        let tenants = users.map(user => {
-            const insuranceDetail = insuranceDetails.find(
-                d => d.user_id.toString() === user._id.toString()
-            );
-            return {
-                ...user._doc,
-                insurance_detail: insuranceDetail ? { ...insuranceDetail._doc } : null
-            };
-        });
-
-        if (preferred_language) {
-            let filteredTenants = tenants.filter(t => {
-                const lang = t?.insurance_detail?.language;
-                if (Array.isArray(lang)) {
-                    return lang.map(l => l.toLowerCase()).includes(preferred_language.toLowerCase());
-                } else if (typeof lang === "string") {
-                    return lang.toLowerCase() === preferred_language.toLowerCase();
-                }
-                return false;
-            });
-
-            if (filteredTenants.length === 0) {
-                filteredTenants = tenants.filter(t => {
-                    const lang = t?.insurance_detail?.language;
-                    if (Array.isArray(lang)) {
-                        return (
-                            lang.map(l => l.toLowerCase()).includes("en") ||
-                            lang.map(l => l.toLowerCase()).includes("english")
-                        );
-                    } else if (typeof lang === "string") {
-                        return ["en", "english"].includes(lang.toLowerCase());
-                    }
-                    return false;
-                });
-            }
-
-            tenants = filteredTenants;
-        }
-        return successResponse(
-            req,
-            res,
-            { tenants, total, page, limit },
-            httpStatus.OK,
-            SUCCESS_MESSAGE.TENANT_LIST
-        );
-
-    } catch (error) {
-        console.error("Error fetching tenants:", error);
-
-        req.insurance_admin = req.insurance_admin || {};
-        req.insurance_admin.language = req.query.language || "en";
-        const errorMessages = await getErrorMessages(req);
-
-        return errorResponse(
-            req,
-            res,
-            httpStatus.INTERNAL_SERVER_ERROR,
-            errorMessages.ERROR.TENANT_LIST_FAILED
-        );
+    if (search && search.trim() !== "") {
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+      ];
     }
+
+    if (status !== undefined) {
+      status = parseInt(status);
+      if (![CONST_KEY.STATUS.ACTIVE, CONST_KEY.STATUS.INACTIVE].includes(status)) {
+        return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.INVALID_STATUS);
+      }
+      filter.status = status;
+    }
+
+    if (startDate || endDate) {
+      filter.createdAt = {};
+      if (startDate) filter.createdAt.$gte = new Date(startDate);
+      if (endDate) filter.createdAt.$lte = new Date(endDate);
+    }
+
+    // Fetch tenants (admins only)
+    const allUsers = await insuranceAdminAuthDao.getInsuranceAdmin(
+      filter,
+      sortBy,
+      order
+    );
+
+    if (!allUsers.length) {
+      return successResponse(
+        req,
+        res,
+        { tenants: [], total: 0, page, limit },
+        httpStatus.OK,
+        ERROR_MESSAGE.TENANT_NOT_FOUND
+      );
+    }
+
+    const userIds = allUsers.map((u) => u._id);
+    const insuranceDetails = await insuranceDao.findByUserIds(userIds);
+
+    // Merge insurance details
+    let tenants = allUsers.map((user) => {
+      const insuranceDetail = insuranceDetails.find(
+        (d) => d.user_id.toString() === user._id.toString()
+      );
+      return {
+        ...user._doc,
+        insurance_detail: insuranceDetail ? { ...insuranceDetail._doc } : null,
+      };
+    });
+
+    // Filter by language if needed
+    if (preferred_language) {
+      tenants = tenants.filter((t) => {
+        const lang = t?.insurance_detail?.language;
+        if (Array.isArray(lang)) {
+          return lang.map((l) => l.toLowerCase()).includes(preferred_language.toLowerCase());
+        } else if (typeof lang === "string") {
+          return lang.toLowerCase() === preferred_language.toLowerCase();
+        }
+        return false;
+      });
+
+      // fallback to English if none found
+      if (tenants.length === 0) {
+        tenants = allUsers.filter((t) => {
+          const lang = t?.insurance_detail?.language;
+          if (Array.isArray(lang)) {
+            return (
+              lang.map((l) => l.toLowerCase()).includes("en") ||
+              lang.map((l) => l.toLowerCase()).includes("english")
+            );
+          } else if (typeof lang === "string") {
+            return ["en", "english"].includes(lang.toLowerCase());
+          }
+          return false;
+        });
+      }
+    }
+
+    const totalFiltered = tenants.length;
+    const startIndex = (page - 1) * limit;
+    const paginatedTenants = tenants.slice(startIndex, startIndex + limit);
+
+    return successResponse(
+      req,
+      res,
+      { tenants: paginatedTenants, total: totalFiltered, page, limit },
+      httpStatus.OK,
+      SUCCESS_MESSAGE.TENANT_LIST
+    );
+  } catch (error) {
+    console.error("Error fetching tenants:", error);
+
+    req.insurance_admin = req.insurance_admin || {};
+    req.insurance_admin.language = req.query.language || "en";
+    const errorMessages = await getErrorMessages(req);
+
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      errorMessages.ERROR.TENANT_LIST_FAILED
+    );
+  }
 };
+
+// exports.getTenants = async (req, res) => {
+//     try {
+//         const page = parseInt(req.query.page) || 1;
+//         const limit = parseInt(req.query.limit) || 10;
+//         let search = req.query.search;
+//         let status = req.query.status;
+//         const sortBy = req.query.sortBy || "createdAt";
+//         const order = req.query.order || "desc";
+//         const preferred_language = req.query.language;
+//         const startDate = req.query.startDate;
+//         const endDate = req.query.endDate;
+
+//         req.insurance_admin = req.insurance_admin || {};
+//         req.insurance_admin.language = preferred_language || "en";
+
+//         const successMessages = await getSuccessMessages(req);
+//         const errorMessages = await getErrorMessages(req);
+//         const SUCCESS_MESSAGE = successMessages.SUCCESS;
+//         const ERROR_MESSAGE = errorMessages.ERROR;
+
+//         let filter = {};
+
+//         if (search && typeof search === "string" && search.trim() !== "") {
+//             filter.$or = [
+//                 { name: { $regex: search, $options: "i" } },
+//                 { email: { $regex: search, $options: "i" } }
+//             ];
+//         }
+
+//         if (status !== undefined) {
+//             status = parseInt(status);
+//             if (![CONST_KEY.STATUS.ACTIVE, CONST_KEY.STATUS.INACTIVE].includes(status)) {
+//                 return errorResponse(req, res, httpStatus.BAD_REQUEST, ERROR_MESSAGE.INVALID_STATUS);
+//             }
+//             filter.status = status;
+//         } else {
+//             filter.status = { $ne: CONST_KEY.STATUS.DELETED };
+//         }
+
+//         if (startDate || endDate) {
+//             filter.createdAt = {};
+//             if (startDate) filter.createdAt.$gte = new Date(startDate);
+//             if (endDate) filter.createdAt.$lte = new Date(endDate);
+//         }
+
+//         const total = await insuranceAdminAuthDao.countInsuranceAdmin(filter);
+//         const users = await insuranceAdminAuthDao.getInsuranceAdmin(filter, sortBy, order, page, limit);
+
+//         if (!users.length) {
+//             return successResponse(
+//                 req,
+//                 res,
+//                 { tenants: [], total, page, limit },
+//                 httpStatus.OK,
+//                 ERROR_MESSAGE.TENANT_NOT_FOUND
+//             );
+//         }
+
+//         const userIds = users.map(u => u._id);
+//         const insuranceDetails = await insuranceDao.findByUserIds(userIds);
+
+//         let tenants = users.map(user => {
+//             const insuranceDetail = insuranceDetails.find(
+//                 d => d.user_id.toString() === user._id.toString()
+//             );
+//             return {
+//                 ...user._doc,
+//                 insurance_detail: insuranceDetail ? { ...insuranceDetail._doc } : null
+//             };
+//         });
+
+//         if (preferred_language) {
+//             let filteredTenants = tenants.filter(t => {
+//                 const lang = t?.insurance_detail?.language;
+//                 if (Array.isArray(lang)) {
+//                     return lang.map(l => l.toLowerCase()).includes(preferred_language.toLowerCase());
+//                 } else if (typeof lang === "string") {
+//                     return lang.toLowerCase() === preferred_language.toLowerCase();
+//                 }
+//                 return false;
+//             });
+
+//             if (filteredTenants.length === 0) {
+//                 filteredTenants = tenants.filter(t => {
+//                     const lang = t?.insurance_detail?.language;
+//                     if (Array.isArray(lang)) {
+//                         return (
+//                             lang.map(l => l.toLowerCase()).includes("en") ||
+//                             lang.map(l => l.toLowerCase()).includes("english")
+//                         );
+//                     } else if (typeof lang === "string") {
+//                         return ["en", "english"].includes(lang.toLowerCase());
+//                     }
+//                     return false;
+//                 });
+//             }
+
+//             tenants = filteredTenants;
+//         }
+//         return successResponse(
+//             req,
+//             res,
+//             { tenants, total, page, limit },
+//             httpStatus.OK,
+//             SUCCESS_MESSAGE.TENANT_LIST
+//         );
+
+//     } catch (error) {
+//         console.error("Error fetching tenants:", error);
+
+//         req.insurance_admin = req.insurance_admin || {};
+//         req.insurance_admin.language = req.query.language || "en";
+//         const errorMessages = await getErrorMessages(req);
+
+//         return errorResponse(
+//             req,
+//             res,
+//             httpStatus.INTERNAL_SERVER_ERROR,
+//             errorMessages.ERROR.TENANT_LIST_FAILED
+//         );
+//     }
+// };
 
 //-------------------tenants_details--------------------------------//
 
