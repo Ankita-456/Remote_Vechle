@@ -117,16 +117,16 @@ const userDao = require("../../../dao/v1/user/userDao");
 //   }
 // };
 
+
 exports.getDashboardAdminAssessmentCount = async (req, res) => {
   try {
     let { filterType, fromDate, toDate } = req.query;
+    const loggedInAdmin = req.insurance_admin;
+    const adminId = loggedInAdmin?._id;
 
     let start, end;
     let dateFilter = {};
-
-    if (!filterType) {
-      dateFilter = {};
-    } else {
+    if (filterType) {
       switch (filterType) {
         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.TODAY:
           start = moment().startOf("day").toDate();
@@ -176,13 +176,16 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
       }
     }
 
-    const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(dateFilter);
+    if (adminId) {
+      dateFilter.insurance_admin_id = adminId; 
+    }
 
+    const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(dateFilter);
     let completedCount = 0;
     let pendingCount = 0;
     let expiredCount = 0;
     let flaggedCount = 0;
-    let SubmittedCount = 0;
+    let submittedCount = 0;
 
     if (Array.isArray(assessments) && assessments.length > 0) {
       assessments.forEach((a) => {
@@ -200,7 +203,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
             flaggedCount++;
             break;
           case CONST_KEY.STATUS.SUBMITTED:
-            SubmittedCount++;
+            submittedCount++;
             break;
           default:
             break;
@@ -208,7 +211,8 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
       });
     }
 
-    const total = assessments?.length || 0;
+    const total =
+      completedCount + pendingCount + expiredCount + flaggedCount + submittedCount;
     const completedPercentage =
       total > 0 ? ((completedCount / total) * 100).toFixed(2) + "%" : "0.00%";
 
@@ -218,7 +222,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
       pending: pendingCount,
       expired: expiredCount,
       flaggedReview: flaggedCount,
-      submitted: SubmittedCount,
+      submitted: submittedCount,
       completedPercentage,
     };
 
@@ -240,6 +244,130 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
     );
   }
 };
+
+// exports.getDashboardAdminAssessmentCount = async (req, res) => {
+//   try {
+//     let { filterType, fromDate, toDate } = req.query;
+
+//     let start, end;
+//     let dateFilter = {};
+
+//     if (!filterType) {
+//       dateFilter = {};
+//     } else {
+//       switch (filterType) {
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.TODAY:
+//           start = moment().startOf("day").toDate();
+//           end = moment().endOf("day").toDate();
+//           break;
+
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.WEEK:
+//           start = moment().startOf("week").toDate();
+//           end = moment().endOf("week").toDate();
+//           break;
+
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.MONTH:
+//           start = moment().startOf("month").toDate();
+//           end = moment().endOf("month").toDate();
+//           break;
+
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.YEAR:
+//           start = moment().startOf("year").toDate();
+//           end = moment().endOf("year").toDate();
+//           break;
+
+//         case CONST_KEY.ASSESSMENT_FILTER_SUPERADMIN.CUSTOM:
+//         case "custom":
+//           if (!fromDate || !toDate) {
+//             return errorResponse(
+//               req,
+//               res,
+//               httpStatus.BAD_REQUEST,
+//               ERROR_MESSAGE.FROMDATE_TODATE_REQUIRED
+//             );
+//           }
+//           start = moment(fromDate, "YYYY-MM-DD").startOf("day").toDate();
+//           end = moment(toDate, "YYYY-MM-DD").endOf("day").toDate();
+//           break;
+
+//         default:
+//           return errorResponse(
+//             req,
+//             res,
+//             httpStatus.BAD_REQUEST,
+//             ERROR_MESSAGE.INVALID_FILTER_TYPE
+//           );
+//       }
+
+//       if (start && end) {
+//         dateFilter.createdAt = { $gte: start, $lte: end };
+//       }
+//     }
+
+//     const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(dateFilter);
+
+//     let completedCount = 0;
+//     let pendingCount = 0;
+//     let expiredCount = 0;
+//     let flaggedCount = 0;
+//     let SubmittedCount = 0;
+
+//     if (Array.isArray(assessments) && assessments.length > 0) {
+//       assessments.forEach((a) => {
+//         switch (a.status) {
+//           case CONST_KEY.STATUS.COMPLETED:
+//             completedCount++;
+//             break;
+//           case CONST_KEY.STATUS.PENDING:
+//             pendingCount++;
+//             break;
+//           case CONST_KEY.STATUS.EXPIRED:
+//             expiredCount++;
+//             break;
+//           case CONST_KEY.STATUS.FLAGGED_FOR_REVIEW:
+//             flaggedCount++;
+//             break;
+//           case CONST_KEY.STATUS.SUBMITTED:
+//             SubmittedCount++;
+//             break;
+//           default:
+//             break;
+//         }
+//       });
+//     }
+
+//     const total = assessments?.length || 0;
+//     const completedPercentage =
+//       total > 0 ? ((completedCount / total) * 100).toFixed(2) + "%" : "0.00%";
+
+//     const result = {
+//       total,
+//       completed: completedCount,
+//       pending: pendingCount,
+//       expired: expiredCount,
+//       flaggedReview: flaggedCount,
+//       submitted: SubmittedCount,
+//       completedPercentage,
+//     };
+
+//     return successResponse(
+//       req,
+//       res,
+//       result,
+//       httpStatus.OK,
+//       SUCCESS_MESSAGE.DASHBOARD_ASSESSMENT_SUCCESS
+//     );
+
+//   } catch (error) {
+//     console.error("Dashboard error:", error);
+//     return errorResponse(
+//       req,
+//       res,
+//       httpStatus.INTERNAL_SERVER_ERROR,
+//       ERROR_MESSAGE.SERVER_ERROR
+//     );
+//   }
+// };
 
 //Assessment list fetch all
 exports.getAssessmentsList = async (req, res) => {
