@@ -85,7 +85,7 @@ module.exports.forgotPassword = async (req, res) => {
         const token = jwt.sign({ email: admin.email, id: admin._id }, config.JWT_SECRET, { expiresIn: '1d' });
         const emailSubject = "Password Reset Request";
         const baseURL = config.INSURANCE_ADMIN_URL
-        const resetLink = `${baseURL}/reset-password?token=${token}`;
+        const resetLink = `${baseURL}reset-password?token=${token}`;
         const emailBody = `
             Hello,
 
