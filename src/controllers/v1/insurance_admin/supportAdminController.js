@@ -321,13 +321,59 @@ exports.getSupportTickets = async (req, res) => {
 };
 
 
+// exports.getSupportTicketById = async (req, res) => {
+//     try {
+//         const { id } = req.params;
+
+//         const ticket = await supportDao
+//             .getSupportById(id)
+//             .populate("created_by", "name email type");
+
+//         if (!ticket) {
+//             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
+//         }
+
+//         const responseData = {
+//             _id: ticket._id,
+//             agent_name: ticket.agent_name || (ticket.created_by ? ticket.created_by.name : null),
+//             issue: ticket.issue,
+//             description: ticket.description,
+//             ticket_status: ticket.ticket_status,
+//             imageUpload: ticket.imageUpload || null,
+//             createdAt: ticket.createdAt,
+//             updatedAt: ticket.updatedAt,
+
+//             // return user details
+//             user: ticket.created_by
+//                 ? {
+//                     _id: ticket.created_by._id,
+//                     name: ticket.created_by.name,
+//                     email: ticket.created_by.email,
+//                     // type: ticket.created_by.type,
+//                 }
+//                 : null,
+//         };
+
+//         return successResponse(
+//             req,
+//             res,
+//             responseData,
+//             httpStatus.OK, success_messages.SUPPORT_TICKET_FETCHED
+//         );
+//     } catch (error) {
+//         console.error("Error in getSupportTicketById:", error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
+//     }
+// };
+
 exports.getSupportTicketById = async (req, res) => {
     try {
         const { id } = req.params;
+        const loggedInAdmin = req.insurance_admin;
 
         const ticket = await supportDao
             .getSupportById(id)
-            .populate("created_by", "name email type");
+            .populate("created_by", "name email type phone_number");
 
         if (!ticket) {
             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_FOUND);
@@ -335,20 +381,19 @@ exports.getSupportTicketById = async (req, res) => {
 
         const responseData = {
             _id: ticket._id,
+            agent_name: ticket.agent_name || (ticket.created_by ? ticket.created_by.name : null),
             issue: ticket.issue,
             description: ticket.description,
             ticket_status: ticket.ticket_status,
             imageUpload: ticket.imageUpload || null,
             createdAt: ticket.createdAt,
             updatedAt: ticket.updatedAt,
-
-            // return user details
-            user: ticket.created_by
+            user: loggedInAdmin
                 ? {
-                    _id: ticket.created_by._id,
-                    name: ticket.created_by.name,
-                    email: ticket.created_by.email,
-                    // type: ticket.created_by.type,
+                    _id: loggedInAdmin._id,
+                    name: loggedInAdmin.name,
+                    email: loggedInAdmin.email,
+                    phone_number: loggedInAdmin.phone_number || null,
                 }
                 : null,
         };
@@ -357,7 +402,8 @@ exports.getSupportTicketById = async (req, res) => {
             req,
             res,
             responseData,
-            httpStatus.OK, success_messages.SUPPORT_TICKET_FETCHED
+            httpStatus.OK,
+            success_messages.SUPPORT_TICKET_FETCHED
         );
     } catch (error) {
         console.error("Error in getSupportTicketById:", error);
