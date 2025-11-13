@@ -121,7 +121,7 @@ module.exports = {
   UPDATE_FAILED: "Sub admin updated failed",
   ROLE_ID_REQUIRED: "Role id required",
   INVALID_REVOKE_KEY: "Invalid revoke value. Must be 'yes' or 'no'",
-  SUPPORT_DATA_REQUIRED: "Type and Issue are required.",
+  SUPPORT_DATA_REQUIRED: "Support data required!",
   SUPPORT_TICKET_NOT_FOUND: "Support ticket not found",
   TICKET_ID_REQUIRED: "Ticket id required",
   INVALID_TYPE: "Invalid type",
