@@ -7,45 +7,98 @@ const error_messages = require("../../../helpers/error_messages");
 const success_messages = require("../../../helpers/success_messages");
 
 // Create new Support Ticket
+// exports.createSupportTicket = async (req, res) => {
+//     try {
+//         const { description, issue } = req.body;
+//         if (!description || !issue) {
+//             return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.SUPPORT_DATA_REQUIRED);
+//         }
+
+//         const loggedInAdmin = req.insurance_admin;
+//         const userInfo = await userDao.findById(loggedInAdmin._id);
+
+//         if (!userInfo) {
+//             return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
+//         }
+//         let imageUpload = "";
+//         if (req.files && req.files.length > 0) {
+//             imageUpload = `${process.env.BASE_URL}/fileUpload/${req.files[0].filename}`;
+//         }
+//         const supportData = {
+//             user_id: userInfo._id,
+//             agent_name: userInfo.name,
+//             description,
+//             issue,
+//             ticket_status: CONST_KEY.TICKET_STATUS.IN_PROGRESS,
+//             imageUpload, // save array of URLs
+//             created_by: userInfo._id,
+//             updated_by: userInfo._id,
+//         };
+
+//         const newTicket = await supportDao.createSupport(supportData);
+
+//         const responseData = {
+//             _id: newTicket._id,
+//             description: newTicket.description,
+//             issue: newTicket.issue,
+//             status: newTicket.status,
+//             ticket_status: newTicket.ticket_status,
+//             createdAt: newTicket.createdAt,
+//             user_name: userInfo.name || null,
+//             imageUpload: newTicket.imageUpload || [],
+//         };
+
+//         return successResponse(
+//             req,
+//             res,
+//             responseData,
+//             httpStatus.OK,
+//             success_messages.SUPPORT_TICKET_CREATED
+//         );
+
+//     } catch (error) {
+//         console.error("Error in createSupportTicket:", error);
+//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
+//     }
+// };
+
 exports.createSupportTicket = async (req, res) => {
     try {
-        const { description, issue } = req.body;
-        if (!description || !issue) {
+        const { agent_name, email, description, issue } = req.body;
+
+        if (!agent_name || !email || !description || !issue) {
             return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.SUPPORT_DATA_REQUIRED);
         }
-
-        const loggedInAdmin = req.insurance_admin;
-        const userInfo = await userDao.findById(loggedInAdmin._id);
-
-        if (!userInfo) {
-            return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.USER_NOT_FOUND);
-        }
+        user = await userDao.create({
+            name: agent_name,
+            email,
+            created_by: req.insurance_admin?._id,
+            updated_by: req.insurance_admin?._id,
+        });
         let imageUpload = "";
         if (req.files && req.files.length > 0) {
             imageUpload = `${process.env.BASE_URL}/fileUpload/${req.files[0].filename}`;
         }
         const supportData = {
-            user_id: userInfo._id,
-            agent_name: userInfo.name,
+            user_id: user._id,
             description,
             issue,
             ticket_status: CONST_KEY.TICKET_STATUS.IN_PROGRESS,
-            imageUpload, // save array of URLs
-            created_by: userInfo._id,
-            updated_by: userInfo._id,
+            imageUpload,
+            created_by: user._id,
+            updated_by: user._id,
         };
 
         const newTicket = await supportDao.createSupport(supportData);
-
         const responseData = {
             _id: newTicket._id,
+            agent_name: user.name,
+            email: user.email,
             description: newTicket.description,
             issue: newTicket.issue,
-            status: newTicket.status,
             ticket_status: newTicket.ticket_status,
+            imageUpload: newTicket.imageUpload,
             createdAt: newTicket.createdAt,
-            user_name: userInfo.name || null,
-            imageUpload: newTicket.imageUpload || [],
         };
 
         return successResponse(
@@ -113,11 +166,29 @@ exports.updateSupportTicket = async (req, res) => {
 // exports.getSupportTickets = async (req, res) => {
 //     try {
 //         const { page = 1, limit = 10, search } = req.query;
-
 //         const query = {};
+//         const loggedInUser = req.insurance_admin;
 
-//         if (req.insurance_admin && req.insurance_admin._id) {
-//             query.user_id = req.insurance_admin._id;
+//         if (loggedInUser && loggedInUser._id) {
+//             const isSubAdmin =
+//                 loggedInUser?.role_type === "sub_admin" ||
+//                 loggedInUser?.role_id?.role?.toLowerCase()?.includes("subadmin");
+
+//             const hasCreatorAdmin = !!loggedInUser.created_by;
+
+//             if (isSubAdmin || hasCreatorAdmin) {
+//                 query.user_id = { $in: [loggedInUser._id, loggedInUser.created_by] };
+//                 console.log("Sub-admin/child admin: fetching tickets of self and creator admin:", query.user_id);
+//             } else {
+//                 const subAdmins = await userDao.find(
+//                     { created_by: loggedInUser._id, role_type: "sub_admin" },
+//                     "_id"
+//                 );
+
+//                 const userIds = [loggedInUser._id, ...subAdmins.map((s) => s._id)];
+//                 query.user_id = { $in: userIds };
+//                 console.log("Top-level admin: fetching tickets for IDs:", userIds);
+//             }
 //         }
 
 //         if (search) {
@@ -127,7 +198,6 @@ exports.updateSupportTicket = async (req, res) => {
 //         const skip = (page - 1) * limit;
 //         const limitNum = parseInt(limit);
 
-//         //  total count for pagination
 //         const totalCount = await supportDao.countSupports(query);
 
 //         const tickets = await supportDao
@@ -140,51 +210,61 @@ exports.updateSupportTicket = async (req, res) => {
 //             totalPages: Math.ceil(totalCount / limitNum),
 //             pageSize: limitNum,
 //         };
-
 //         return successResponse(
 //             req,
 //             res,
-//             {
-//                 tickets,
-//                 pagination,
-//             },
+//             { tickets, pagination },
 //             httpStatus.OK,
 //             success_messages.SUPPORT_TICKET_FETCHED
 //         );
 //     } catch (error) {
-//         console.error("Error in getSupportTickets:", error);
-//         return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.SERVER_ERROR);
+//         console.error(" Error in getSupportTickets:", error);
+//         return errorResponse(
+//             req,
+//             res,
+//             httpStatus.INTERNAL_SERVER_ERROR,
+//             error_messages.SERVER_ERROR
+//         );
 //     }
 // };
 
 exports.getSupportTickets = async (req, res) => {
     try {
         const { page = 1, limit = 10, search } = req.query;
-        const query = {};
         const loggedInUser = req.insurance_admin;
+        const query = {};
+        let allowedUserIds = [];
 
         if (loggedInUser && loggedInUser._id) {
             const isSubAdmin =
                 loggedInUser?.role_type === "sub_admin" ||
                 loggedInUser?.role_id?.role?.toLowerCase()?.includes("subadmin");
 
-            const hasCreatorAdmin = !!loggedInUser.created_by;
-
-            if (isSubAdmin || hasCreatorAdmin) {
-                query.user_id = { $in: [loggedInUser._id, loggedInUser.created_by] };
-                console.log("Sub-admin/child admin: fetching tickets of self and creator admin:", query.user_id);
+            if (isSubAdmin) {
+                const subAdminUsers = await userDao.find(
+                    { created_by: loggedInUser._id },
+                    "_id"
+                );
+                allowedUserIds = subAdminUsers.map((u) => u._id);
             } else {
                 const subAdmins = await userDao.find(
                     { created_by: loggedInUser._id, role_type: "sub_admin" },
                     "_id"
                 );
 
-                const userIds = [loggedInUser._id, ...subAdmins.map((s) => s._id)];
-                query.user_id = { $in: userIds };
-                console.log("Top-level admin: fetching tickets for IDs:", userIds);
+                const subAdminIds = subAdmins.map((s) => s._id);
+
+                const users = await userDao.find(
+                    { created_by: { $in: [loggedInUser._id, ...subAdminIds] } },
+                    "_id"
+                );
+
+                allowedUserIds = users.map((u) => u._id);
             }
         }
-
+        if (allowedUserIds.length > 0) {
+            query.user_id = { $in: allowedUserIds };
+        }
         if (search) {
             query.issue = { $regex: search, $options: "i" };
         }
@@ -196,7 +276,18 @@ exports.getSupportTickets = async (req, res) => {
 
         const tickets = await supportDao
             .getSupports(query, { skip, limit: limitNum })
-            .populate("user_id", "name email type");
+            .populate("user_id", "name email");
+
+        const formattedTickets = tickets.map((ticket) => ({
+            _id: ticket._id,
+            agent_name: ticket.user_id?.name || null,
+            email: ticket.user_id?.email || null,
+            description: ticket.description,
+            issue: ticket.issue,
+            ticket_status: ticket.ticket_status,
+            imageUpload: ticket.imageUpload,
+            createdAt: ticket.createdAt,
+        }));
 
         const pagination = {
             totalRecords: totalCount,
@@ -204,15 +295,16 @@ exports.getSupportTickets = async (req, res) => {
             totalPages: Math.ceil(totalCount / limitNum),
             pageSize: limitNum,
         };
+
         return successResponse(
             req,
             res,
-            { tickets, pagination },
+            { tickets: formattedTickets, pagination },
             httpStatus.OK,
             success_messages.SUPPORT_TICKET_FETCHED
         );
     } catch (error) {
-        console.error(" Error in getSupportTickets:", error);
+        console.error("Error in getSupportTickets:", error);
         return errorResponse(
             req,
             res,
@@ -221,8 +313,6 @@ exports.getSupportTickets = async (req, res) => {
         );
     }
 };
-
-
 
 exports.getSupportTicketById = async (req, res) => {
     try {
