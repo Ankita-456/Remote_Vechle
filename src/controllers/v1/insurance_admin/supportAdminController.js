@@ -233,40 +233,48 @@ exports.getSupportTickets = async (req, res) => {
         const { page = 1, limit = 10, search } = req.query;
         const loggedInUser = req.insurance_admin;
         const query = {};
+
         let allowedUserIds = [];
 
-        if (loggedInUser && loggedInUser._id) {
-            const isSubAdmin =
-                loggedInUser?.role_type === "sub_admin" ||
-                loggedInUser?.role_id?.role?.toLowerCase()?.includes("subadmin");
+        const isSubAdmin =
+            loggedInUser?.role_type === "sub_admin" ||
+            loggedInUser?.role_id?.role?.toLowerCase()?.includes("subadmin");
 
-            if (isSubAdmin) {
-                const subAdminUsers = await userDao.find(
-                    { created_by: loggedInUser._id },
-                    "_id"
-                );
-                allowedUserIds = subAdminUsers.map((u) => u._id);
-            } else {
-                const subAdmins = await userDao.find(
-                    { created_by: loggedInUser._id, role_type: "sub_admin" },
-                    "_id"
-                );
+        if (isSubAdmin) {
+            const usersUnderSubAdmin = await userDao.find(
+                { created_by: loggedInUser._id },
+                "_id"
+            );
+            allowedUserIds = usersUnderSubAdmin.map((u) => u._id);
 
-                const subAdminIds = subAdmins.map((s) => s._id);
+        } else {
+            const subAdmins = await userDao.find(
+                { created_by: loggedInUser._id, role_type: "sub_admin" },
+                "_id"
+            );
 
-                const users = await userDao.find(
-                    { created_by: { $in: [loggedInUser._id, ...subAdminIds] } },
-                    "_id"
-                );
+            const subAdminIds = subAdmins.map((sa) => sa._id);
+            const usersUnderAdmin = await userDao.find(
+                { created_by: { $in: [loggedInUser._id, ...subAdminIds] } },
+                "_id"
+            );
 
-                allowedUserIds = users.map((u) => u._id);
-            }
+            allowedUserIds = usersUnderAdmin.map((u) => u._id);
         }
+
         if (allowedUserIds.length > 0) {
-            query.user_id = { $in: allowedUserIds };
+            query.$or = [
+                { user_id: { $in: allowedUserIds } },
+                { created_by: { $in: allowedUserIds } }
+            ];
         }
+
         if (search) {
-            query.issue = { $regex: search, $options: "i" };
+            query.$or = [
+                ...(query.$or || []),
+                { issue: { $regex: search, $options: "i" } },
+                { description: { $regex: search, $options: "i" } }
+            ];
         }
 
         const skip = (page - 1) * limit;
@@ -276,7 +284,7 @@ exports.getSupportTickets = async (req, res) => {
 
         const tickets = await supportDao
             .getSupports(query, { skip, limit: limitNum })
-            .populate("user_id", "name email");
+            .populate("user_id", "name email created_by");
 
         const formattedTickets = tickets.map((ticket) => ({
             _id: ticket._id,
@@ -313,6 +321,7 @@ exports.getSupportTickets = async (req, res) => {
         );
     }
 };
+
 
 exports.getSupportTicketById = async (req, res) => {
     try {
