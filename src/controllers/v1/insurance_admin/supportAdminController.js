@@ -64,14 +64,14 @@ const success_messages = require("../../../helpers/success_messages");
 
 exports.createSupportTicket = async (req, res) => {
     try {
-        const { agent_name, email, description, issue } = req.body;
+        const { agent_name, description, issue } = req.body;
 
-        if (!agent_name || !email || !description || !issue) {
+        if (!agent_name || !description || !issue) {
             return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.SUPPORT_DATA_REQUIRED);
         }
         user = await userDao.create({
             name: agent_name,
-            email,
+           
             created_by: req.insurance_admin?._id,
             updated_by: req.insurance_admin?._id,
         });
@@ -93,7 +93,6 @@ exports.createSupportTicket = async (req, res) => {
         const responseData = {
             _id: newTicket._id,
             agent_name: user.name,
-            email: user.email,
             description: newTicket.description,
             issue: newTicket.issue,
             ticket_status: newTicket.ticket_status,
@@ -289,7 +288,6 @@ exports.getSupportTickets = async (req, res) => {
         const formattedTickets = tickets.map((ticket) => ({
             _id: ticket._id,
             agent_name: ticket.user_id?.name || null,
-            email: ticket.user_id?.email || null,
             description: ticket.description,
             issue: ticket.issue,
             ticket_status: ticket.ticket_status,
