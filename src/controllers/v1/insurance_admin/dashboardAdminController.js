@@ -208,7 +208,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
     };
 
     const assessments = await dashboardAdminDao.getDashboardAdminCustomerAssessment(query);
-    let completed = 0, pending = 0, expired = 0, flagged = 0, submitted = 0;
+    let completed = 0, pending = 0, expired = 0, flagged = 0, submitted = 0, rejected = 0;
 
     assessments.forEach((a) => {
       switch (a.status) {
@@ -217,10 +217,12 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
         case CONST_KEY.STATUS.EXPIRED: expired++; break;
         case CONST_KEY.STATUS.FLAGGED_FOR_REVIEW: flagged++; break;
         case CONST_KEY.STATUS.SUBMITTED: submitted++; break;
+        case CONST_KEY.STATUS.REJECTED: rejected ++; break;
+
       }
     });
 
-    const total = completed + pending + expired + flagged + submitted;
+    const total = completed + pending + expired + flagged + submitted + rejected;
     const completedPercentage =
       total > 0 ? ((completed / total) * 100).toFixed(2) + "%" : "0.00%";
 
@@ -232,6 +234,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
       flaggedReview: flagged,
       submitted,
       completedPercentage,
+      rejected
     };
     return successResponse(
       req,
