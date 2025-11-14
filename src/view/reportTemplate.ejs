@@ -129,28 +129,41 @@
     </tr>
   </table> -->
 
-  <h3>Vehicle Location Map</h3>
+<%
+  const lat = assessment_details?.location_coordinates?.latitude;
+  const lng = assessment_details?.location_coordinates?.longitude;
+
+  // Yandex static map (NO API KEY REQUIRED)
+  const mapUrl = (lat && lng)
+    ? `https://static-maps.yandex.ru/1.x/?ll=${lng},${lat}&size=650,450&z=14&l=map&pt=${lng},${lat},pm2rdm`
+    : null;
+%>
+
+<h3>Vehicle Location Map</h3>
 
 <table>
   <tr>
     <td colspan="2">
-      <% if (assessment_details && assessment_details.location_map_image) { %>
-        <img src="<%= assessment_details.location_map_image %>" width="400" />
+      <% if (mapUrl) { %>
+        <img src="<%= mapUrl %>" width="400" />
       <% } else { %>
         <span>No map available</span>
       <% } %>
     </td>
   </tr>
+
   <tr>
     <td><strong>Latitude</strong></td>
-    <td><%= assessment_details?.location_coordinates?.latitude || '—' %></td>
+    <td><%= lat || '—' %></td>
   </tr>
 
   <tr>
     <td><strong>Longitude</strong></td>
-    <td><%= assessment_details?.location_coordinates?.longitude || '—' %></td>
+    <td><%= lng || '—' %></td>
   </tr>
 </table>
+
+
 
   <!-- Vehicle Photos -->
   <h4>Vehicle Perimeter Photos</h4>
