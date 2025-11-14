@@ -508,15 +508,35 @@ exports.getAssessmentsList = async (req, res) => {
           };
         })
       );
-      if (search) {
-        const regex = new RegExp(search, "i");
-        enrichedAssessments = enrichedAssessments.filter(
-          (a) =>
-            a.user &&
-            (regex.test(a.user.name || "") || regex.test(a.user.email || ""))
+     
+       if (search) {
+      const isPhoneNumber = /^\d+$/.test(search);
+      if (isPhoneNumber) {
+        return errorResponse(
+          req,
+          res,
+          httpStatus.BAD_REQUEST,
+          "Search by phone number is not allowed"
+        );
+      }
+
+      const regex = new RegExp(search, "i");
+      enrichedAssessments = enrichedAssessments.filter(
+        (a) => a.user && (regex.test(a.user.name || "") || regex.test(a.user.email || ""))
+      );
+
+      if (enrichedAssessments.length === 0) {
+        return successResponse(
+          req,
+          res,
+          { assessments: [], pagination },
+          httpStatus.OK,
+          "No assessments found for this search term"
         );
       }
     }
+  }
+
     return successResponse(
       req,
       res,
