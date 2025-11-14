@@ -11,11 +11,21 @@ exports.generatePdf = async (data) => {
     await fs.access(templatePath);
     const templateString = await fs.readFile(templatePath, "utf-8");
 
+    const logoPath = path.join(process.cwd(), "src/Public/logo.png");
+    let logoBase64 = "";
+    try {
+      logoBase64 = await fs.readFile(logoPath, { encoding: "base64" });
+    } catch (err) {
+      console.log("Logo not found:", err);
+    }
+
     const html = ejs.render(templateString, {
       decoded: data.decoded,
       assessment_details: data.assessment_details,
       user: data.user,
       damage_analysis: data.damage_analysis,
+      logoBase64: logoBase64,
+
     });
     console.log("======html==============", html);
 
@@ -48,10 +58,18 @@ exports.generateCustomerDetailsPdf = async (data) => {
     const templatePath = path.join(process.cwd(), "src/view/customerDetailsTemplate.ejs");
     await fs.access(templatePath);
     const templateString = await fs.readFile(templatePath, "utf-8");
-
+    const logoPath = path.join(process.cwd(), "src/Public/logo.png");
+    let logoBase64 = "";
+    try {
+      logoBase64 = await fs.readFile(logoPath, { encoding: "base64" });
+    } catch (err) {
+      console.log("Logo not found:", err);
+    }
     const html = ejs.render(templateString, {
       userDetails: data.userDetails,
       assessments_history: data.assessments_history,
+      logoBase64: logoBase64,
+
     });
 
     const outputDir = path.join(process.cwd(), "src/uploads/customerPdfReport");
