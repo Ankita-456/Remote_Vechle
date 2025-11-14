@@ -38,10 +38,13 @@
 </head>
 
 <body>
-  <h1>Customer Assessment Report</h1>
+  <!-- Logo Top Right -->
+  <div style="text-align: right; margin-bottom: 20px;">
+    <img src="data:image/png;base64,<%= logoBase64 %>" width="150" alt="Logo" style="display: inline-block;" />
+  </div>
 
-  <!-- Customer Info -->
-  <h3>Vehicle Pre-Risk Report </h3>
+  <!-- Heading Below Logo -->
+  <h3 style="margin-top: 0;">Vehicle Pre-Risk Report</h3>
   <table>
     <tr>
       <td><strong>Name</strong></td>
@@ -64,7 +67,7 @@
   </table>
 
   <!-- Vehicle Info -->
-  <h2>Vehicle Information from VIN (Extracted from VIN Photo)</h2>
+  <h3 style="margin-top: 1;">Vehicle Information from VIN (Extracted from VIN Photo)</h3>
   <table>
     <tr>
       <th>Make</th>
@@ -129,131 +132,131 @@
     </tr>
   </table> -->
 
-<%
-  const lat = assessment_details?.location_coordinates?.latitude;
-  const lng = assessment_details?.location_coordinates?.longitude;
+  <% const lat=assessment_details?.location_coordinates?.latitude; const
+    lng=assessment_details?.location_coordinates?.longitude; // Yandex static map (NO API KEY REQUIRED) const
+    mapUrl=(lat && lng) ?
+    `https://static-maps.yandex.ru/1.x/?ll=${lng},${lat}&size=650,450&z=14&l=map&pt=${lng},${lat},pm2rdm` : null; %>
 
-  // Yandex static map (NO API KEY REQUIRED)
-  const mapUrl = (lat && lng)
-    ? `https://static-maps.yandex.ru/1.x/?ll=${lng},${lat}&size=650,450&z=14&l=map&pt=${lng},${lat},pm2rdm`
-    : null;
-%>
+    <h3>Vehicle Location Map</h3>
 
-<h3>Vehicle Location Map</h3>
+    <table>
+      <tr>
+        <td colspan="2">
+          <% if (mapUrl) { %>
+            <img src="<%= mapUrl %>" width="400" />
+            <% } else { %>
+              <span>No map available</span>
+              <% } %>
+        </td>
+      </tr>
 
-<table>
-  <tr>
-    <td colspan="2">
-      <% if (mapUrl) { %>
-        <img src="<%= mapUrl %>" width="400" />
-      <% } else { %>
-        <span>No map available</span>
-      <% } %>
-    </td>
-  </tr>
+      <tr>
+        <td><strong>Latitude</strong></td>
+        <td>
+          <%= lat || '—' %>
+        </td>
+      </tr>
 
-  <tr>
-    <td><strong>Latitude</strong></td>
-    <td><%= lat || '—' %></td>
-  </tr>
-
-  <tr>
-    <td><strong>Longitude</strong></td>
-    <td><%= lng || '—' %></td>
-  </tr>
-</table>
-
+      <tr>
+        <td><strong>Longitude</strong></td>
+        <td>
+          <%= lng || '—' %>
+        </td>
+      </tr>
+    </table>
 
 
-  <!-- Vehicle Photos -->
-  <h4>Vehicle Perimeter Photos</h4>
-  <table border="1" cellspacing="0" cellpadding="4" style="width:100%; text-align:center;">
-    <tr>
-      <td>Front<br>
-        <img src="<%= 
+
+    <!-- Vehicle Photos -->
+    <h4>Vehicle Perimeter Photos</h4>
+    <table border="1" cellspacing="0" cellpadding="4" style="width:100%; text-align:center;">
+      <tr>
+        <td>Front<br>
+          <img src="<%= 
           (assessment_details && assessment_details.front_image) 
           || ((Array.isArray(damage_analysis) && damage_analysis.find(d => d.side_of_image==='front_image')?.annotated_image_url)) 
           || '' %>" width="200" />
-      </td>
-      <td>Rear<br><img src="<%= (assessment_details && assessment_details.rear_image) || '' %>" width="200" /></td>
-    </tr>
-    <tr>
-      <td>Front-Left<br><img src="<%= (assessment_details && assessment_details.front_left_image) || '' %>"
-          width="200" /></td>
-      <td>Front-Right<br><img src="<%= (assessment_details && assessment_details.front_right_image) || '' %>"
-          width="200" /></td>
-    </tr>
-    <tr>
-      <td>Rear-Left<br><img src="<%= (assessment_details && assessment_details.rear_left_image) || '' %>" width="200" />
-      </td>
-      <td>Rear-Right<br><img src="<%= (assessment_details && assessment_details.rear_right_image) || '' %>"
-          width="200" /></td>
-    </tr>
-  </table>
-
-  <!-- VIN & Odometer -->
-  <h4>VIN Photo</h4>
-  <table>
-    <tr>
-      <td>VIN<br><img src="<%= (assessment_details && assessment_details.vin_image) || '' %>" width="200" /></td>
-    </tr>
-  </table>
-
-  <h4>Odometer Reading Photo </h4>
-  <table>
-    <td>Odometer<br><img src="<%= (assessment_details && assessment_details.odo_image) || '' %>" width="200" /></td>
-    </tr>
-  </table>
-
-  <!-- Damage Analysis -->
-  <h4>AI Identified Damages</h4>
-  <table>
-    <tr>
-      <th>Image</th>
-      <th>Message</th>
-    </tr>
-    <% const damageArray=Array.isArray(damage_analysis) ? damage_analysis : []; if (damageArray.length===0) { %>
-      <tr>
-        <td colspan="3" style="text-align:center;">No damage data available</td>
+        </td>
+        <td>Rear<br><img src="<%= (assessment_details && assessment_details.rear_image) || '' %>" width="200" /></td>
       </tr>
-      <% } else { damageArray.forEach(dmg=> {
-        const overlaps = Array.isArray(dmg.overlaps) ? dmg.overlaps : [];
-        const found = overlaps.find(o => o.ai_message && o.ai_message.trim() !== '');
-        const aiMsg = found ? found.ai_message : null;
-        %>
-        <tr>
-          <td>
-            <%= dmg.side_of_image || '—' %>
-          </td>
-          <td>
-            <% if (dmg.annotated_image_url) { %>
-              <img src="<%= dmg.annotated_image_url %>" width="150" />
-              <% } else { %> — <% } %>
-          </td>
-          <td>
-            <%= aiMsg || dmg.message || '—' %>
-          </td>
-        </tr>
-        <% }); } %>
-  </table>
+      <tr>
+        <td>Front-Left<br><img src="<%= (assessment_details && assessment_details.front_left_image) || '' %>"
+            width="200" /></td>
+        <td>Front-Right<br><img src="<%= (assessment_details && assessment_details.front_right_image) || '' %>"
+            width="200" /></td>
+      </tr>
+      <tr>
+        <td>Rear-Left<br><img src="<%= (assessment_details && assessment_details.rear_left_image) || '' %>"
+            width="200" />
+        </td>
+        <td>Rear-Right<br><img src="<%= (assessment_details && assessment_details.rear_right_image) || '' %>"
+            width="200" /></td>
+      </tr>
+    </table>
 
-  <!-- Customer Signature -->
-  <h4>Customer Signature</h4>
-  <table>
-    <tr>
-      <td>
-        <% if (assessment_details && assessment_details.signature_image) { %>
-          <img src="<%= assessment_details.signature_image %>" width="200" />
-          <% } else { %>
-            <span>No signature available</span>
-            <% } %>
-      </td>
+    <!-- VIN & Odometer -->
+    <h4>VIN Photo</h4>
+    <table>
+      <tr>
+        <td>VIN<br><img src="<%= (assessment_details && assessment_details.vin_image) || '' %>" width="200" /></td>
+      </tr>
+    </table>
+
+    <h4>Odometer Reading Photo </h4>
+    <table>
+      <td>Odometer<br><img src="<%= (assessment_details && assessment_details.odo_image) || '' %>" width="200" /></td>
+      </tr>
+    </table>
+
+    <!-- Damage Analysis -->
+    <h4>AI Identified Damages</h4>
+    <table>
+      <tr>
+        <th>Image</th>
+        <th>Message</th>
+      </tr>
+      <% const damageArray=Array.isArray(damage_analysis) ? damage_analysis : []; if (damageArray.length===0) { %>
+        <tr>
+          <td colspan="3" style="text-align:center;">No damage data available</td>
+        </tr>
+        <% } else { damageArray.forEach(dmg=> {
+          const overlaps = Array.isArray(dmg.overlaps) ? dmg.overlaps : [];
+          const found = overlaps.find(o => o.ai_message && o.ai_message.trim() !== '');
+          const aiMsg = found ? found.ai_message : null;
+          %>
+          <tr>
+            <td>
+              <%= dmg.side_of_image || '—' %>
+            </td>
+            <td>
+              <% if (dmg.annotated_image_url) { %>
+                <img src="<%= dmg.annotated_image_url %>" width="150" />
+                <% } else { %> — <% } %>
+            </td>
+            <td>
+              <%= aiMsg || dmg.message || '—' %>
+            </td>
+          </tr>
+          <% }); } %>
+    </table>
+
+    <!-- Customer Signature -->
+    <h4>Customer Signature</h4>
+    <table>
+      <tr>
         <td>
-      <strong>Date:</strong>
-      <%= new Date(assessment_details.createdAt).toLocaleDateString("en-GB") %>
-    </td>
-    </tr>
-  </table>
+          <% if (assessment_details && assessment_details.signature_image) { %>
+            <img src="<%= assessment_details.signature_image %>" width="200" />
+            <% } else { %>
+              <span>No signature available</span>
+              <% } %>
+        </td>
+        <td>
+          <strong>Date:</strong>
+          <%= new Date(assessment_details.createdAt).toLocaleDateString("en-GB") %>
+        </td>
+      </tr>
+    </table>
 </body>
 
 </html>
