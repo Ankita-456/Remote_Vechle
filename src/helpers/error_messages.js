@@ -134,5 +134,6 @@ module.exports = {
   INVALID_FILTER_TYPE: "Invalid filter type",
   VECHLE_IMAGE_AND_DAMAGE: "Images uploaded successfully, but damage analysis failed.",
   CUSTOMER_LIST_NOT_FOUND: "Customer list not found",
-  PHONE_NUMBER_NOT_ALLOWED: "Search by phone number is not allowed"
+  PHONE_NUMBER_NOT_ALLOWED: "Search by phone number is not allowed",
+  PHONE_ALREADY_USED: "Phone number alredy used in please unique phone number"
 }

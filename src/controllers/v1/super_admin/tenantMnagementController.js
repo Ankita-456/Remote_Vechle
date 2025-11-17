@@ -123,9 +123,11 @@ exports.createTenant = async (req, res) => {
             textAlignment,
             contactPerson,
         } = req.body;
+        const normalizedEmail = companyAdminEmail.trim().toLowerCase();
+        const normalizedPhone = phoneNumber.trim();
 
         const admin = await insuranceAdminAuthDao.findInsuranceAdminDetail({
-            email: companyAdminEmail,
+            email: normalizedEmail,
             status: { $ne: CONST_KEY.STATUS.DELETED },
         });
 
@@ -141,6 +143,19 @@ exports.createTenant = async (req, res) => {
                 ERROR_MESSAGE.USER_ALREADY_REGISTER
             );
         }
+        const phoneExists = await insuranceAdminAuthDao.findInsuranceAdminDetail({
+            phone_number: normalizedPhone,
+            status: { $ne: CONST_KEY.STATUS.DELETED },
+        });
+
+        if (phoneExists) {
+            return errorResponse(
+                req,
+                res,
+                httpStatus.BAD_REQUEST,
+                error_messages.PHONE_ALREADY_USED
+            );
+        }
 
         const randomPassword = crypto.randomBytes(6).toString("hex");
         const hashedPassword = await bcrypt.hash(randomPassword, 10);
@@ -154,8 +169,8 @@ exports.createTenant = async (req, res) => {
         const savedUser = await userDao.createUser({
             role_id: roleData._id,
             name: companyName,
-            email: companyAdminEmail,
-            phone_number: phoneNumber,
+            email: normalizedEmail,
+            phone_number: normalizedPhone,
             created_by: req.super_admin._id,
             password: hashedPassword,
         });
