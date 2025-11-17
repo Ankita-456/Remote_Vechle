@@ -508,8 +508,8 @@ exports.uploadAllVehicleImages = async (req, res) => {
       damage_analysis: formattedResults,
       ai_status: aiStatus,
       messages: {
-        upload_message: uploadSuccessMsg, 
-        ai_message: aiMessage             
+        upload_message: uploadSuccessMsg,
+        ai_message: aiMessage
       }
     };
 
@@ -531,7 +531,7 @@ exports.uploadAllVehicleImages = async (req, res) => {
 exports.uploadVINDetails = async (req, res) => {
   try {
     const { assessmentId } = req.params;
-    const { latitude, longitude } = req.body; 
+    const { latitude, longitude } = req.body;
 
     if (!assessmentId) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REQUIRED_ASSESSMENT_ID);
@@ -545,17 +545,18 @@ exports.uploadVINDetails = async (req, res) => {
     const locationData =
       latitude && longitude
         ? {
-            location_coordinates: {
-              latitude: Number(latitude),
-              longitude: Number(longitude),
-            },
-          }
+          location_coordinates: {
+            latitude: Number(latitude),
+            longitude: Number(longitude),
+          },
+        }
         : {};
 
     await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, {
       customer_assessment_id: assessmentId,
       vin_image: vinImageUrl,
       status: 1,
+      ai_message: aiMessage,
       ...locationData,
     });
 
@@ -593,7 +594,7 @@ exports.uploadVINDetails = async (req, res) => {
           upload_message: uploadMessage,
           ai_message: aiMessage,
           vin_decoded_message: success_messages.VIN_DECODED,
-          location_coordinates: locationData.location_coordinates || null, 
+          location_coordinates: locationData.location_coordinates || null,
         },
         httpStatus.OK,
         `${uploadMessage} | ${aiMessage}`
@@ -656,7 +657,7 @@ exports.uploadVINDetails = async (req, res) => {
         upload_message: uploadMessage,
         ai_message: aiMessage,
         vin_decoded_message: vinDecodedMessage,
-        location_coordinates: locationData.location_coordinates || null, 
+        location_coordinates: locationData.location_coordinates || null,
       },
       httpStatus.OK,
       `${uploadMessage} | ${aiMessage} | ${vinDecodedMessage}`
