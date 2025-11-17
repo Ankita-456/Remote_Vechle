@@ -233,6 +233,7 @@ exports.getSupportTicketById = async (req, res) => {
       description: ticket.description,
       ticket_status: ticket.ticket_status,
       imageUpload: ticket.imageUpload || null,
+      admin_response: ticket.admin_response,
       createdAt: ticket.createdAt,
       updatedAt: ticket.updatedAt,
       user: loggedInAdmin
