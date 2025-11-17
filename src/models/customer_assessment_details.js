@@ -87,7 +87,10 @@ const customerAssessmentDetailsSchema = new mongoose.Schema({
         type: String
     },
     vin_number: { type: String },
-    ai_message: { type: String },
+    ai_message: {
+        type: String,
+        default: null
+    },
     decoded: {                            // Decoded vehicle info
         make: String,
         model: String,

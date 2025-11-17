@@ -582,7 +582,7 @@ exports.uploadVINDetails = async (req, res) => {
         aiError?.response?.data?.message || success_messages.VIN_EXTRACTION;
     }
     await customerAssessmentDetailsDao.updateByAssessmentId(assessmentId, {
-      ai_message: aiMessage,
+      ai_message: aiMessage || null,
     });
     if (!vinNumber) {
       return successResponse(
