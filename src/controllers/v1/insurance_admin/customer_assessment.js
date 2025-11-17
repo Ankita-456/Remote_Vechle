@@ -436,6 +436,17 @@ exports.getAssessmentsByStatus = async (req, res) => {
     const errorMessages = await getErrorMessages(req);
     const SUCCESS_MESSAGE = successMessages.SUCCESS;
     const ERROR_MESSAGE = errorMessages.ERROR;
+    if (searchQuery) {
+      const isPhone = /^[+]?[\d\s-]{7,15}$/.test(searchQuery.trim());
+      if (isPhone) {
+        return errorResponse(
+          req,
+          res,
+          httpStatus.BAD_REQUEST,
+          error_messages.PHONE_NUMBER_NOT_ALLOWED
+        );
+      }
+    }
 
     let statusFilter;
     if (status !== undefined) {

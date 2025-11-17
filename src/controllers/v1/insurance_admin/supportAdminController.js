@@ -183,6 +183,7 @@ exports.getSupportTickets = async (req, res) => {
       issue: ticket.issue,
       ticket_status: ticket.ticket_status,
       imageUpload: ticket.imageUpload,
+      admin_response: ticket.admin_response,
       createdAt: ticket.createdAt,
     }));
 
