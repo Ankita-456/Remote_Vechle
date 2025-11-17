@@ -217,7 +217,7 @@ exports.getDashboardAdminAssessmentCount = async (req, res) => {
         case CONST_KEY.STATUS.EXPIRED: expired++; break;
         case CONST_KEY.STATUS.FLAGGED_FOR_REVIEW: flagged++; break;
         case CONST_KEY.STATUS.SUBMITTED: submitted++; break;
-        case CONST_KEY.STATUS.REJECTED: rejected ++; break;
+        case CONST_KEY.STATUS.REJECTED: rejected++; break;
 
       }
     });
@@ -473,7 +473,7 @@ exports.getAssessmentsList = async (req, res) => {
       insuranceAdminIds = [loggedInAdmin._id, ...subAdmins.map((s) => s._id)];
 
       console.log("MODE: MAIN ADMIN");
-      console.log("→ insuranceAdminIds:", insuranceAdminIds);
+      console.log(" insuranceAdminIds:", insuranceAdminIds);
     }
 
     const filter = { insurance_admin_id: { $in: insuranceAdminIds } };
@@ -501,44 +501,44 @@ exports.getAssessmentsList = async (req, res) => {
             ...assessment,
             user: user
               ? {
-                  _id: user._id,
-                  name: user.name,
-                  email: user.email,
-                  status: user.status,
-                  phone_number: user.phone_number,
-                }
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                status: user.status,
+                phone_number: user.phone_number,
+              }
               : null,
           };
         })
       );
-     
-       if (search) {
-      const isPhoneNumber = /^\d+$/.test(search);
-      if (isPhoneNumber) {
-        return errorResponse(
-          req,
-          res,
-          httpStatus.BAD_REQUEST,
-          "Search by phone number is not allowed"
-        );
-      }
 
-      const regex = new RegExp(search, "i");
-      enrichedAssessments = enrichedAssessments.filter(
-        (a) => a.user && (regex.test(a.user.name || "") || regex.test(a.user.email || ""))
-      );
+      if (search) {
+        const isPhoneNumber = /^\d+$/.test(search);
+        if (isPhoneNumber) {
+          return errorResponse(
+            req,
+            res,
+            httpStatus.BAD_REQUEST,
+            ERROR_MESSAGE.PHONE_NUMBER_NOT_ALLOWED
+          );
+        }
 
-      if (enrichedAssessments.length === 0) {
-        return successResponse(
-          req,
-          res,
-          { assessments: [], pagination },
-          httpStatus.OK,
-          "No assessments found for this search term"
+        const regex = new RegExp(search, "i");
+        enrichedAssessments = enrichedAssessments.filter(
+          (a) => a.user && (regex.test(a.user.name || "") || regex.test(a.user.email || ""))
         );
+
+        if (enrichedAssessments.length === 0) {
+          return successResponse(
+            req,
+            res,
+            { assessments: [], pagination },
+            httpStatus.OK,
+            "No assessments found for this search term"
+          );
+        }
       }
     }
-  }
 
     return successResponse(
       req,
