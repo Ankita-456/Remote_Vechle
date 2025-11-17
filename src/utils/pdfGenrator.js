@@ -11,7 +11,7 @@ exports.generatePdf = async (data) => {
     await fs.access(templatePath);
     const templateString = await fs.readFile(templatePath, "utf-8");
 
-    const logoPath = path.join(process.cwd(), "src/Public/logo.png");
+    const logoPath = path.join(process.cwd(), "src/public/logo.png");
     let logoBase64 = "";
     try {
       logoBase64 = await fs.readFile(logoPath, { encoding: "base64" });
@@ -58,7 +58,7 @@ exports.generateCustomerDetailsPdf = async (data) => {
     const templatePath = path.join(process.cwd(), "src/view/customerDetailsTemplate.ejs");
     await fs.access(templatePath);
     const templateString = await fs.readFile(templatePath, "utf-8");
-    const logoPath = path.join(process.cwd(), "src/Public/logo.png");
+    const logoPath = path.join(process.cwd(), "src/public/logo.png");
     let logoBase64 = "";
     try {
       logoBase64 = await fs.readFile(logoPath, { encoding: "base64" });
