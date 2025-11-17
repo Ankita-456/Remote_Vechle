@@ -20,7 +20,7 @@ const addTenantSchema = {
     textAlignment: Joi.string().allow("").optional(),
     contactPerson: Joi.string().allow("").optional(),
     defaultLanguages: Joi.string().required().valid(CONST_KEY.TENANT_LANGUAGE.ENGLISH,
-      CONST_KEY.TENANT_LANGUAGE.RUSSIAN, CONST_KEY.TENANT_LANGUAGE.GREEK, CONST_KEY.TENANT_LANGUAGE.HIBRU),
+      CONST_KEY.TENANT_LANGUAGE.RUSSIAN, CONST_KEY.TENANT_LANGUAGE.GREEK),
     maxAgentLimit: Joi.number().min(0).optional(),
     assessment_volume: Joi.number().min(0).optional()
   }),
@@ -47,7 +47,7 @@ const updateTenantSchema = {
     textAlignment: Joi.string().allow("").optional(),
     contactPerson: Joi.string().allow("").optional(),
     defaultLanguages: Joi.string().required().valid(CONST_KEY.TENANT_LANGUAGE.ENGLISH,
-      CONST_KEY.TENANT_LANGUAGE.RUSSIAN, CONST_KEY.TENANT_LANGUAGE.GREEK, CONST_KEY.TENANT_LANGUAGE.HIBRU),
+      CONST_KEY.TENANT_LANGUAGE.RUSSIAN, CONST_KEY.TENANT_LANGUAGE.GREEK),
     maxAgentLimit: Joi.number().min(0).optional(),
     assessment_volume: Joi.number().min(0).optional()
   }),
