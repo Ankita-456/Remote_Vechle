@@ -251,42 +251,73 @@ exports.resendAssessmentLink = async (req, res) => {
   try {
     const { phone_number } = req.body;
 
+    // ===== Load multilanguage messages =====
+    const successMessages = await getSuccessMessages(req);
+    const errorMessages = await getErrorMessages(req);
+
     const existingUser = await userDao.findByPhoneNumber(phone_number);
+
     if (!existingUser) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.CUSTOMER_DOESNOT_EXIST);
+      return errorResponse(req, res, httpStatus.BAD_REQUEST, errorMessages.ERROR.CUSTOMER_DOESNOT_EXIST);
     }
 
     if (existingUser.status === CONST_KEY.STATUS.BLOCKED) {
-      return errorResponse(req, res, httpStatus.FORBIDDEN, error_messages.CUSTOMER_BLOCKED);
+      return errorResponse(req, res, httpStatus.FORBIDDEN, errorMessages.ERROR.CUSTOMER_BLOCKED);
     }
 
+    // Fetch latest assessment
     const latestAssessment = await customerAssessmentDao.findLatestByUserId(existingUser._id);
+
     if (!latestAssessment) {
-      return errorResponse(req, res, httpStatus.NOT_FOUND, error_messages.NOT_EXIST_LINK);
+      return errorResponse(req, res, httpStatus.NOT_FOUND, errorMessages.ERROR.NOT_EXIST_LINK);
     }
 
+    console.log("Latest assessment before update:", latestAssessment.shared_link, latestAssessment.status);
+
+    // ===== Status-wise handling =====
     if (latestAssessment.status === CONST_KEY.STATUS.EXPIRED) {
+      // EXPIRED → Same link but expiry updated
       latestAssessment.expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
       await latestAssessment.save();
-    } 
+      console.log("EXPIRED updated (same link):", latestAssessment.shared_link);
+    }
     else if (latestAssessment.status === CONST_KEY.STATUS.REJECTED) {
-      latestAssessment.shared_link = `${process.env.ASSESSMENT_BASE_URL}/${latestAssessment._id}?t=${Date.now()}`;
+      // REJECTED → Generate NEW link same as sendAssessmentLink logic
+      const newSharedLink = `${process.env.ASSESSMENT_BASE_URL}/${latestAssessment._id}`;
+
+      latestAssessment.shared_link = newSharedLink;
+      latestAssessment.status = CONST_KEY.STATUS.PENDING;
       latestAssessment.expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
       await latestAssessment.save();
+
+      console.log("REJECTED updated to PENDING");
+      console.log("New link:", newSharedLink);
     }
 
+    // SMS sending
     const smsMessage = `Hello ${existingUser.name}, please complete your vehicle assessment here: ${latestAssessment.shared_link}`;
     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
 
     await axios.get(smsUrl);
+    console.log("SMS sent successfully.");
 
-    return successResponse(req, res, latestAssessment, httpStatus.OK, success_messages.ASSESSMENT_RESEND_LINK);
+    return successResponse(
+      req,
+      res,
+      latestAssessment,
+      httpStatus.OK,
+      successMessages.SUCCESS.ASSESSMENT_RESEND_LINK
+    );
 
   } catch (error) {
     console.error("Error in resendAssessmentLink:", error);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_LINK_FAILED, error);
+    const errorMessages = await getErrorMessages(req);
+    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, errorMessages.ERROR.ASSESSMENT_LINK_FAILED, error);
   }
 };
+
 
 // Get all assessments
 exports.getAllAssessments = async (req, res) => {
