@@ -7,9 +7,8 @@ exports.sendAssessmentLinkValidation = {
             "string.empty": "Name is required",
             "string.min": "Name cannot be empty",
         }),
-        email: Joi.string().email().required().messages({
+        email: Joi.string().email().allow(null, "").optional().messages({
             "string.email": "Please enter a valid email address",
-            "string.empty": "Email is required",
         }),
         phone_number: Joi.string()
             .pattern(/^\+?[0-9]{10,15}$/)
