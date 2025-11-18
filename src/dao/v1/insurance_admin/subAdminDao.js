@@ -4,6 +4,7 @@ const Permission = require("../../../models/permission");
 const User = require('../../../models/user');
 const mongoose = require("mongoose");
 const CONST_KEY = require("../../../utils/constantKey");
+const Role = require("../../../models/role");
 
 module.exports.insertManyPermission = (insertData) => {
   return Permission.insertMany(insertData);
@@ -217,13 +218,10 @@ exports.getPermissionsForSubAdmin = async (subAdmin) => {
 //   }
 // };
 
-
-
 exports.getSubAdminsList = async (created_by, page, limit, search = "") => {
   try {
     const skip = (page - 1) * limit;
 
-    // Build filter with search
     const filter = {
       created_by,
       status: CONST_KEY.STATUS.ACTIVE,
@@ -237,7 +235,7 @@ exports.getSubAdminsList = async (created_by, page, limit, search = "") => {
         : {}),
     };
 
-    let subAdmins = await User.find(filter)
+    let users = await User.find(filter)
       .populate({
         path: "role_id",
         select: "_id role editable status",
@@ -246,7 +244,20 @@ exports.getSubAdminsList = async (created_by, page, limit, search = "") => {
       .limit(limit)
       .lean();
 
-    if (!Array.isArray(subAdmins)) subAdmins = subAdmins ? [subAdmins] : [];
+    if (!Array.isArray(users)) users = users ? [users] : [];
+    const allRoles = await Role.find({ status: 1 }).select("_id role").lean();
+    const subAdminRoleIds = allRoles
+      .filter(r => !["support", "admin"].includes(r.role.toLowerCase()))
+      .map(r => r._id.toString());
+
+    let subAdmins = users.filter(
+      u => u.role_id && subAdminRoleIds.includes(u.role_id._id.toString())
+    );
+
+    console.log(
+      `Filtered Sub-Admins (created_by: ${created_by}):`,
+      subAdmins.map(u => ({ name: u.name, role: u.role_id.role }))
+    );
 
     const subAdminsWithPermissions = await Promise.all(
       subAdmins.map(async (subAdmin) => {
@@ -255,8 +266,8 @@ exports.getSubAdminsList = async (created_by, page, limit, search = "") => {
         }).lean();
 
         const moduleIds = [
-          ...new Set(permissions.map((p) => p.module_id.toString())),
-        ].map((id) => new mongoose.Types.ObjectId(id));
+          ...new Set(permissions.map(p => p.module_id.toString())),
+        ].map(id => new mongoose.Types.ObjectId(id));
 
         const modules = await Insurance_Admin_Module.find(
           { _id: { $in: moduleIds } },
@@ -268,7 +279,7 @@ exports.getSubAdminsList = async (created_by, page, limit, search = "") => {
           return acc;
         }, {});
 
-        const permissionsWithModule = permissions.map((p) => ({
+        const permissionsWithModule = permissions.map(p => ({
           _id: p._id,
           module_id: p.module_id,
           role_id: p.role_id,
@@ -293,6 +304,81 @@ exports.getSubAdminsList = async (created_by, page, limit, search = "") => {
     throw err;
   }
 };
+
+// exports.getSubAdminsList = async (created_by, page, limit, search = "") => {
+//   try {
+//     const skip = (page - 1) * limit;
+
+//     // Build filter with search
+//     const filter = {
+//       created_by,
+//       status: CONST_KEY.STATUS.ACTIVE,
+//       ...(search
+//         ? {
+//             $or: [
+//               { name: { $regex: search, $options: "i" } },
+//               { email: { $regex: search, $options: "i" } },
+//             ],
+//           }
+//         : {}),
+//     };
+
+//     let subAdmins = await User.find(filter)
+//       .populate({
+//         path: "role_id",
+//         select: "_id role editable status",
+//       })
+//       .skip(skip)
+//       .limit(limit)
+//       .lean();
+
+//     if (!Array.isArray(subAdmins)) subAdmins = subAdmins ? [subAdmins] : [];
+
+//     const subAdminsWithPermissions = await Promise.all(
+//       subAdmins.map(async (subAdmin) => {
+//         const permissions = await Permission.find({
+//           created_by: subAdmin.created_by,
+//         }).lean();
+
+//         const moduleIds = [
+//           ...new Set(permissions.map((p) => p.module_id.toString())),
+//         ].map((id) => new mongoose.Types.ObjectId(id));
+
+//         const modules = await Insurance_Admin_Module.find(
+//           { _id: { $in: moduleIds } },
+//           { _id: 1, name: 1 }
+//         ).lean();
+
+//         const moduleMap = modules.reduce((acc, m) => {
+//           acc[m._id.toString()] = m.name || null;
+//           return acc;
+//         }, {});
+
+//         const permissionsWithModule = permissions.map((p) => ({
+//           _id: p._id,
+//           module_id: p.module_id,
+//           role_id: p.role_id,
+//           module_name: moduleMap[p.module_id.toString()] || null,
+//           privilege_type: p.privilege_type,
+//           revoke: p.revoke,
+//           created_by: p.created_by,
+//         }));
+
+//         delete subAdmin.password;
+
+//         return {
+//           ...subAdmin,
+//           permissions: permissionsWithModule,
+//         };
+//       })
+//     );
+
+//     return subAdminsWithPermissions;
+//   } catch (err) {
+//     console.error("Error in getAllSubAdminsWithPermissions DAO:", err);
+//     throw err;
+//   }
+// };
 
 
 exports.findByRoleIdAndCreator = async (role_id, created_by) => {
