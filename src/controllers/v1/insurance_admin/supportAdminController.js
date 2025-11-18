@@ -213,6 +213,7 @@ exports.updateSupportTicket = async (req, res) => {
 //   }
 // };
 
+
 exports.getSupportTickets = async (req, res) => {
   try {
     const { page = 1, limit = 10, search } = req.query;
@@ -225,22 +226,23 @@ exports.getSupportTickets = async (req, res) => {
     let allowedUserIds = [];
 
     if (loggedInUser.created_by) {
-      // Sub-admin login
       const subAdminId = loggedInUser._id;
       const adminId = loggedInUser.created_by;
 
-      const users = await userDao.find({
+      const subUsers = await userDao.find({
         $or: [
-          { _id: subAdminId },          // sub-admin themselves
-          { created_by: subAdminId },   // users created by sub-admin
-          { created_by: adminId }       // users created by admin
+          { _id: subAdminId },
+          { created_by: subAdminId },
+          { created_by: adminId }
         ]
       }, "_id");
 
-      allowedUserIds = users.map(u => u._id);
+      allowedUserIds = subUsers.map(u => u._id);
       query.user_id = { $in: allowedUserIds };
     }
+
     else {
+      // Admin login
       const adminId = loggedInUser._id;
 
       const subAdmins = await userDao.find({ created_by: adminId }, "_id");
@@ -248,19 +250,16 @@ exports.getSupportTickets = async (req, res) => {
 
       const users = await userDao.find({ created_by: { $in: [adminId, ...subAdminIds] } }, "_id");
       allowedUserIds = users.map(u => u._id);
-
       allowedUserIds.push(adminId);
+
+      query.user_id = { $in: allowedUserIds };
     }
 
-    query.user_id = { $in: allowedUserIds };
-
-    // Fetch tickets
     let tickets = await supportDao
-      .getSupports(query, { skip: 0, limit: 0 })
+      .getSupports(query)
       .populate("user_id", "name email created_by")
       .lean();
 
-    // Apply search filter
     if (search) {
       const regex = new RegExp(search, "i");
       tickets = tickets.filter(ticket =>
@@ -312,108 +311,6 @@ exports.getSupportTickets = async (req, res) => {
     );
   }
 };
-
-
-// exports.getSupportTickets = async (req, res) => {
-//   try {
-//     const { page = 1, limit = 10, search } = req.query;
-//     const loggedInUser = req.insurance_admin;
-//     const query = {};
-
-//     const skip = (page - 1) * limit;
-//     const limitNum = parseInt(limit);
-
-//     // Determine allowed users based on login type
-//     let allowedUserIds = [];
-
-//     if (loggedInUser.created_by) {
-//       // Sub-admin login
-//       const subAdminId = loggedInUser._id;
-
-//       // Users created by this sub-admin
-//       const subUsers = await userDao.find({ created_by: subAdminId }, "_id");
-//       allowedUserIds = subUsers.map(u => u._id);
-
-//       // Optionally include sub-admin themselves if they can create tickets
-//       allowedUserIds.push(subAdminId);
-
-//       query.user_id = { $in: allowedUserIds };
-//     } else {
-//       // Admin login
-//       const adminId = loggedInUser._id;
-
-//       // All sub-admins created by this admin
-//       const subAdmins = await userDao.find({ created_by: adminId, role_type: "sub_admin" }, "_id");
-//       const subAdminIds = subAdmins.map(sa => sa._id);
-
-//       // Users created by admin and sub-admins
-//       const users = await userDao.find({ created_by: { $in: [adminId, ...subAdminIds] } }, "_id");
-//       allowedUserIds = users.map(u => u._id);
-
-//       // Optionally include admin themselves if they can create tickets
-//       allowedUserIds.push(adminId);
-
-//       query.user_id = { $in: allowedUserIds };
-//     }
-
-//     // Fetch tickets with populated user info
-//     let tickets = await supportDao
-//       .getSupports(query, { skip: 0, limit: 0 })
-//       .populate("user_id", "name email created_by")
-//       .lean();
-
-//     // Search filter
-//     if (search) {
-//       const regex = new RegExp(search, "i");
-//       tickets = tickets.filter(ticket =>
-//         regex.test(ticket._id.toString()) ||
-//         regex.test(ticket.user_id?.name || "") ||
-//         regex.test(ticket.issue || "") ||
-//         regex.test(ticket.description || "")
-//       );
-//     }
-
-//     // Pagination
-//     const totalCount = tickets.length;
-//     const paginatedTickets = tickets.slice(skip, skip + limitNum);
-
-//     // Format response
-//     const formattedTickets = paginatedTickets.map(ticket => ({
-//       _id: ticket._id,
-//       agent_name: ticket.user_id?.name || null,
-//       description: ticket.description,
-//       issue: ticket.issue,
-//       ticket_status: ticket.ticket_status,
-//       imageUpload: ticket.imageUpload,
-//       admin_response: ticket.admin_response,
-//       createdAt: ticket.createdAt,
-//     }));
-
-//     const pagination = {
-//       totalRecords: totalCount,
-//       currentPage: parseInt(page),
-//       totalPages: Math.ceil(totalCount / limitNum),
-//       pageSize: limitNum,
-//     };
-
-//     return successResponse(
-//       req,
-//       res,
-//       { tickets: formattedTickets, pagination },
-//       httpStatus.OK,
-//       success_messages.SUPPORT_TICKET_FETCHED
-//     );
-
-//   } catch (error) {
-//     console.error("Error in getSupportTickets:", error);
-//     return errorResponse(
-//       req,
-//       res,
-//       httpStatus.INTERNAL_SERVER_ERROR,
-//       error_messages.SERVER_ERROR
-//     );
-//   }
-// };
 
 exports.getSupportTicketById = async (req, res) => {
   try {
