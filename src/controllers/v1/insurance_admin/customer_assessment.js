@@ -248,8 +248,6 @@ exports.sendAssessmentLink = async (req, res) => {
 //     return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, error_messages.ASSESSMENT_LINK_FAILED, error);
 //   }
 // };
-
-
 exports.resendAssessmentLink = async (req, res) => {
   try {
     const { phone_number } = req.body;
@@ -272,46 +270,44 @@ exports.resendAssessmentLink = async (req, res) => {
     if (!latestAssessment) {
       return errorResponse(req, res, httpStatus.NOT_FOUND, errorMessages.ERROR.NOT_EXIST_LINK);
     }
-
-    console.log("Before Update:", latestAssessment.shared_link, latestAssessment.status);
-
     if (latestAssessment.status === CONST_KEY.STATUS.EXPIRED) {
-
       latestAssessment.expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-
       await latestAssessment.save();
-
-      console.log("EXPIRED → Same link, expiry refreshed");
-
     }
 
-    else if (latestAssessment.status === CONST_KEY.STATUS.REJECTED) {
+    let finalAssessment = latestAssessment;
 
-      const newLinkId = new ObjectId().toString();
+    if (latestAssessment.status === CONST_KEY.STATUS.REJECTED) {
 
-      const updatedLink = `${process.env.ASSESSMENT_BASE_URL}/${newLinkId}`;
+      finalAssessment = await customerAssessmentDao.create({
+        user_id: existingUser._id,
+        insurance_admin_id: latestAssessment.insurance_admin_id,
+        policy_number: latestAssessment.policy_number,
+        preferred_language: latestAssessment.preferred_language,
+        license_plate: latestAssessment.license_plate,
+        status: CONST_KEY.STATUS.PENDING,
+        expiresAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+      });
 
-      latestAssessment.link_id = newLinkId;       // store ID for future checks
-      latestAssessment.shared_link = updatedLink; // update link only
-      latestAssessment.status = CONST_KEY.STATUS.PENDING;
-      latestAssessment.expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+      const newLink = `${process.env.ASSESSMENT_BASE_URL}/${finalAssessment._id}`;
 
-      await latestAssessment.save();
+      await customerAssessmentDao.updateAssessment(finalAssessment._id, {
+        shared_link: newLink,
+      });
 
-      console.log("REJECTED → NEW link generated");
-      console.log("NEW Link:", updatedLink);
-      console.log("NEW Link ID:", newLinkId);
+      finalAssessment.shared_link = newLink;
     }
-    const smsMessage = `Hello ${existingUser.name}, complete your assessment: ${latestAssessment.shared_link}`;
-    const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(smsMessage)}`;
+    const smsMessage = `Hello ${existingUser.name}, complete your assessment: ${finalAssessment.shared_link}`;
+    const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(
+      smsMessage
+    )}`;
 
     await axios.get(smsUrl);
-    console.log("SMS Sent Successfully");
 
     return successResponse(
       req,
       res,
-      latestAssessment,
+      finalAssessment,
       httpStatus.OK,
       successMessages.SUCCESS.ASSESSMENT_RESEND_LINK
     );
@@ -319,9 +315,18 @@ exports.resendAssessmentLink = async (req, res) => {
   } catch (error) {
     console.error("Error:", error);
     const errorMessages = await getErrorMessages(req);
-    return errorResponse(req, res, httpStatus.INTERNAL_SERVER_ERROR, errorMessages.ERROR.ASSESSMENT_LINK_FAILED, error);
+
+    return errorResponse(
+      req,
+      res,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      errorMessages.ERROR.ASSESSMENT_LINK_FAILED,
+      error
+    );
   }
 };
+
+
 
 // Get all assessments
 exports.getAllAssessments = async (req, res) => {
