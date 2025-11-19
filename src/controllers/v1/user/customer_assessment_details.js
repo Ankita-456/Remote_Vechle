@@ -288,12 +288,12 @@ exports.submitReview = async (req, res) => {
     if (!assessmentId) {
       return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.INVALID_ASSESSMENT_ID);
     }
-    if (!review || typeof review !== "string") {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REVIEW_REQUIRED);
-    }
-    if (!rating || isNaN(rating) || rating < 1 || rating > 5) {
-      return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.RATING_INVALID);
-    }
+    // if (!review || typeof review !== "string") {
+    //   return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.REVIEW_REQUIRED);
+    // }
+    // if (!rating || isNaN(rating) || rating < 1 || rating > 5) {
+    //   return errorResponse(req, res, httpStatus.BAD_REQUEST, error_messages.RATING_INVALID);
+    // }
 
     // Check assessment details exist
     let assessmentDetails = await customerAssessmentDetailsDao.getByAssessmentId(assessmentId);
