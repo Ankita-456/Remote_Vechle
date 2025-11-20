@@ -166,7 +166,7 @@ exports.sendAssessmentLink = async (req, res) => {
       shared_link: sharedLink,
     });
 
-    const smsMessage = `Hello ${name}, please complete your vehicle assessment here: ${sharedLink}`;
+    const smsMessage = `Hello ${name}, please complete your vehicle inspection here: ${sharedLink}`;
     const smsUrl = `${process.env.WEBSMS_BASE_URL}?to=${phone_number}&from=${process.env.WEBSMS_SENDER}&key=${process.env.WEBSMS_API_KEY}&encoding=GSM&message=${encodeURIComponent(
       smsMessage
     )}`;
