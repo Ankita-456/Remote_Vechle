@@ -6,6 +6,8 @@ const CONST_KEY = require("../../../utils/constantKey");
 const error_messages = require("../../../helpers/error_messages");
 const success_messages = require("../../../helpers/success_messages");
 const mongoose = require("mongoose");
+const { sendMail } = require("../../../utils/mail");
+const emailTemplate = require("../../../utils/emailTemplate");
 
 exports.createSupportTicket = async (req, res) => {
   try {
@@ -43,8 +45,23 @@ exports.createSupportTicket = async (req, res) => {
       ticket_status: newTicket.ticket_status,
       imageUpload: newTicket.imageUpload,
       createdAt: newTicket.createdAt,
+      created_by:newTicket.created_by
     };
+    // email template apply
+    const { emailSubject, emailBody } = emailTemplate.supportTicketCreated(
+      agent_name,                
+      issue,                     
+      description,               
+      newTicket._id,             
+      newTicket.ticket_status,   
+      newTicket.createdAt
+    );
+const superAdminEmail = process.env.SUPER_ADMIN_EMAIL;
 
+    // send mail
+    sendMail(superAdminEmail, emailSubject, emailBody).catch(err =>
+      console.error("Error sending support email:", err)
+    );
     return successResponse(
       req,
       res,
