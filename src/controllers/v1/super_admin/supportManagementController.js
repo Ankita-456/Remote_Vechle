@@ -139,8 +139,8 @@ exports.getSupportTicketByIdSuperAdmin = async (req, res) => {
 
     const ticketData = {
       ticket_id: ticket._id,
-      issue: ticket.type,
-      description: ticket.issue,
+      issue: ticket.issue,
+      description: ticket.description,
       ticket_status: ticket.ticket_status,
       createdAt: ticket.createdAt,
       updatedAt: ticket.updatedAt,
